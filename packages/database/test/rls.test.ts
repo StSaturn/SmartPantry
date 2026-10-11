@@ -226,3 +226,84 @@ describe("migrations", () => {
     await fresh.pg.close();
   });
 });
+
+// Drizzle wraps driver errors; the Postgres message is on `cause`.
+const deniedError = (e: unknown) =>
+  /permission denied/.test(String((e as { cause?: unknown }).cause ?? e));
+
+describe("function privileges", () => {
+  const granted = [
+    "private.current_profile_id()",
+    "private.is_household_member(uuid)",
+    "private.provision_account()",
+  ];
+  const can = async (role: string, fn: string) =>
+    (
+      await t.pg.query<{ ok: boolean }>(
+        `select has_function_privilege('${role}', '${fn}', 'execute') ok`,
+      )
+    ).rows[0]!.ok;
+
+  it("lets anon execute no private helper", async () => {
+    for (const fn of granted) expect(await can("anon", fn)).toBe(false);
+    await expect(
+      t.db.transaction(async (tx) => {
+        await tx.execute(sql`select set_config('role', 'anon', true)`);
+        await tx.execute(sql`select private.provision_account()`);
+      }),
+    ).rejects.toSatisfy(deniedError);
+  });
+
+  it("lets authenticated execute exactly the explicitly granted helpers", async () => {
+    const all = await t.pg.query<{ sig: string }>(
+      `select p.oid::regprocedure::text sig from pg_proc p
+       join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private' order by 1`,
+    );
+    expect(all.rows.map((r) => r.sig).sort()).toEqual([...granted].sort());
+    for (const fn of granted) expect(await can("authenticated", fn)).toBe(true);
+  });
+
+  it("has no PUBLIC execute grant on any function in public or private", async () => {
+    const r = await t.pg.query<{ sig: string }>(
+      `select p.oid::regprocedure::text sig
+       from pg_proc p join pg_namespace n on n.oid = p.pronamespace,
+            aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+       where n.nspname in ('public', 'private') and a.grantee = 0 and a.privilege_type = 'EXECUTE'`,
+    );
+    expect(r.rows).toEqual([]);
+  });
+
+  it("does not make a newly created function executable via PUBLIC", async () => {
+    await t.pg.exec(`
+      create function public.future_fn() returns int language sql as 'select 1';
+      create function private.future_private_fn() returns int language sql as 'select 1';`);
+    for (const fn of ["public.future_fn()", "private.future_private_fn()"]) {
+      expect(await can("anon", fn)).toBe(false);
+      expect(await can("authenticated", fn)).toBe(false);
+    }
+    await expect(
+      t.db.transaction(async (tx) => {
+        await tx.execute(sql`select set_config('role', 'authenticated', true)`);
+        await tx.execute(sql`select public.future_fn()`);
+      }),
+    ).rejects.toSatisfy(deniedError);
+  });
+});
+
+describe("migration transaction", () => {
+  it("leaves nothing behind when the migration fails part-way", async () => {
+    const fresh = await createTestDb();
+    for (const m of [...loadMigrations()].reverse()) await fresh.pg.exec(m.down);
+    const broken = loadMigrations()[0]!.up.replace(
+      "create policy inventory_events_insert_member",
+      "select 1/0;\ncreate policy inventory_events_insert_member",
+    );
+    await expect(fresh.pg.exec(broken)).rejects.toThrow();
+    await fresh.pg.exec("rollback").catch(() => undefined);
+    const left = await fresh.pg.query<{ n: number }>(
+      `select count(*)::int n from information_schema.tables where table_schema in ('public','private')`,
+    );
+    expect(left.rows[0]!.n).toBe(0);
+    await fresh.pg.close();
+  });
+});

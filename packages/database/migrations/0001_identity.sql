@@ -1,13 +1,24 @@
 -- Task 003: identity, household boundary, preferences, storage locations.
 -- Targets Supabase (auth.users, auth.uid(), roles anon/authenticated).
--- Reversible: see 0001_identity.down.sql.
+-- Runs as one transaction: a failure on the hosted database leaves nothing
+-- partially applied. Rollback: see 0001_identity.down.sql for what it reverses.
+begin;
 
--- New tables must never be exposed implicitly. Supabase grants new public
--- tables to anon/authenticated/service_role by default; remove that default so
--- every grant below is explicit.
+-- Default privileges are locked down BEFORE anything is created, so nothing
+-- below (or created later by this role) is exposed implicitly.
+--
+-- Tables/sequences/functions: Supabase grants new public objects to
+-- anon/authenticated/service_role; remove those defaults.
 alter default privileges in schema public revoke all on tables from anon, authenticated, service_role;
 alter default privileges in schema public revoke all on sequences from anon, authenticated, service_role;
 alter default privileges in schema public revoke all on functions from anon, authenticated, service_role;
+-- Functions: PostgreSQL grants EXECUTE to PUBLIC on every new function. A
+-- schema-scoped revoke cannot remove that built-in default, so this is the
+-- role-wide form (it applies to functions this role creates in any schema,
+-- including `public` and `private`). Every function therefore needs an explicit
+-- grant. It does not affect functions created by other roles (for example
+-- Supabase-owned ones); review those separately.
+alter default privileges revoke execute on functions from public;
 
 create schema if not exists private;
 revoke all on schema private from public;
@@ -122,8 +133,9 @@ as $$
   )
 $$;
 
-revoke all on function private.current_profile_id() from public;
-revoke all on function private.is_household_member(uuid) from public;
+-- Explicit grants: authenticated only (PUBLIC and anon get nothing).
+revoke all on function private.current_profile_id() from public, anon;
+revoke all on function private.is_household_member(uuid) from public, anon;
 grant execute on function private.current_profile_id() to authenticated;
 grant execute on function private.is_household_member(uuid) to authenticated;
 
@@ -169,7 +181,7 @@ begin
 end;
 $$;
 
-revoke all on function private.provision_account() from public;
+revoke all on function private.provision_account() from public, anon;
 grant execute on function private.provision_account() to authenticated;
 
 -- Row-level security enabled on every table. The table owner (migration role)
@@ -236,3 +248,5 @@ create policy inventory_events_insert_member on public.inventory_events
     private.is_household_member(household_id)
     and actor_user_id = private.current_profile_id()
   );
+
+commit;

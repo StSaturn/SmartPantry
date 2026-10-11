@@ -16,6 +16,17 @@ migration, signed-out and expired-session behavior in a browser). Not yet verifi
 - Keyboard and screen-reader pass on the signed-in preferences screen.
 - Playwright end-to-end tests (not added; no Playwright setup yet).
 
+Migration hardening (before first hosted apply): the forward and down migrations
+each run in one transaction; default EXECUTE on functions is revoked from `PUBLIC`
+role-wide, so every function needs an explicit grant; the three private helpers are
+granted to `authenticated` only. Regression tests cover anon denial, the exact
+authenticated grant set, no `PUBLIC` EXECUTE in `public`/`private`, a new function
+not being executable by inheritance, and a mid-migration failure leaving nothing
+behind. The down migration drops the tables, functions, and `private` schema; it
+intentionally keeps the hardened default privileges. The default-privilege change
+covers functions created by the migration role; functions owned by other roles
+(for example Supabase-owned) need separate review.
+
 Design notes: profiles are separate from `auth.users` and hold no email; the API
 runs each procedure in a transaction as role `authenticated` with the user's
 claims, so RLS applies on top of explicit `household_id` filters; provisioning is
