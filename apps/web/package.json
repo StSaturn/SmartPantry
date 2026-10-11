@@ -9,9 +9,19 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@smartpantry/api": "workspace:*",
+    "@smartpantry/database": "workspace:*",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.117.3",
+    "@trpc/client": "^11.19.0",
+    "@trpc/server": "^11.19.0",
+    "drizzle-orm": "^0.45.4",
     "next": "^16.4.0",
+    "postgres": "^3.4.9",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@smartpantry/config": "workspace:*",

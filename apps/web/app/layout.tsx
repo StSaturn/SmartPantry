@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Smart Pantry (working name)",
-  description: "Internal prototype shell.",
+  title: "Smart Pantry",
+  description: "Household pantry, recipes, and shopping assistant (working name).",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <main id="main">{children}</main>
+      </body>
     </html>
   );
 }

@@ -1,0 +1,12 @@
+drop table if exists public.inventory_events;
+drop table if exists public.storage_locations;
+drop table if exists public.food_dislikes;
+drop table if exists public.dietary_restrictions;
+drop table if exists public.preference_profiles;
+drop table if exists public.household_members;
+drop table if exists public.households;
+drop table if exists public.user_profiles;
+drop function if exists private.provision_account();
+drop function if exists private.is_household_member(uuid);
+drop function if exists private.current_profile_id();
+drop schema if exists private;

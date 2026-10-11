@@ -1,0 +1,187 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createAuthUser, createTestDb, type TestDb } from "@smartpantry/database/testing";
+import { appRouter, createCaller, type SessionState } from "../src";
+
+let t: TestDb;
+let a: string;
+let b: string;
+let ids: { restrictionB: string; dislikeB: string; locationB: string };
+
+const as = (authUserId: string) =>
+  createCaller({ db: t.db, session: { status: "active", authUserId } });
+const withSession = (session: SessionState) => createCaller({ db: t.db, session });
+
+beforeAll(async () => {
+  t = await createTestDb();
+  a = await createAuthUser(t.pg, "user-a");
+  b = await createAuthUser(t.pg, "user-b");
+  await as(a).account.bootstrap();
+  await as(b).account.bootstrap();
+  const rb = await as(b).preferences.addRestriction({ kind: "allergy", label: "Peanuts" });
+  const db = await as(b).preferences.addDislike({ label: "Olives" });
+  const lb = (await as(b).storage.list())[0]!;
+  ids = { restrictionB: rb.id, dislikeB: db.id, locationB: lb.id };
+});
+afterAll(() => t.pg.close());
+
+const uuid = "00000000-0000-4000-8000-000000000000";
+
+// One entry per procedure. The coverage test below fails if a procedure is
+// added to the router without being added here, so every procedure is covered
+// by the unauthenticated and cross-user checks.
+type Call = (c: ReturnType<typeof as>, i: typeof ids) => Promise<unknown>;
+const calls: Record<string, Call> = {
+  "account.bootstrap": (c) => c.account.bootstrap(),
+  "preferences.get": (c) => c.preferences.get(),
+  "preferences.setMeasurementSystem": (c) =>
+    c.preferences.setMeasurementSystem({ measurementSystem: "metric" }),
+  "preferences.addRestriction": (c) =>
+    c.preferences.addRestriction({ kind: "allergy", label: "Sesame" }),
+  "preferences.removeRestriction": (c, i) =>
+    c.preferences.removeRestriction({ id: i.restrictionB }),
+  "preferences.addDislike": (c) => c.preferences.addDislike({ label: "Cilantro" }),
+  "preferences.removeDislike": (c, i) => c.preferences.removeDislike({ id: i.dislikeB }),
+  "storage.list": (c) => c.storage.list(),
+  "storage.get": (c, i) => c.storage.get({ id: i.locationB }),
+};
+
+describe("authorization boundary", () => {
+  it("covers every procedure in the router", () => {
+    const procedures = Object.keys(appRouter._def.procedures).sort();
+    expect(Object.keys(calls).sort()).toEqual(procedures);
+  });
+
+  it.each(Object.keys(calls))("%s rejects signed-out requests", async (name) => {
+    await expect(calls[name]!(withSession({ status: "signed-out" }), ids)).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+      message: "SIGNED_OUT",
+    });
+  });
+
+  it.each(Object.keys(calls))(
+    "%s rejects expired sessions with a distinct reason",
+    async (name) => {
+      await expect(calls[name]!(withSession({ status: "expired" }), ids)).rejects.toMatchObject({
+        code: "UNAUTHORIZED",
+        message: "SESSION_EXPIRED",
+      });
+    },
+  );
+
+  it("denies a signed-in user with no household instead of leaking data", async () => {
+    const orphan = await createAuthUser(t.pg, "orphan");
+    await expect(as(orphan).preferences.get()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "NO_HOUSEHOLD",
+    });
+    await expect(as(orphan).storage.list()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("returns not found when A requests B's record ids, and changes nothing", async () => {
+    for (const name of [
+      "preferences.removeRestriction",
+      "preferences.removeDislike",
+      "storage.get",
+    ]) {
+      await expect(calls[name]!(as(a), ids)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    }
+    const prefsB = await as(b).preferences.get();
+    expect(prefsB.restrictions.map((r) => r.id)).toContain(ids.restrictionB);
+    expect(prefsB.dislikes.map((r) => r.id)).toContain(ids.dislikeB);
+  });
+
+  it("answers unknown ids exactly like B's ids", async () => {
+    const unknown = await as(a)
+      .storage.get({ id: uuid })
+      .catch((e: unknown) => e);
+    const foreign = await as(a)
+      .storage.get({ id: ids.locationB })
+      .catch((e: unknown) => e);
+    expect(String((unknown as Error).message)).toBe(String((foreign as Error).message));
+  });
+
+  it("never returns B's data from list procedures", async () => {
+    const prefsA = await as(a).preferences.get();
+    expect(prefsA.restrictions).toEqual([]);
+    expect(prefsA.dislikes).toEqual([]);
+    const locsA = await as(a).storage.list();
+    expect(locsA.map((l) => l.id)).not.toContain(ids.locationB);
+    expect(locsA).toHaveLength(3);
+  });
+
+  it("does not echo input or stack traces in errors", async () => {
+    const err = await as(a)
+      .preferences.addDislike({ label: "x".repeat(200) })
+      .catch((e: unknown) => e as Error);
+    expect(JSON.stringify(err)).not.toContain("xxxxxxxx");
+  });
+});
+
+describe("provisioning through the API", () => {
+  it("is idempotent across repeated and concurrent callbacks", async () => {
+    const u = await createAuthUser(t.pg, "user-d");
+    const results = await Promise.all([1, 2, 3, 4].map(() => as(u).account.bootstrap()));
+    expect(new Set(results.map((r) => r.householdId)).size).toBe(1);
+    expect((await as(u).account.bootstrap()).householdId).toBe(results[0]!.householdId);
+    expect(await as(u).storage.list()).toHaveLength(3);
+  });
+
+  it("seeds pantry, refrigerator, and freezer", async () => {
+    const kinds = (await as(a).storage.list()).map((l) => l.kind);
+    expect(kinds).toEqual(["pantry", "refrigerator", "freezer"]);
+  });
+});
+
+describe("preferences", () => {
+  it("stores allergies and exclusions as hard constraints, separate from dislikes", async () => {
+    await as(a).preferences.addRestriction({ kind: "allergy", label: "  Tree   nuts " });
+    await as(a).preferences.addRestriction({ kind: "religious", label: "Pork" });
+    await as(a).preferences.addDislike({ label: "Mushrooms" });
+    const prefs = await as(a).preferences.get();
+    expect(prefs.restrictions.map((r) => [r.kind, r.label])).toEqual([
+      ["allergy", "Tree nuts"],
+      ["religious", "Pork"],
+    ]);
+    expect(prefs.dislikes.map((d) => d.label)).toEqual(["Mushrooms"]);
+    const rows = await t.pg.query<{ severity: string }>(
+      "select distinct severity from dietary_restrictions",
+    );
+    expect(rows.rows.map((r) => r.severity)).toEqual(["hard"]);
+  });
+
+  it("treats duplicates as the same entry", async () => {
+    const one = await as(a).preferences.addDislike({ label: "Olives" });
+    const two = await as(a).preferences.addDislike({ label: "  olives " });
+    expect(two.id).toBe(one.id);
+  });
+
+  it("rejects invalid input", async () => {
+    await expect(as(a).preferences.addDislike({ label: "   " })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    await expect(
+      as(a).preferences.addRestriction({ kind: "allergy", label: "bad\u0000label" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(
+      as(a).preferences.addRestriction({ kind: "bogus" as "allergy", label: "x" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(
+      as(a).preferences.setMeasurementSystem({ measurementSystem: "imperial" as "metric" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("persists the measurement system", async () => {
+    await as(a).preferences.setMeasurementSystem({ measurementSystem: "metric" });
+    expect((await as(a).preferences.get()).measurementSystem).toBe("metric");
+    expect((await as(b).preferences.get()).measurementSystem).toBe("us_customary");
+  });
+
+  it("enforces a list size limit", async () => {
+    const u = await createAuthUser(t.pg, "user-e");
+    await as(u).account.bootstrap();
+    for (let i = 0; i < 50; i++) await as(u).preferences.addDislike({ label: `item ${i}` });
+    await expect(as(u).preferences.addDislike({ label: "one more" })).rejects.toMatchObject({
+      message: "LIST_LIMIT_REACHED",
+    });
+  });
+});
