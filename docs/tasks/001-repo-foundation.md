@@ -6,9 +6,9 @@
 
 ## Verification note
 
-The GitHub CI workflow (`.github/workflows/ci.yml`) is written but externally
-unverified: the folder is not yet a Git repository, so it has never run on GitHub.
-Local `pnpm check`, `pnpm test`, and `pnpm build` pass. Re-verify CI on the first push.
+The GitHub CI workflow (`.github/workflows/ci.yml`) is externally verified:
+GitHub Actions run `38176146077` on `main` passed (job `verify`, 38s). Local
+`pnpm check`, `pnpm test`, and `pnpm build` also pass.
 
 ## User outcome
 
