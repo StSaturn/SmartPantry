@@ -1,0 +1,55 @@
+# External integrations
+
+Each provider must use an adapter so the product does not depend on one vendor's
+payloads or availability.
+
+## Capability matrix to verify per provider
+
+| Capability | Questions before implementation |
+| --- | --- |
+| Barcode catalog | Coverage, licensing, rate limits, corrections, images |
+| Recipe import | Terms, attribution, copyright, structured data quality |
+| Retailer catalog | Store-specific SKU, price, availability, unit size |
+| Account connection | Official OAuth/API support; never collect passwords |
+| Cart handoff | Add-to-cart API, deep link, affiliate rules, confirmation |
+| Coupons/loyalty | Personalized eligibility, clipping, expiry, legal terms |
+| Nutrition/allergens | Source authority, locale, update date, liability |
+
+## Integration contract
+
+Every adapter should expose normalized results with:
+
+- provider and source identifier
+- observed timestamp and store/location context
+- normalized fields plus untouched source payload reference
+- data confidence and known limitations
+- retry classification and rate-limit metadata
+- consent and authorization scope when user-linked
+
+## Barcode behavior
+
+A barcode identifies a packaged product, not the amount remaining. Scan results
+must allow correction. A missing barcode should fall back to fast manual entry,
+not block pantry setup.
+
+## Retailer behavior
+
+- Use official public, partner, affiliate, or user-authorized APIs only.
+- Prefer cart handoff over in-app payment for initial pilots.
+- Do not automate retailer websites in ways that violate their terms.
+- Do not store retailer passwords; use delegated authorization where available.
+- Show substitutions, package-size rounding, price freshness, and final retailer
+  totals before the user leaves or confirms.
+
+## Coupons and optimization
+
+Treat savings as an optimization problem with constraints: required quantity,
+package size, price, coupon eligibility, expiry, travel/store preference, and
+waste. “Cheapest” should be labeled as an estimate with timestamp and assumptions.
+
+## Failure behavior
+
+If a provider fails, preserve the pantry, recipe, and shopping list. Display
+staleness and permit manual continuation. Do not silently substitute provider
+data or repeat a purchase action without an idempotency key.
+

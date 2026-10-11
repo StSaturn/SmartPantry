@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.turbo/
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
+
+# Environment files may hold secrets. Only the placeholder template is tracked.
+.env
+.env.*
+!.env.example
+next-env.d.ts

@@ -1,0 +1,26 @@
+{
+  "name": "smart-pantry",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Smart Pantry (internal working name)",
+  "packageManager": "pnpm@10.34.6",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "turbo run typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm lint && pnpm typecheck && pnpm format:check",
+    "test": "turbo run test",
+    "build": "turbo run build"
+  },
+  "devDependencies": {
+    "@smartpantry/config": "workspace:*",
+    "eslint": "^9.39.5",
+    "prettier": "^3.9.10",
+    "turbo": "^2.11.7",
+    "typescript": "^6.0.3"
+  }
+}
