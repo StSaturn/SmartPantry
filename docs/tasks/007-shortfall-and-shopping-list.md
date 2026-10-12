@@ -1,6 +1,6 @@
 # Task 007: Recipe shortfall and shopping list
 
-- Status: In progress (depends on 002, 003, 004, 005, 006, all Done; decisions D19-D23 approved 2026-10-12)
+- Status: Done (depends on 002, 003, 004, 005, 006, all Done; decisions D19-D23 approved 2026-10-12)
 - Owner:
 - Related decision/docs: `product/mvp.md` (Shopping), `product/roadmap.md` (Phase 1, item 007), `product/user-stories.md` US-1.14 to US-1.17, `architecture/data-model.md` (Planning and shopping), `architecture/security-privacy.md` (high-risk confirmations)
 
@@ -53,8 +53,37 @@ unchanged, clear, limits, household isolation at the API and database level, eve
 boundary test), component tests (states, announcements, keyboard, input kept on failure, axe), and
 Playwright signed-out checks.
 
-Remaining before Done: founder approval and application of migration 0006 to the development
-Supabase project, hosted verification, and a signed-in browser pass.
+Hosted verification (2026-10-12): migration 0006 applied (with founder approval) to the development
+Supabase project in one transaction after confirming it matched commit 777a3c2 and was not partly
+applied. Checked there: RLS and policies (4 on items, 3 on lists), explicit grants (no anon/PUBLIC; items
+insert/select/delete and column-limited update; lists insert/select), anonymous denial, the household-scoped
+foreign key, and the full workflow on two isolated temporary households (read-only preview, confirmation
+required, exact shortfalls and recomputation, exact merges with both sources, approximate lines unselected,
+mass and volume kept separate, checked items never merged into, edit/manual/check/remove/clear, pantry
+unchanged by check-off, cross-household denial at the API and database level), all removed afterward.
+
+Signed-in browser verification (2026-10-12, founder, Chrome): with milk 1 cup, eggs 6, flour 2 lb, and rice
+"half a bag", Fluffy Pancakes at 4 servings showed milk short by 1/4 cup, missing items preselected, flour
+under "Check these" unselected (incomparable units), eggs covered without a checkbox, and nothing saved
+before confirmation. At 8 servings milk became 1 1/2 cups, flour "up to 3 cups", eggs still covered; servings
+0, 2.5, and abc gave announced messages and kept the valid amounts. Confirming added six items with an
+announcement and a list link and disabled the button. Baked Apple Oatmeal at 6 servings added only milk and
+butter, which merged into single lines (milk 2 cups, butter 0.56 cup) with both recipes as sources. Manual add,
+editing (marked edited), keyboard-only check-off, the "does not change your pantry" note, clearing, and
+persistence after reload all worked. Adding oatmeal milk after checking off the milk created a separate
+1/2-cup line without touching the checked 2-cup line. Pantry quantities never changed. The test data was then
+removed from the development database: the four archived test pantry items and their 8 events, and the now
+empty shopping list row; nothing else changed.
+
+Acceptance criteria: all verified. Announcements and keyboard operation are covered by component tests, axe
+scans, and the browser pass; a manual screen-reader session was not run and remains a low-risk follow-up.
+
+Follow-ups (not blocking): (1) the founder saw the first Recipes page load briefly return an internal
+recipes-list error that "Try again" cleared immediately and did not recur; the cause is unknown (it may be
+a cold database connection or the development server compiling) and should be investigated if it recurs,
+starting with the server log for `trpc error path=recipes.list`. (2) There is no idempotency key on
+"add to shopping list", so a repeated confirmed request would add amounts again; the UI disables the button
+after a successful add. (3) Moving bought items into the pantry is a separate, confirmed Phase 2 action.
 
 ## Acceptance criteria
 
