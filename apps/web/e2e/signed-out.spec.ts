@@ -16,6 +16,30 @@ test.describe("signed-out behavior", () => {
     await expect(page).toHaveURL(/\/sign-in\?reason=signed-out/);
   });
 
+  test("recipe pages redirect signed-out visitors to sign-in", async ({ page }) => {
+    for (const path of [
+      "/recipes",
+      "/recipes/new",
+      "/recipes/00000000-0000-4000-8000-000000000000",
+    ]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/sign-in\?reason=signed-out/);
+    }
+  });
+
+  test("recipe API procedures reject anonymous callers", async ({ request }) => {
+    expect((await request.get("/api/trpc/recipes.list?input=%7B%7D")).status()).toBe(401);
+    const write = await request.post("/api/trpc/recipes.create", {
+      data: {
+        title: "x",
+        baseServings: 2,
+        ingredients: [{ amount: "1", name: "a" }],
+        steps: ["b"],
+      },
+    });
+    expect(write.status()).toBe(401);
+  });
+
   test("pantry API procedures reject anonymous callers", async ({ request }) => {
     for (const path of ["pantry.list?input=%7B%7D", "ingredients.list"]) {
       expect((await request.get(`/api/trpc/${path}`)).status()).toBe(401);

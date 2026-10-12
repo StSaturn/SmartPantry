@@ -47,6 +47,23 @@ export function ErrorMessage({ error }: { error: ScreenError }) {
           Could not reach the server. Check your connection and try again.
         </p>
       );
+    case "curated":
+      return (
+        <p role="alert" className="error">
+          Curated recipes are read-only. Copy it to your recipes to make changes.
+        </p>
+      );
+    case "amount":
+      return (
+        <p role="alert" className="error">
+          Ingredient {error.line}:{" "}
+          {error.reason === "ambiguous_unit"
+            ? "write “oz wt” for weight or “fl oz” for fluid ounces."
+            : error.reason === "invalid_range"
+              ? "a range needs a smaller number first, such as 2-3 cups."
+              : "enter a positive amount such as 1 1/2 cups, 3, or leave it for text like “to taste”."}
+        </p>
+      );
     case "archived":
       return (
         <p role="alert" className="error">

@@ -10,6 +10,7 @@ import {
 } from "@smartpantry/database";
 import { assertFound } from "./authz";
 import { ingredientsRouter, pantryRouter } from "./pantry";
+import { recipesRouter } from "./recipes";
 import { authedProcedure, createCallerFactory, householdProcedure, router } from "./trpc";
 import {
   MAX_ENTRIES_PER_LIST,
@@ -179,6 +180,7 @@ export const appRouter = router({
   storage,
   ingredients: ingredientsRouter,
   pantry: pantryRouter,
+  recipes: recipesRouter,
 });
 export type AppRouter = typeof appRouter;
 export const createCaller = createCallerFactory(appRouter);

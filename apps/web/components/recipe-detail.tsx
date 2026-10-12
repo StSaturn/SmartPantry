@@ -1,0 +1,318 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
+import {
+  DIETARY_TAG_LABELS,
+  MAX_SERVINGS,
+  MIN_SERVINGS,
+  SERVINGS_ERROR_MESSAGES,
+  parseServingsInput,
+  recipeAmountFromStored,
+  renderRecipeAmount,
+  renderStep,
+  type RecipeLine,
+  type StoredRecipeAmount,
+} from "@smartpantry/domain";
+import { ErrorMessage } from "@/components/error-message";
+import { api, toScreenError, type ScreenError } from "@/lib/trpc-client";
+
+type Recipe = Awaited<ReturnType<typeof api.recipes.get.query>>;
+type VersionRow = Awaited<ReturnType<typeof api.recipes.versions.query>>[number];
+
+export function RecipeDetail({
+  id,
+  versionNumber,
+}: {
+  id: string;
+  versionNumber?: number | undefined;
+}) {
+  const router = useRouter();
+  const inputId = useId();
+  const [recipe, setRecipe] = useState<Recipe | null>(null);
+  const [versions, setVersions] = useState<VersionRow[]>([]);
+  const [error, setError] = useState<ScreenError | null>(null);
+  const [actionError, setActionError] = useState<ScreenError | null>(null);
+  const [servings, setServings] = useState<number | null>(null);
+  const [text, setText] = useState("");
+  const [servingsError, setServingsError] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const [r, v] = await Promise.all([
+        api.recipes.get.query(versionNumber === undefined ? { id } : { id, versionNumber }),
+        api.recipes.versions.query({ id }),
+      ]);
+      setRecipe(r);
+      setVersions(v);
+      setServings(r.baseServings);
+      setText(String(r.baseServings));
+    } catch (e) {
+      setError(toScreenError(e));
+    }
+  }, [id, versionNumber]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const lines: RecipeLine[] = useMemo(
+    () =>
+      (recipe?.ingredients ?? []).map((l) => ({
+        name: l.name,
+        amount: recipeAmountFromStored(l as unknown as StoredRecipeAmount),
+      })),
+    [recipe],
+  );
+
+  if (error) {
+    return (
+      <>
+        <ErrorMessage error={error} />
+        {["offline", "unknown"].includes(error.kind) ? (
+          <button type="button" onClick={() => void load()}>
+            Try again
+          </button>
+        ) : (
+          <p>
+            <Link href="/recipes">Back to recipes</Link>
+          </p>
+        )}
+      </>
+    );
+  }
+  if (!recipe || servings === null) {
+    return (
+      <p role="status" aria-busy="true">
+        Loading recipe…
+      </p>
+    );
+  }
+
+  const system = recipe.measurementSystem;
+  const base = recipe.baseServings;
+
+  function applyServings(next: number) {
+    setServings(next);
+    setText(String(next));
+    setServingsError(null);
+    setStatus(`Servings set to ${next}. Ingredient amounts updated.`);
+  }
+
+  function onType(value: string) {
+    setText(value);
+    const parsed = parseServingsInput(value);
+    if (parsed.ok) {
+      setServings(parsed.value);
+      setServingsError(null);
+      setStatus(`Servings set to ${parsed.value}. Ingredient amounts updated.`);
+    } else {
+      // Keep the last valid amounts on screen and announce why the entry was refused.
+      setServingsError(
+        `${SERVINGS_ERROR_MESSAGES[parsed.error]} Amounts are still shown for ${servings ?? base} servings.`,
+      );
+    }
+  }
+
+  function onKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      const delta = event.key === "ArrowUp" ? 1 : -1;
+      const next = Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, (servings ?? base) + delta));
+      applyServings(next);
+    }
+  }
+
+  async function run(action: () => Promise<void>) {
+    setActionError(null);
+    try {
+      await action();
+    } catch (e) {
+      setActionError(toScreenError(e));
+    }
+  }
+
+  const current = servings;
+  const totalMinutes = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0);
+
+  return (
+    <>
+      <h1>{recipe.title}</h1>
+      {recipe.description ? <p>{recipe.description}</p> : null}
+      <p className="hint">
+        {recipe.isPrototypeContent ? "Internal prototype content. " : ""}
+        {recipe.prepMinutes !== null ? `Prep ${recipe.prepMinutes} min. ` : ""}
+        {recipe.cookMinutes !== null ? `Cook ${recipe.cookMinutes} min. ` : ""}
+        {totalMinutes > 0 ? `Total ${totalMinutes} min. ` : ""}
+        {recipe.toolsNote ? `Tools: ${recipe.toolsNote}.` : ""}
+      </p>
+      {recipe.dietaryTags.length > 0 ? (
+        <p>
+          <span id="tags-label">Dietary tags (author-supplied, not verified): </span>
+          <span aria-labelledby="tags-label">
+            {recipe.dietaryTags.map((t) => DIETARY_TAG_LABELS[t]).join(", ")}
+          </span>
+        </p>
+      ) : null}
+      {recipe.sourceLabel || recipe.sourceAttribution ? (
+        <p className="hint">
+          Source: {recipe.sourceLabel ?? "Not stated"}
+          {recipe.sourceAttribution ? ` — ${recipe.sourceAttribution}` : ""}
+        </p>
+      ) : null}
+      {!recipe.isCurrentVersion ? (
+        <p className="banner" role="note">
+          You are viewing version {recipe.versionNumber}, an earlier version.{" "}
+          <Link href={`/recipes/${id}`}>View the current version</Link>.
+        </p>
+      ) : null}
+
+      <p id="recipe-status" role="status" className="hint">
+        {status}
+      </p>
+      {actionError ? <ErrorMessage error={actionError} /> : null}
+
+      <section aria-labelledby="servings-h">
+        <h2 id="servings-h">Servings</h2>
+        <div className="row">
+          <button
+            type="button"
+            aria-label="Decrease servings"
+            disabled={current <= MIN_SERVINGS}
+            onClick={() => applyServings(Math.max(MIN_SERVINGS, current - 1))}
+          >
+            −
+          </button>
+          <div>
+            <label htmlFor={inputId}>Number of servings</label>
+            <input
+              id={inputId}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={text}
+              aria-invalid={servingsError ? true : undefined}
+              aria-describedby={`${inputId}-help`}
+              onChange={(e) => onType(e.target.value)}
+              onKeyDown={onKey}
+              style={{ width: "5rem" }}
+            />
+          </div>
+          <button
+            type="button"
+            aria-label="Increase servings"
+            disabled={current >= MAX_SERVINGS}
+            onClick={() => applyServings(Math.min(MAX_SERVINGS, current + 1))}
+          >
+            +
+          </button>
+          {current !== base ? (
+            <button type="button" onClick={() => applyServings(base)}>
+              Reset to {base}
+            </button>
+          ) : null}
+        </div>
+        <p id={`${inputId}-help`} className="hint">
+          Whole numbers from {MIN_SERVINGS} to {MAX_SERVINGS}. This recipe is written for {base}.
+          Use the up and down arrow keys to change the number.
+        </p>
+        <div aria-live="assertive">
+          {servingsError ? (
+            <p role="alert" className="error">
+              {servingsError}
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      <section aria-labelledby="ingredients-h">
+        <h2 id="ingredients-h">Ingredients</h2>
+        <ul>
+          {recipe.ingredients.map((l, i) => {
+            const amount = lines[i]!.amount;
+            const rendered = renderRecipeAmount(amount, base, current, system);
+            const amountText = rendered.ok ? rendered.value : amount.text;
+            return (
+              <li key={l.position}>
+                <span>
+                  {amount.kind === "text"
+                    ? `${l.name}${amountText ? ` ${amountText}` : ""}`
+                    : `${amountText} ${l.name}`}
+                </span>
+                {l.preparation ? `, ${l.preparation}` : ""}
+                {current !== base && amount.unscaledNumber ? (
+                  <span className="hint"> (not scaled)</span>
+                ) : null}
+                {!l.linked ? <span className="hint"> · not linked to an ingredient</span> : null}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section aria-labelledby="steps-h">
+        <h2 id="steps-h">Instructions</h2>
+        <ol>
+          {recipe.steps.map((s) => (
+            <li key={s.position}>{renderStep(s.instruction, lines, base, current, system)}</li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-labelledby="actions-h">
+        <h2 id="actions-h">Actions</h2>
+        <div className="row">
+          <button
+            type="button"
+            onClick={() =>
+              void run(async () => {
+                const copy = await api.recipes.copy.mutate({ id });
+                router.push(`/recipes/${copy.id}`);
+              })
+            }
+          >
+            Copy to my recipes
+          </button>
+          {recipe.canEdit && recipe.isCurrentVersion ? (
+            <>
+              <Link href={`/recipes/${id}/edit`}>Edit recipe</Link>
+              <button
+                type="button"
+                onClick={() =>
+                  void run(async () => {
+                    await api.recipes.archive.mutate({ id });
+                    router.push("/recipes");
+                  })
+                }
+              >
+                Archive recipe
+              </button>
+            </>
+          ) : recipe.visibility === "curated" ? (
+            <span className="hint">Curated recipes are read-only. Copy it to make changes.</span>
+          ) : null}
+        </div>
+      </section>
+
+      {versions.length > 1 ? (
+        <section aria-labelledby="versions-h">
+          <h2 id="versions-h">Versions</h2>
+          <ul>
+            {versions.map((v) => (
+              <li key={v.versionNumber}>
+                <Link
+                  href={v.current ? `/recipes/${id}` : `/recipes/${id}?version=${v.versionNumber}`}
+                >
+                  Version {v.versionNumber}
+                </Link>
+                {v.current ? " (current)" : ""}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </>
+  );
+}

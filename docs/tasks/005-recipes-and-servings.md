@@ -1,8 +1,37 @@
 # Task 005: Recipes, curated seed set, and serving adjustment
 
-- Status: Draft (depends on 002, 003, 004; D6 approved)
+- Status: In progress (depends on 002, 003, 004, all Done; D6 approved)
 - Owner:
 - Related decision/docs: `architecture/data-model.md` (Recipes), `product/user-stories.md` US-1.9, US-1.10, US-1.13, `product/roadmap.md` D6
+
+## Implementation status
+
+Implemented (migrations 0004 and 0005, domain `recipe` and `curated-recipes` modules,
+`recipes.*` procedures, `/recipes`, `/recipes/[id]`, `/recipes/new`, `/recipes/[id]/edit`).
+Verified locally: domain tests (parsing every ingredient form, scaling up and down with
+exact decimals and fractions, ranges, counts, unscalable text, measurement preference,
+step references, whole-number servings validation, all 12 seed recipes scaled at several
+serving counts in both systems), database tests (RLS, grants, immutability, seed SQL equals
+its source data, attribution validation), API integration tests (create/edit/version,
+curated read-only, copy, cross-household denial for every procedure, composite
+constraints), component tests of the library, detail (stepper, announcements, errors,
+axe), and form, and Playwright signed-out checks.
+
+Design notes: recipes are stable identities with immutable versions (the API role can only
+insert versions, ingredient lines, and steps). Amounts keep the author's exact text and are
+stored as decimal strings in the authored unit (so 1/3 cup scales to an exact 1/2 cup) plus
+base-unit equivalents for later matching. Ranges, bare counts, and text ("to taste") are
+supported; text and unparseable numeric text are never scaled and are flagged. Bare "oz" is
+refused ("oz wt" or "fl oz"). Steps may embed `{iN}` to show a scaled amount and name.
+Amounts display in the user's measurement preference, converting only within a dimension
+(never mass to volume). Servings are whole numbers 1-100 (D13). Editing an unchanged recipe
+creates no version. Private recipes are archived, not deleted, so versions stay referencable.
+Curated recipes are generated into migration 0005 from `packages/domain/src/curated-recipes.ts`
+(`pnpm --filter @smartpantry/database seed:recipes`); a test fails if they drift.
+
+Remaining before Done: apply migrations 0004 and 0005 to the hosted Supabase project (needs
+approval), verify there, then a signed-in browser pass: open a curated recipe, change 4 to
+6 servings and check amounts, create and edit a private recipe, copy a curated recipe.
 
 ## User outcome
 

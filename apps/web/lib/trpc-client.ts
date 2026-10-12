@@ -14,6 +14,8 @@ export type ScreenError =
   | { kind: "validation"; message: string }
   | { kind: "limit" }
   | { kind: "archived" }
+  | { kind: "curated" }
+  | { kind: "amount"; line: number; reason: "ambiguous_unit" | "invalid_amount" | "invalid_range" }
   | { kind: "stale-undo" }
   | { kind: "not-adjustable" }
   | { kind: "offline" }
@@ -29,6 +31,18 @@ export function toScreenError(error: unknown): ScreenError {
     if (code === "FORBIDDEN") return { kind: "denied" };
     if (code === "NOT_FOUND") return { kind: "not-found" };
     if (error.message === "ARCHIVED") return { kind: "archived" };
+    if (error.message === "CURATED_READ_ONLY") return { kind: "curated" };
+    const amount = /^AMOUNT_(AMBIGUOUS_UNIT|INVALID_AMOUNT|INVALID_RANGE):(\d+)$/.exec(
+      error.message,
+    );
+    if (amount) {
+      return {
+        kind: "amount",
+        line: Number(amount[2]),
+        reason: (amount[1] ?? "").toLowerCase() as
+          "ambiguous_unit" | "invalid_amount" | "invalid_range",
+      };
+    }
     if (error.message === "NOT_LATEST") return { kind: "stale-undo" };
     if (error.message === "NOT_ADJUSTABLE") return { kind: "not-adjustable" };
     if (code === "BAD_REQUEST") {

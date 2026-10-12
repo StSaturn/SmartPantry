@@ -55,6 +55,7 @@ Run from the repository root; each was run and passes as of task 001.
 - `pnpm build`: production build (Next.js web app)
 - `pnpm format`: apply Prettier formatting
 - `pnpm --filter @smartpantry/web e2e`: Playwright end-to-end tests (locally uses installed Chrome; CI installs Chromium)
+- `pnpm --filter @smartpantry/database seed:recipes`: regenerate migration 0005 from the typed curated-recipe seed (a test fails if they drift)
 - `pnpm --filter @smartpantry/domain coverage`: unit tests with a coverage report
 
 Add new commands here only after they exist and pass. Do not guess others.

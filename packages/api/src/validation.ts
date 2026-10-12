@@ -100,3 +100,83 @@ export const listItemsInput = z.object({ includeArchived: z.boolean().default(fa
   includeArchived: false,
 });
 export const undoInput = z.object({ eventId: idSchema });
+
+// ---- Recipes ---------------------------------------------------------------
+
+import { RECIPE_DIETARY_TAGS, extractStepRefs } from "@smartpantry/domain";
+
+export const MAX_PRIVATE_RECIPES = 200;
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Use ${max} characters or fewer.`)
+    .refine(
+      (v) => !/[\p{Cc}]/u.test(v.replace(/[\n\r\t]/g, "")),
+      "Remove special control characters.",
+    )
+    .nullable()
+    .optional();
+
+const minutes = z.number().int("Use whole minutes.").min(0).max(1440).nullable().optional();
+
+export const recipeIngredientInput = z.object({
+  amount: z.string().max(100, "Use 100 characters or fewer.").default(""),
+  name: itemNameSchema,
+  preparation: optionalText(120),
+  ingredientId: z
+    .string()
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+    .max(80)
+    .nullable()
+    .optional(),
+});
+
+const recipeContentObject = z.object({
+  title: itemNameSchema,
+  description: optionalText(500),
+  /** Whole numbers only in Phase 1 (roadmap D13). */
+  baseServings: z.number().int("Servings must be a whole number.").min(1).max(100),
+  prepMinutes: minutes,
+  cookMinutes: minutes,
+  toolsNote: optionalText(200),
+  sourceLabel: optionalText(120),
+  sourceAttribution: optionalText(300),
+  dietaryTags: z.array(z.enum(RECIPE_DIETARY_TAGS)).max(RECIPE_DIETARY_TAGS.length).default([]),
+  ingredients: z.array(recipeIngredientInput).min(1, "Add at least one ingredient.").max(60),
+  steps: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, "Steps cannot be empty.")
+        .max(1000, "Use 1000 characters or fewer.")
+        .refine(
+          (v) => !/[\p{Cc}]/u.test(v.replace(/[\n\r\t]/g, "")),
+          "Remove special control characters.",
+        ),
+    )
+    .min(1, "Add at least one step.")
+    .max(40),
+});
+
+const stepRefsValid = (r: { steps: string[]; ingredients: unknown[] }) =>
+  r.steps.every((s) => extractStepRefs(s).every((n) => n >= 1 && n <= r.ingredients.length));
+const stepRefsMessage = {
+  message: "A step refers to an ingredient that does not exist.",
+  path: ["steps"],
+};
+
+export const recipeContentInput = recipeContentObject.refine(stepRefsValid, stepRefsMessage);
+export const updateRecipeInput = recipeContentObject
+  .extend({ id: idSchema })
+  .refine(stepRefsValid, stepRefsMessage);
+
+export const getRecipeInput = z.object({
+  id: idSchema,
+  versionNumber: z.number().int().min(1).optional(),
+});
+export const listRecipesInput = z
+  .object({ scope: z.enum(["all", "curated", "mine"]).default("all") })
+  .default({ scope: "all" });

@@ -182,6 +182,10 @@ describe("row-level security", () => {
       "inventory_events",
       "pantry_items",
       "ingredients",
+      "recipes",
+      "recipe_versions",
+      "recipe_ingredients",
+      "recipe_steps",
     ]) {
       await expect(
         t.db.transaction(async (tx) => {
@@ -238,6 +242,8 @@ describe("function privileges", () => {
     "private.current_profile_id()",
     "private.is_household_member(uuid)",
     "private.provision_account()",
+    "private.can_read_recipe(uuid)",
+    "private.can_write_recipe(uuid)",
   ];
   const can = async (role: string, fn: string) =>
     (

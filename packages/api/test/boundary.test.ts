@@ -11,6 +11,7 @@ let ids: {
   locationB: string;
   itemB: string;
   eventB: string;
+  recipeB: string;
 };
 
 const as = (authUserId: string) =>
@@ -33,6 +34,14 @@ beforeAll(async () => {
     locationB: lb.id,
     itemB: made.item.id,
     eventB: made.eventId,
+    recipeB: (
+      await as(b).recipes.create({
+        title: "B secret stew",
+        baseServings: 4,
+        ingredients: [{ amount: "1 cup", name: "stuff" }],
+        steps: ["Cook {i1}."],
+      })
+    ).id,
   };
 });
 afterAll(() => t.pg.close());
@@ -65,6 +74,26 @@ const calls: Record<string, Call> = {
   "pantry.restore": (c, i) => c.pantry.restore({ id: i.itemB }),
   "pantry.undo": (c, i) => c.pantry.undo({ eventId: i.eventB }),
   "pantry.events": (c, i) => c.pantry.events({ id: i.itemB }),
+  "recipes.list": (c) => c.recipes.list(),
+  "recipes.get": (c, i) => c.recipes.get({ id: i.recipeB }),
+  "recipes.versions": (c, i) => c.recipes.versions({ id: i.recipeB }),
+  "recipes.create": (c) =>
+    c.recipes.create({
+      title: "x",
+      baseServings: 2,
+      ingredients: [{ amount: "1 cup", name: "y" }],
+      steps: ["Do it."],
+    }),
+  "recipes.update": (c, i) =>
+    c.recipes.update({
+      id: i.recipeB,
+      title: "hacked",
+      baseServings: 2,
+      ingredients: [{ amount: "1 cup", name: "y" }],
+      steps: ["Do it."],
+    }),
+  "recipes.copy": (c, i) => c.recipes.copy({ id: i.recipeB }),
+  "recipes.archive": (c, i) => c.recipes.archive({ id: i.recipeB }),
 };
 
 describe("authorization boundary", () => {
@@ -111,6 +140,11 @@ describe("authorization boundary", () => {
       "pantry.restore",
       "pantry.undo",
       "pantry.events",
+      "recipes.get",
+      "recipes.versions",
+      "recipes.update",
+      "recipes.copy",
+      "recipes.archive",
     ]) {
       await expect(calls[name]!(as(a), ids)).rejects.toMatchObject({ code: "NOT_FOUND" });
     }

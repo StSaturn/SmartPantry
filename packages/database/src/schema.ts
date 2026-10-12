@@ -1,5 +1,6 @@
 import {
   date,
+  boolean,
   index,
   integer,
   jsonb,
@@ -10,7 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-// Mirrors migrations/0001–0003. The SQL migration is authoritative;
+// Mirrors migrations/0001–0005. The SQL migration is authoritative;
 // this file gives the API layer typed queries. `numeric` is always a string.
 
 export const userProfiles = pgTable("user_profiles", {
@@ -171,4 +172,73 @@ export const inventoryEvents = pgTable("inventory_events", {
   confidence: text("confidence", { enum: ["confirmed", "estimated", "inferred"] }),
   occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ---- Recipes (migration 0004) --------------------------------------------
+
+export const RECIPE_DIETARY_TAG_IDS = [
+  "vegetarian",
+  "vegan",
+  "gluten_free",
+  "dairy_free",
+  "nut_free",
+  "egg_free",
+] as const;
+
+export const recipes = pgTable("recipes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  visibility: text("visibility", { enum: ["private", "curated"] }).notNull(),
+  householdId: uuid("household_id"),
+  createdBy: uuid("created_by"),
+  copiedFromRecipeId: uuid("copied_from_recipe_id"),
+  currentVersionId: uuid("current_version_id"),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Immutable: the API role can insert and read versions but never change them. */
+export const recipeVersions = pgTable("recipe_versions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  recipeId: uuid("recipe_id").notNull(),
+  versionNumber: integer("version_number").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  baseServings: integer("base_servings").notNull(),
+  prepMinutes: integer("prep_minutes"),
+  cookMinutes: integer("cook_minutes"),
+  toolsNote: text("tools_note"),
+  sourceLabel: text("source_label"),
+  sourceAttribution: text("source_attribution"),
+  dietaryTags: text("dietary_tags", { enum: RECIPE_DIETARY_TAG_IDS }).array().notNull().default([]),
+  isPrototypeContent: boolean("is_prototype_content").notNull().default(false),
+  createdBy: uuid("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const recipeIngredients = pgTable("recipe_ingredients", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  versionId: uuid("version_id").notNull(),
+  position: integer("position").notNull(),
+  amountText: text("amount_text").notNull().default(""),
+  amountKind: text("amount_kind", { enum: ["exact", "range", "count", "text"] }).notNull(),
+  /** Decimal strings in the authored unit; never converted to JS numbers. */
+  amountLow: numeric("amount_low"),
+  amountHigh: numeric("amount_high"),
+  amountUnit: text("amount_unit", { enum: UNIT_IDS }),
+  unitWord: text("unit_word"),
+  amountApproximate: boolean("amount_approximate").notNull().default(false),
+  normalizedLow: numeric("normalized_low"),
+  normalizedHigh: numeric("normalized_high"),
+  normalizedUnit: text("normalized_unit", { enum: ["g", "ml", "each"] }),
+  name: text("name").notNull(),
+  preparation: text("preparation"),
+  ingredientId: text("ingredient_id"),
+});
+
+export const recipeSteps = pgTable("recipe_steps", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  versionId: uuid("version_id").notNull(),
+  position: integer("position").notNull(),
+  instruction: text("instruction").notNull(),
 });
