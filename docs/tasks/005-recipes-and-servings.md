@@ -1,6 +1,6 @@
 # Task 005: Recipes, curated seed set, and serving adjustment
 
-- Status: In progress (depends on 002, 003, 004, all Done; D6 approved)
+- Status: Done (depends on 002, 003, 004, all Done; D6 approved)
 - Owner:
 - Related decision/docs: `architecture/data-model.md` (Recipes), `product/user-stories.md` US-1.9, US-1.10, US-1.13, `product/roadmap.md` D6
 
@@ -29,9 +29,31 @@ creates no version. Private recipes are archived, not deleted, so versions stay 
 Curated recipes are generated into migration 0005 from `packages/domain/src/curated-recipes.ts`
 (`pnpm --filter @smartpantry/database seed:recipes`); a test fails if they drift.
 
-Remaining before Done: apply migrations 0004 and 0005 to the hosted Supabase project (needs
-approval), verify there, then a signed-in browser pass: open a curated recipe, change 4 to
-6 servings and check amounts, create and edit a private recipe, copy a curated recipe.
+Hosted verification (2026-10-12): migrations 0004 and 0005 applied to the development
+Supabase project. Checked there: RLS and policies on the four recipe tables, explicit
+grants (insert/select only; `recipes` updatable only in `current_version_id`,
+`archived_at`, `updated_at`; no delete; nothing for anon), anonymous denial, helper
+function privileges, exactly 12 curated recipes whose titles, servings, ingredient counts
+and step counts match the typed seed (110 ingredient lines, 58 steps), curated read-only
+enforcement through the API and as the database API role, private create/edit/version/
+no-op-save/copy/archive behavior, and isolation against a temporary second household (all
+temporary data removed).
+
+Signed-in browser verification (2026-10-12, founder, Chrome): Fluffy Pancakes scaled 4 to 6
+(flour 2 1/4 cups, sugar 3 tbsp, egg 1 1/2); servings 0, 2.5, and text each showed a
+specific announced message and kept the valid six-serving amounts; a private recipe with
+`1 1/2 cups`, `2-3 tbsp`, a bare count of 3, and "to taste" was created and edited (version 2
+current, version 1 still available); a copy of Fluffy Pancakes had an Edit action. The two
+verification recipes were archived and then permanently removed from the development database
+(2 recipes, 3 versions, 16 ingredient lines, 7 steps); the 12 curated recipes and all other data
+were untouched.
+
+Acceptance criteria: all verified. Announced stepper messages and keyboard operation are
+covered by component tests, axe scans, and the founder's browser pass; a manual screen-reader
+session was not run and remains a low-risk follow-up.
+
+**Still required before any public release (D6): founder review of the 12 curated recipes.
+This has not been performed and the recipes are not marked reviewed.**
 
 ## User outcome
 
