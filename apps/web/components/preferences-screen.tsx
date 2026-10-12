@@ -100,7 +100,7 @@ function AddForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-label={legend}>
+    <form onSubmit={submit} noValidate aria-label={`Add: ${legend}`}>
       <p id={`${id}-hint`} className="hint">
         {hint}
       </p>

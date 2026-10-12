@@ -6,15 +6,40 @@
 
 ## Implementation status
 
-Implemented and verified locally (unit, integration, RLS on PGlite, authorization
-boundary for every procedure, provisioning idempotency and concurrency, reversible
-migration, signed-out and expired-session behavior in a browser). Not yet verified:
+Verified locally: unit, integration, RLS on PGlite, authorization boundary for every
+procedure, provisioning idempotency and concurrency, reversible migration, component
+tests of the preferences screen (states, keyboard, axe), and Playwright tests of the
+signed-out, expired-session, error, rate-limit, keyboard, and accessibility behavior
+of the sign-in flow.
 
-- Migration 0001 applied to the hosted Supabase project (manual step, see
-  `packages/database/README.md`) and `DATABASE_URL` set in `.env.local`.
-- A real magic-link sign-in end to end, then preferences persisting across reload.
-- Keyboard and screen-reader pass on the signed-in preferences screen.
-- Playwright end-to-end tests (not added; no Playwright setup yet).
+Verified against the hosted Supabase project (2026-10-12): migration present with
+RLS on all eight tables, expected policies and explicit grants, `anon` denied
+(Postgres 42501), private helpers executable by `authenticated` only. A real
+magic-link sign-in provisioned exactly one profile, household, owner membership,
+preference profile, and three storage locations (pantry, refrigerator, freezer).
+Through the real API code against the hosted database: repeated and concurrent
+callbacks created no duplicates; preferences saved and were read back by a fresh
+caller (restrictions stored as hard, dislikes separate; test data removed
+afterward); an unprovisioned user got FORBIDDEN and saw zero rows under RLS; a
+signed-out caller got UNAUTHORIZED; `anon` was denied at the database.
+
+Not verified in a real signed-in browser (the existing Chrome session was not
+reachable from this tooling, and the in-app browser session was lost on a dev-server
+restart): the Preferences screen driven through the UI against hosted data, a
+reload persisting UI state, and a manual screen-reader pass. These are covered only
+by component tests with a mocked API and by the API-level hosted checks above.
+Task 003 therefore stays In progress until someone completes that pass.
+
+Documented exception: `public.rls_auto_enable()` is a platform-managed Supabase
+function (automatic-RLS feature, SECURITY DEFINER, owned by `postgres`) that is
+executable by `PUBLIC`. It is not part of this migration and is intentionally left
+unchanged. None of the Smart Pantry private helpers grants execute to `PUBLIC`.
+
+Logging: no email, token, or dietary data appeared in dev-server logs. Next's dev
+request log printed the one-time `code` query parameter of `/auth/callback`; that
+route is now excluded from development request logging. Hosting platforms may log
+request URLs in production; the code is single-use and short-lived, but check the
+host's log retention before launch.
 
 Migration hardening (before first hosted apply): the forward and down migrations
 each run in one transaction; default EXECUTE on functions is revoked from `PUBLIC`

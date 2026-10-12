@@ -1,0 +1,78 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test.describe("signed-out behavior", () => {
+  test("a protected page redirects to sign-in with a clear message", async ({ page }) => {
+    await page.goto("/preferences");
+    await expect(page).toHaveURL(/\/sign-in\?reason=signed-out/);
+    await expect(
+      page.locator("main [role=status]", { hasText: "Sign in to continue" }),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  });
+
+  test("a stale session cookie shows the expired-session message", async ({ page, context }) => {
+    await context.addCookies([
+      { name: "sb-e2e-auth-token", value: "stale", url: "http://localhost:3100" },
+    ]);
+    await page.goto("/preferences");
+    await expect(page).toHaveURL(/reason=expired/);
+    await expect(page.locator("main [role=alert]")).toContainText("Your session expired");
+  });
+
+  test("protected API procedures reject anonymous callers", async ({ request }) => {
+    const res = await request.get("/api/trpc/preferences.get?input=%7B%7D");
+    expect(res.status()).toBe(401);
+    expect(await res.text()).not.toMatch(/stack|select |postgres/i);
+  });
+
+  test("an invalid or reused magic link lands on a helpful message", async ({ page }) => {
+    await page.goto("/auth/callback");
+    await expect(page).toHaveURL(/reason=link-invalid/);
+    await expect(page.locator("main [role=alert]")).toContainText("invalid or has expired");
+  });
+});
+
+test.describe("sign-in form", () => {
+  test("has a labelled field and no accessibility violations", async ({ page }) => {
+    await page.goto("/sign-in");
+    await expect(page.getByLabel("Email address")).toBeVisible();
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  });
+
+  test("is fully keyboard operable and announces results", async ({ page }) => {
+    await page.route("**/auth/v1/otp**", (route) => route.fulfill({ status: 200, body: "{}" }));
+    await page.goto("/sign-in");
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Email address")).toBeFocused();
+    await page.keyboard.type("person@example.test");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("main [role=status]", { hasText: "Check your email" })).toBeVisible();
+  });
+
+  test("announces an empty submission as an alert", async ({ page }) => {
+    await page.goto("/sign-in");
+    await page.getByRole("button", { name: "Email me a link" }).click();
+    await expect(page.locator("main [role=alert]")).toContainText("Enter a valid email address");
+    await expect(page.getByLabel("Email address")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  for (const [name, status, body, text] of [
+    ["rate limit", 429, '{"code":"over_email_send_rate_limit"}', "Too many sign-in emails"],
+    ["rejected address", 400, '{"code":"email_address_invalid"}', "Enter a valid email address"],
+    ["server failure", 500, "{}", "could not send the link"],
+  ] as const) {
+    test(`shows a distinct safe message for a ${name}`, async ({ page }) => {
+      await page.route("**/auth/v1/otp**", (route) =>
+        route.fulfill({ status, contentType: "application/json", body }),
+      );
+      await page.goto("/sign-in");
+      await page.getByLabel("Email address").fill("person@example.test");
+      await page.getByRole("button", { name: "Email me a link" }).click();
+      const alert = page.locator("main [role=alert]");
+      await expect(alert).toContainText(text);
+      await expect(alert).not.toContainText(/over_email|supabase|invalid\b.*key|example\.test/i);
+    });
+  }
+});

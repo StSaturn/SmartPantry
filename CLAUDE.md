@@ -54,6 +54,7 @@ Run from the repository root; each was run and passes as of task 001.
 - `pnpm test`: run unit tests (Vitest)
 - `pnpm build`: production build (Next.js web app)
 - `pnpm format`: apply Prettier formatting
+- `pnpm --filter @smartpantry/web e2e`: Playwright end-to-end tests (locally uses installed Chrome; CI installs Chromium)
 - `pnpm --filter @smartpantry/domain coverage`: unit tests with a coverage report
 
 Add new commands here only after they exist and pass. Do not guess others.

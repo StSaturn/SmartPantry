@@ -1,8 +1,8 @@
 "use client";
 import { useId, useState, type FormEvent } from "react";
-import { sendMagicLink } from "@/lib/auth/browser";
+import { sendMagicLink, type MagicLinkFailure } from "@/lib/auth/browser";
 
-type State = "idle" | "sending" | "sent" | "invalid-email" | "failed";
+type State = "idle" | "sending" | "sent" | MagicLinkFailure;
 
 export function SignInForm() {
   const id = useId();
@@ -24,12 +24,13 @@ export function SignInForm() {
     }
   }
 
-  const error =
-    state === "invalid-email"
-      ? "Enter a valid email address."
-      : state === "failed"
-        ? "We could not send the link. Check your connection and try again."
-        : null;
+  const MESSAGES: Partial<Record<State, string>> = {
+    "invalid-email": "Enter a valid email address.",
+    "rate-limited": "Too many sign-in emails were requested. Wait a few minutes, then try again.",
+    config: "Sign-in is not set up correctly on this site. Contact the site owner.",
+    failed: "We could not send the link. Check your connection and try again.",
+  };
+  const error = MESSAGES[state] ?? null;
 
   return (
     <form onSubmit={onSubmit} noValidate aria-busy={state === "sending"}>

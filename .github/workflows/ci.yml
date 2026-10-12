@@ -27,3 +27,5 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm --filter @smartpantry/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @smartpantry/web e2e
