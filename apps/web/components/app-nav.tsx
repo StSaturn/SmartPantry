@@ -1,10 +1,13 @@
 import Link from "next/link";
 
-export function AppNav({ current }: { current: "pantry" | "recipes" | "preferences" }) {
+export function AppNav({ current }: { current: "pantry" | "recipes" | "cook" | "preferences" }) {
   return (
     <nav aria-label="Main" className="row" style={{ marginBottom: "1rem" }}>
       <Link href="/pantry" aria-current={current === "pantry" ? "page" : undefined}>
         Pantry
+      </Link>
+      <Link href="/cook" aria-current={current === "cook" ? "page" : undefined}>
+        Cook tonight
       </Link>
       <Link href="/recipes" aria-current={current === "recipes" ? "page" : undefined}>
         Recipes

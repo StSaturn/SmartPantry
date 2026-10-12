@@ -94,6 +94,8 @@ const calls: Record<string, Call> = {
     }),
   "recipes.copy": (c, i) => c.recipes.copy({ id: i.recipeB }),
   "recipes.archive": (c, i) => c.recipes.archive({ id: i.recipeB }),
+  "suggestions.list": (c) => c.suggestions.list(),
+  "suggestions.explain": (c, i) => c.suggestions.explain({ id: i.recipeB }),
 };
 
 describe("authorization boundary", () => {
@@ -145,6 +147,7 @@ describe("authorization boundary", () => {
       "recipes.update",
       "recipes.copy",
       "recipes.archive",
+      "suggestions.explain",
     ]) {
       await expect(calls[name]!(as(a), ids)).rejects.toMatchObject({ code: "NOT_FOUND" });
     }

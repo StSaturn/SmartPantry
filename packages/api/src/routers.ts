@@ -11,6 +11,7 @@ import {
 import { assertFound } from "./authz";
 import { ingredientsRouter, pantryRouter } from "./pantry";
 import { recipesRouter } from "./recipes";
+import { suggestionsRouter } from "./suggestions";
 import { authedProcedure, createCallerFactory, householdProcedure, router } from "./trpc";
 import {
   MAX_ENTRIES_PER_LIST,
@@ -181,6 +182,7 @@ export const appRouter = router({
   ingredients: ingredientsRouter,
   pantry: pantryRouter,
   recipes: recipesRouter,
+  suggestions: suggestionsRouter,
 });
 export type AppRouter = typeof appRouter;
 export const createCaller = createCallerFactory(appRouter);

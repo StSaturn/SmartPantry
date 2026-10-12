@@ -27,6 +27,22 @@ test.describe("signed-out behavior", () => {
     }
   });
 
+  test("the cook-tonight page redirects signed-out visitors, and its API rejects anonymous callers", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/cook");
+    await expect(page).toHaveURL(/\/sign-in\?reason=signed-out/);
+    expect((await request.get("/api/trpc/suggestions.list?input=%7B%7D")).status()).toBe(401);
+    expect(
+      (
+        await request.get(
+          "/api/trpc/suggestions.explain?input=%7B%22id%22%3A%2200000000-0000-4000-8000-000000000000%22%7D",
+        )
+      ).status(),
+    ).toBe(401);
+  });
+
   test("recipe API procedures reject anonymous callers", async ({ request }) => {
     expect((await request.get("/api/trpc/recipes.list?input=%7B%7D")).status()).toBe(401);
     const write = await request.post("/api/trpc/recipes.create", {

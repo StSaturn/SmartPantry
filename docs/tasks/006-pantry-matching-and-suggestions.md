@@ -1,6 +1,6 @@
 # Task 006: Pantry matching, recipe suggestions, and dietary exclusion filter
 
-- Status: Draft (depends on 002, 003, 004, 005; decisions D14-D18 below need founder approval)
+- Status: In progress (depends on 002, 003, 004, 005, all Done; decisions D14-D18 approved 2026-10-12)
 - Owner:
 - Related decision/docs: `product/mvp.md` (Recipes), `product/roadmap.md` (Phase 1, items marked 006), `product/user-stories.md` US-1.11, US-1.12, `architecture/security-privacy.md` (Food safety), `architecture/data-model.md`
 
@@ -26,13 +26,31 @@ missing, or uncertain, filtered by time and by their hard dietary exclusions.
 - Pantry deduction after cooking, equipment filters, AI ranking or generation, barcode data, nutrition or allergen claims
 - Changing pantry or recipe data: this task only reads it
 
-## Decisions needing approval (recommended defaults first)
+## Decisions (approved by the founder 2026-10-12: all recommended defaults)
+
+Assumptions made while implementing, within those decisions: a range line ("2-3 cloves") is
+`available` at the high end, `uncertain` when the pantry covers only the low end; a disliked
+ingredient lowers the score by 0.1 per matching line (floor 0) and shows its reason; a pantry amount
+marked "about" counts toward a total but caps the line at `uncertain`; an assumed count ("3 onions",
+inferred) is treated as a confirmed count.
 
 - **D14 Statuses and amount rules.** A line is `available` only when the household has enough, compared in one dimension (mass, volume, or count) after the task 002 conversion, summing all active pantry items linked to that ingredient. It is `missing` when no matching item exists or the exact amount is clearly insufficient with confirmed amounts. It is `uncertain` when the amount cannot be compared: an approximate or fullness-only pantry item ("half a bag"), an unknown amount, mass versus volume with no reviewed density, or an item whose unit is unresolved. Lines written as text ("to taste", "a pinch") are `available` if any matching pantry item exists and otherwise `missing`, and they never block a recipe on their own.
 - **D15 No substitutions in Phase 1.** `mvp.md` lists "substituted" ingredients, but there is no reviewed substitution data and substitutions require user confirmation. Recommended: leave it out and say so in the UI.
 - **D16 How pantry items match recipe lines.** Recommended: match on the linked canonical ingredient id only. A free-text (unlinked) pantry item or recipe line matches only when its normalized name equals the other side's normalized name, and that match is always `uncertain`, never `available`.
 - **D17 Ranking.** Recommended transparent score: available lines count 1, uncertain lines count 0.5, missing lines count 0, divided by the number of lines, with text lines weighted half. Ties break by shorter total time, then title. The score and the counts are shown, never hidden.
 - **D18 Hard dietary exclusions.** Allergies, medical, and religious exclusions are entered as free-text labels, and Smart Pantry has no verified allergen data. Recommended: hide any recipe where an exclusion label matches a recipe ingredient's name or aliases, or the linked ingredient's name or aliases (normalized word match). Show "N recipes hidden by your exclusions" with a way to list them and the matching ingredient. State plainly in the UI that filtering is by ingredient names only, cannot see ingredients inside other ingredients (for example wheat in flour or soy sauce), and is not a safety guarantee. Dislikes are soft and only lower the score, with the reason shown. Author-supplied dietary tags may be offered as an optional, labeled-unverified filter but never replace the exclusion check.
+
+## Implementation status
+
+Implemented: `packages/domain/src/matching.ts` (line matching, scoring, label matching, time
+filter, ordering), `suggestions.list` and `suggestions.explain` (read-only), the `/cook` page,
+and per-ingredient status on the recipe detail when opened from a suggestion (`?match=1`). No
+migration was needed. Verified locally: domain tests for every status and edge, API integration
+tests (matching against a real pantry, scaling, archived items, unlinked-by-name, exclusions
+and dislikes, time filter, household isolation, no writes, validation), component tests for the
+page and the detail view (states, announcements, axe), and Playwright signed-out checks.
+
+Remaining before Done: hosted read-only verification and a signed-in browser pass (see below).
 
 ## Acceptance criteria
 

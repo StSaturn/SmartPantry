@@ -296,6 +296,14 @@ function systemOf(system: MeasurementSystem): "us" | "metric" {
   return system === "metric" ? "metric" : "us";
 }
 
+/** Formats an amount held in a base unit (g, ml, each) in the user's measurement system. */
+export function formatBaseAmount(value: Dec, baseUnit: UnitId, system: MeasurementSystem): string {
+  if (dimensionOf(baseUnit) === "count") return formatAmount(value, { fractions: true });
+  const inBase = value.times(UNITS[baseUnit].toBase);
+  const target = pickUnit(inBase, baseUnit, system);
+  return formatNumberWithUnit(inBase.div(UNITS[target].toBase), target);
+}
+
 /**
  * Renders an ingredient amount for a serving count. Text amounts come back
  * exactly as written. At the recipe's own serving count and in the author's

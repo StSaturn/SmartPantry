@@ -20,12 +20,23 @@ import { api, toScreenError, type ScreenError } from "@/lib/trpc-client";
 type Recipe = Awaited<ReturnType<typeof api.recipes.get.query>>;
 type VersionRow = Awaited<ReturnType<typeof api.recipes.versions.query>>[number];
 
+type Explain = Awaited<ReturnType<typeof api.suggestions.explain.query>>;
+const STATUS_LABEL = {
+  available: "Available",
+  uncertain: "Uncertain",
+  missing: "Missing",
+} as const;
+
 export function RecipeDetail({
   id,
   versionNumber,
+  showMatch = false,
+  initialServings,
 }: {
   id: string;
   versionNumber?: number | undefined;
+  showMatch?: boolean;
+  initialServings?: number | undefined;
 }) {
   const router = useRouter();
   const inputId = useId();
@@ -37,6 +48,8 @@ export function RecipeDetail({
   const [text, setText] = useState("");
   const [servingsError, setServingsError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
+  const [match, setMatch] = useState<Explain | null>(null);
+  const [matchError, setMatchError] = useState<ScreenError | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -47,16 +60,38 @@ export function RecipeDetail({
       ]);
       setRecipe(r);
       setVersions(v);
-      setServings(r.baseServings);
-      setText(String(r.baseServings));
+      const start =
+        initialServings !== undefined && parseServingsInput(String(initialServings)).ok
+          ? initialServings
+          : r.baseServings;
+      setServings(start);
+      setText(String(start));
     } catch (e) {
       setError(toScreenError(e));
     }
-  }, [id, versionNumber]);
+  }, [id, versionNumber, initialServings]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const isCurrent = recipe?.isCurrentVersion ?? false;
+  useEffect(() => {
+    if (!showMatch || servings === null || !isCurrent) return;
+    let cancelled = false;
+    setMatchError(null);
+    api.suggestions.explain
+      .query({ id, servings })
+      .then((m) => {
+        if (!cancelled) setMatch(m);
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setMatchError(toScreenError(e));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showMatch, id, servings, isCurrent]);
 
   const lines: RecipeLine[] = useMemo(
     () =>
@@ -229,6 +264,25 @@ export function RecipeDetail({
 
       <section aria-labelledby="ingredients-h">
         <h2 id="ingredients-h">Ingredients</h2>
+        {showMatch && match ? (
+          <>
+            <p>
+              <strong>Pantry match for {match.servings} servings:</strong> {match.summary}{" "}
+              <span className="hint">Substitutions are not included yet.</span>
+            </p>
+            {match.exclusionHits.length > 0 ? (
+              <p role="note" className="banner">
+                This recipe lists an ingredient that matches something you excluded:{" "}
+                {[...new Set(match.exclusionHits.map((h) => `${h.ingredient} (${h.label})`))].join(
+                  ", ",
+                )}
+                . Filtering uses ingredient names only. It cannot see ingredients inside other
+                ingredients and is not a safety guarantee, so always check labels.
+              </p>
+            ) : null}
+          </>
+        ) : null}
+        {showMatch && matchError ? <ErrorMessage error={matchError} /> : null}
         <ul>
           {recipe.ingredients.map((l, i) => {
             const amount = lines[i]!.amount;
@@ -246,6 +300,9 @@ export function RecipeDetail({
                   <span className="hint"> (not scaled)</span>
                 ) : null}
                 {!l.linked ? <span className="hint"> · not linked to an ingredient</span> : null}
+                {showMatch && match ? (
+                  <MatchNote line={match.lines.find((m) => m.position === l.position)} />
+                ) : null}
               </li>
             );
           })}
@@ -314,5 +371,14 @@ export function RecipeDetail({
         </section>
       ) : null}
     </>
+  );
+}
+
+function MatchNote({ line }: { line: Explain["lines"][number] | undefined }) {
+  if (!line) return null;
+  return (
+    <div className="hint">
+      <strong>{STATUS_LABEL[line.status]}.</strong> {line.message}
+    </div>
   );
 }

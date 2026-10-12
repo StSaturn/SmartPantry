@@ -9,16 +9,21 @@ export default async function RecipePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ version?: string }>;
+  searchParams: Promise<{ version?: string; match?: string; servings?: string }>;
 }) {
   await requireSession();
   const { id } = await params;
-  const { version } = await searchParams;
+  const { version, match, servings } = await searchParams;
   const versionNumber = version && /^\d+$/.test(version) ? Number(version) : undefined;
   return (
     <>
       <AppNav current="recipes" />
-      <RecipeDetail id={id} versionNumber={versionNumber} />
+      <RecipeDetail
+        id={id}
+        versionNumber={versionNumber}
+        showMatch={match === "1"}
+        initialServings={servings && /^\d{1,3}$/.test(servings) ? Number(servings) : undefined}
+      />
     </>
   );
 }

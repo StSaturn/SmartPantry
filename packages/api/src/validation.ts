@@ -180,3 +180,21 @@ export const getRecipeInput = z.object({
 export const listRecipesInput = z
   .object({ scope: z.enum(["all", "curated", "mine"]).default("all") })
   .default({ scope: "all" });
+
+// ---- Suggestions ------------------------------------------------------------
+
+const servingsField = z.number().int("Servings must be a whole number.").min(1).max(100);
+
+export const suggestionsListInput = z
+  .object({
+    /** One serving count for every recipe; omit to use each recipe's own. */
+    servings: servingsField.optional(),
+    maxMinutes: z.number().int().min(1).max(1440).optional(),
+    includeHidden: z.boolean().default(false),
+  })
+  .default({ includeHidden: false });
+
+export const suggestionsExplainInput = z.object({
+  id: idSchema,
+  servings: servingsField.optional(),
+});
