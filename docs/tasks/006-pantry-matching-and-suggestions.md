@@ -1,6 +1,6 @@
 # Task 006: Pantry matching, recipe suggestions, and dietary exclusion filter
 
-- Status: In progress (depends on 002, 003, 004, 005, all Done; decisions D14-D18 approved 2026-10-12)
+- Status: Done (depends on 002, 003, 004, 005, all Done; decisions D14-D18 approved 2026-10-12)
 - Owner:
 - Related decision/docs: `product/mvp.md` (Recipes), `product/roadmap.md` (Phase 1, items marked 006), `product/user-stories.md` US-1.11, US-1.12, `architecture/security-privacy.md` (Food safety), `architecture/data-model.md`
 
@@ -59,7 +59,21 @@ exclusion with the matching ingredient, "wheat" not detected inside pasta (names
 documented), dislike penalty, name-only match uncertain, archived items ignored, both procedures
 write nothing, isolation from the real household, signed-out rejection, and anon denial.
 
-Remaining before Done: a signed-in browser pass on `/cook` by the founder.
+Signed-in browser verification (2026-10-12, founder, Chrome): with milk (2 cups), eggs (6),
+all-purpose flour (2 lb), and rice ("half a bag") in the pantry, `/cook` ranked recipes sensibly
+with match counts and explanations. For Fluffy Pancakes, milk was available, flour uncertain
+(incompatible units), eggs uncertain (inexact amount), and the rest missing. At 8 servings every
+match recalculated and milk became missing (2.5 cups needed, 2 in the pantry). Servings 0, 2.5, and
+text gave announced messages and kept the last valid amounts. The 15-minute filter returned only Soft
+Scrambled Eggs on Toast and Cucumber Tomato Feta Salad. A peanuts exclusion hid Peanut Butter Banana
+Oat Cookies, reported one hidden recipe, showed the names-only disclosure, and the expanded view named
+peanuts in "peanut butter". The substitutions-not-included note was visible. The temporary exclusion
+and the four test pantry items (and their 8 events) were then removed from the development database;
+nothing else changed.
+
+Acceptance criteria: all verified. Announcements and keyboard operation are covered by component tests,
+axe scans, and the browser pass; a manual screen-reader session was not run and remains a low-risk
+follow-up.
 
 ## Acceptance criteria
 
