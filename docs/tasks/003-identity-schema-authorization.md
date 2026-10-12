@@ -1,6 +1,6 @@
 # Task 003: Sign-in, household-ready schema, and authorization boundary
 
-- Status: In progress (depends on 001 and 002; D2 and D10 approved)
+- Status: Done (depends on 001 and 002; D2 and D10 approved)
 - Owner:
 - Related decision/docs: `decisions/0001-technology-stack.md`, `architecture/data-model.md`, `architecture/security-privacy.md`, `product/roadmap.md` D2 D10
 
@@ -23,12 +23,18 @@ caller (restrictions stored as hard, dislikes separate; test data removed
 afterward); an unprovisioned user got FORBIDDEN and saw zero rows under RLS; a
 signed-out caller got UNAUTHORIZED; `anon` was denied at the database.
 
-Not verified in a real signed-in browser (the existing Chrome session was not
-reachable from this tooling, and the in-app browser session was lost on a dev-server
-restart): the Preferences screen driven through the UI against hosted data, a
-reload persisting UI state, and a manual screen-reader pass. These are covered only
-by component tests with a mocked API and by the API-level hosted checks above.
-Task 003 therefore stays In progress until someone completes that pass.
+Signed-in browser verification (2026-10-12, by the founder in Chrome): the Preferences
+screen added an allergy and a dislike and changed the measurement system; all
+survived a reload; keyboard navigation worked; test entries were removed and units
+restored to US customary.
+
+Acceptance criteria: all verified (provisioning, cross-household denial through
+every procedure, unauthenticated rejection, RLS on direct queries, hard versus soft
+storage, expired/error/loading states, labels and keyboard operation, no email or
+token in logs). Error announcement is covered by `role="alert"`/`aria-live`
+assertions and axe scans rather than a screen-reader session; a manual
+screen-reader pass remains a low-risk follow-up, as does the account-deletion UI
+(out of scope, privacy policy dependent).
 
 Documented exception: `public.rls_auto_enable()` is a platform-managed Supabase
 function (automatic-RLS feature, SECURITY DEFINER, owned by `postgres`) that is
