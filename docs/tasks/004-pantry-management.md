@@ -1,8 +1,35 @@
 # Task 004: Pantry item management
 
-- Status: Draft (depends on 002 and 003)
+- Status: In progress (depends on 002 and 003, both Done)
 - Owner:
 - Related decision/docs: `architecture/data-model.md`, `product/mvp.md` (Pantry), `product/user-stories.md` US-1.4 to US-1.8
+
+## Implementation status
+
+Implemented (migrations 0002 and 0003, domain `pantry` module, `pantry.*` and
+`ingredients.list` procedures, `/pantry` screen). Verified locally: domain unit
+tests (stored quantity, adjust, event projection, alias matching, duplicates),
+API integration tests on PGlite (CRUD, quantity round trip, event trail equals the
+replayed projection, archive/restore/undo, cross-household denial for every
+procedure, composite foreign keys, append-only events, read-only reference data),
+component tests of the screen (empty/loading/error+retry, input kept on failure,
+labelled keyboard +/- controls, announced archive and undo, axe), and Playwright
+signed-out checks.
+
+Design notes: amounts are parsed by `parseQuantity` on the server and stored
+normalized to g/ml/each with the display unit, original text, confidence, and issues;
+approximate items ("half a bag") store a fullness band and no number. `pantry_items`
+holds the current state; every change also writes an `inventory_events` row with the
+touched fields (`before`/`after`) in the same transaction, and `replayInventoryEvents`
+reproduces the row from the trail. Undo applies the inverse of an item's latest event
+(older events are refused with a clear message). Items are archived, never deleted.
+Free text that matches no seeded ingredient is accepted and shown as unlinked; an
+exact name/alias match links automatically and the user can unlink. The 173-entry
+ingredient seed is project-authored and makes no allergen or nutrition claims.
+
+Remaining before Done: apply migrations 0002 and 0003 to the hosted Supabase project
+and verify there, then a signed-in browser pass of the six-item add/edit/archive/undo/
+reload journey.
 
 ## User outcome
 

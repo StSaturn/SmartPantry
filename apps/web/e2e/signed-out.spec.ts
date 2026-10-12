@@ -11,6 +11,21 @@ test.describe("signed-out behavior", () => {
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   });
 
+  test("the pantry page redirects signed-out visitors to sign-in", async ({ page }) => {
+    await page.goto("/pantry");
+    await expect(page).toHaveURL(/\/sign-in\?reason=signed-out/);
+  });
+
+  test("pantry API procedures reject anonymous callers", async ({ request }) => {
+    for (const path of ["pantry.list?input=%7B%7D", "ingredients.list"]) {
+      expect((await request.get(`/api/trpc/${path}`)).status()).toBe(401);
+    }
+    const write = await request.post("/api/trpc/pantry.create", {
+      data: { name: "x", locationId: "00000000-0000-4000-8000-000000000000" },
+    });
+    expect(write.status()).toBe(401);
+  });
+
   test("a stale session cookie shows the expired-session message", async ({ page, context }) => {
     await context.addCookies([
       { name: "sb-e2e-auth-token", value: "stale", url: "http://localhost:3100" },

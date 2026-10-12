@@ -9,6 +9,7 @@ import {
   storageLocations,
 } from "@smartpantry/database";
 import { assertFound } from "./authz";
+import { ingredientsRouter, pantryRouter } from "./pantry";
 import { authedProcedure, createCallerFactory, householdProcedure, router } from "./trpc";
 import {
   MAX_ENTRIES_PER_LIST,
@@ -172,6 +173,12 @@ const storage = router({
   }),
 });
 
-export const appRouter = router({ account, preferences, storage });
+export const appRouter = router({
+  account,
+  preferences,
+  storage,
+  ingredients: ingredientsRouter,
+  pantry: pantryRouter,
+});
 export type AppRouter = typeof appRouter;
 export const createCaller = createCallerFactory(appRouter);

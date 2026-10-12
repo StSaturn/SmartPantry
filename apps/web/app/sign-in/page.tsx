@@ -24,7 +24,7 @@ export default async function SignInPage({
   searchParams: Promise<{ reason?: string }>;
 }) {
   const session = await getSessionState();
-  if (session.status === "active") redirect("/preferences");
+  if (session.status === "active") redirect("/pantry");
   const { reason } = await searchParams;
   const notice = reason ? NOTICES[reason] : undefined;
   return (

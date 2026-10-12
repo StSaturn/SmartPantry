@@ -22,5 +22,5 @@ export async function GET(request: NextRequest) {
   } catch {
     return to("/sign-in?reason=setup-failed", request);
   }
-  return to("/preferences", request);
+  return to("/pantry", request);
 }

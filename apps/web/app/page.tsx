@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const session = await getSessionState();
-  if (session.status === "active") redirect("/preferences");
+  if (session.status === "active") redirect("/pantry");
   return (
     <>
       <h1>Smart Pantry</h1>

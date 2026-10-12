@@ -1,6 +1,16 @@
-import { index, integer, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
-// Mirrors migrations/0001_identity.sql. The SQL migration is authoritative;
+// Mirrors migrations/0001–0003. The SQL migration is authoritative;
 // this file gives the API layer typed queries. `numeric` is always a string.
 
 export const userProfiles = pgTable("user_profiles", {
@@ -75,12 +85,85 @@ export const storageLocations = pgTable("storage_locations", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const PANTRY_CATEGORY_IDS = [
+  "produce",
+  "dairy_eggs",
+  "meat_seafood",
+  "bakery",
+  "grains_pasta",
+  "baking",
+  "canned_jarred",
+  "condiments_sauces",
+  "spices",
+  "oils_vinegars",
+  "snacks",
+  "beverages",
+  "frozen",
+  "other",
+] as const;
+
+const UNIT_IDS = [
+  "mg",
+  "g",
+  "kg",
+  "oz",
+  "lb",
+  "ml",
+  "l",
+  "tsp",
+  "tbsp",
+  "fl_oz",
+  "cup",
+  "pint",
+  "quart",
+  "gallon",
+  "each",
+  "dozen",
+] as const;
+const FULLNESS_IDS = ["unopened", "mostly_full", "half", "low", "empty", "unknown"] as const;
+
+/** Shared, read-only reference data (not household-owned). */
+export const ingredients = pgTable("ingredients", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  category: text("category", { enum: PANTRY_CATEGORY_IDS }).notNull(),
+  aliases: text("aliases").array().notNull(),
+});
+
+export const pantryItems = pgTable("pantry_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  householdId: uuid("household_id").notNull(),
+  locationId: uuid("location_id").notNull(),
+  name: text("name").notNull(),
+  ingredientId: text("ingredient_id"),
+  category: text("category", { enum: PANTRY_CATEGORY_IDS }).notNull().default("other"),
+  /** Decimal string normalized to the base unit (g, ml, each). Never a JS number. */
+  quantityValue: numeric("quantity_value"),
+  quantityUnit: text("quantity_unit", { enum: UNIT_IDS }),
+  displayUnit: text("display_unit", { enum: UNIT_IDS }),
+  fullness: text("fullness", { enum: FULLNESS_IDS }).notNull().default("unknown"),
+  originalText: text("original_text").notNull().default(""),
+  confidence: text("confidence", { enum: ["confirmed", "estimated", "inferred"] })
+    .notNull()
+    .default("confirmed"),
+  quantityIssues: text("quantity_issues").array().notNull().default([]),
+  expiryDate: date("expiry_date", { mode: "string" }),
+  notes: text("notes"),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdBy: uuid("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const inventoryEvents = pgTable("inventory_events", {
   id: uuid("id").primaryKey().defaultRandom(),
   householdId: uuid("household_id").notNull(),
   actorUserId: uuid("actor_user_id").notNull(),
+  pantryItemId: uuid("pantry_item_id"),
+  payload: jsonb("payload").$type<{ before?: unknown; after?: unknown }>().notNull().default({}),
+  revertsEventId: uuid("reverts_event_id"),
   eventType: text("event_type", {
-    enum: ["add", "adjust", "consume", "move", "expire", "archive", "correct"],
+    enum: ["add", "adjust", "consume", "move", "expire", "archive", "restore", "correct"],
   }).notNull(),
   quantityValue: numeric("quantity_value"),
   quantityUnit: text("quantity_unit"),

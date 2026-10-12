@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@smartpantry/database": "workspace:*",
+    "@smartpantry/domain": "workspace:*",
     "@trpc/server": "^11.19.0",
     "drizzle-orm": "^0.45.4",
     "zod": "^4.6.6"

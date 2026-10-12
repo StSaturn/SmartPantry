@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionState } from "@/lib/auth/server";
+import { AppNav } from "@/components/app-nav";
 import { PreferencesScreen } from "@/components/preferences-screen";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ export default async function PreferencesPage() {
   if (session.status === "expired") redirect("/sign-in?reason=expired");
   return (
     <>
+      <AppNav current="preferences" />
       <h1>Preferences</h1>
       <PreferencesScreen />
       <form action="/auth/sign-out" method="post">

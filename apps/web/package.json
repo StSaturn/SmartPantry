@@ -13,6 +13,7 @@
   "dependencies": {
     "@smartpantry/api": "workspace:*",
     "@smartpantry/database": "workspace:*",
+    "@smartpantry/domain": "workspace:*",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.3",
     "@trpc/client": "^11.19.0",

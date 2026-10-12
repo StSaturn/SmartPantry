@@ -13,6 +13,9 @@ export type ScreenError =
   | { kind: "not-found" }
   | { kind: "validation"; message: string }
   | { kind: "limit" }
+  | { kind: "archived" }
+  | { kind: "stale-undo" }
+  | { kind: "not-adjustable" }
   | { kind: "offline" }
   | { kind: "unknown" };
 
@@ -25,6 +28,9 @@ export function toScreenError(error: unknown): ScreenError {
     }
     if (code === "FORBIDDEN") return { kind: "denied" };
     if (code === "NOT_FOUND") return { kind: "not-found" };
+    if (error.message === "ARCHIVED") return { kind: "archived" };
+    if (error.message === "NOT_LATEST") return { kind: "stale-undo" };
+    if (error.message === "NOT_ADJUSTABLE") return { kind: "not-adjustable" };
     if (code === "BAD_REQUEST") {
       return error.message === "LIST_LIMIT_REACHED"
         ? { kind: "limit" }

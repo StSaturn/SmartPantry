@@ -5,7 +5,13 @@ import { appRouter, createCaller, type SessionState } from "../src";
 let t: TestDb;
 let a: string;
 let b: string;
-let ids: { restrictionB: string; dislikeB: string; locationB: string };
+let ids: {
+  restrictionB: string;
+  dislikeB: string;
+  locationB: string;
+  itemB: string;
+  eventB: string;
+};
 
 const as = (authUserId: string) =>
   createCaller({ db: t.db, session: { status: "active", authUserId } });
@@ -20,7 +26,14 @@ beforeAll(async () => {
   const rb = await as(b).preferences.addRestriction({ kind: "allergy", label: "Peanuts" });
   const db = await as(b).preferences.addDislike({ label: "Olives" });
   const lb = (await as(b).storage.list())[0]!;
-  ids = { restrictionB: rb.id, dislikeB: db.id, locationB: lb.id };
+  const made = await as(b).pantry.create({ name: "Flour", amount: "2 lb", locationId: lb.id });
+  ids = {
+    restrictionB: rb.id,
+    dislikeB: db.id,
+    locationB: lb.id,
+    itemB: made.item.id,
+    eventB: made.eventId,
+  };
 });
 afterAll(() => t.pg.close());
 
@@ -43,6 +56,15 @@ const calls: Record<string, Call> = {
   "preferences.removeDislike": (c, i) => c.preferences.removeDislike({ id: i.dislikeB }),
   "storage.list": (c) => c.storage.list(),
   "storage.get": (c, i) => c.storage.get({ id: i.locationB }),
+  "ingredients.list": (c) => c.ingredients.list(),
+  "pantry.list": (c) => c.pantry.list(),
+  "pantry.create": (c, i) => c.pantry.create({ name: "Rice", locationId: i.locationB }),
+  "pantry.update": (c, i) => c.pantry.update({ id: i.itemB, notes: "x" }),
+  "pantry.adjust": (c, i) => c.pantry.adjust({ id: i.itemB, direction: "up" }),
+  "pantry.archive": (c, i) => c.pantry.archive({ id: i.itemB }),
+  "pantry.restore": (c, i) => c.pantry.restore({ id: i.itemB }),
+  "pantry.undo": (c, i) => c.pantry.undo({ eventId: i.eventB }),
+  "pantry.events": (c, i) => c.pantry.events({ id: i.itemB }),
 };
 
 describe("authorization boundary", () => {
@@ -82,12 +104,22 @@ describe("authorization boundary", () => {
       "preferences.removeRestriction",
       "preferences.removeDislike",
       "storage.get",
+      "pantry.create",
+      "pantry.update",
+      "pantry.adjust",
+      "pantry.archive",
+      "pantry.restore",
+      "pantry.undo",
+      "pantry.events",
     ]) {
       await expect(calls[name]!(as(a), ids)).rejects.toMatchObject({ code: "NOT_FOUND" });
     }
     const prefsB = await as(b).preferences.get();
     expect(prefsB.restrictions.map((r) => r.id)).toContain(ids.restrictionB);
     expect(prefsB.dislikes.map((r) => r.id)).toContain(ids.dislikeB);
+    const itemB = (await as(b).pantry.list()).find((i) => i.id === ids.itemB);
+    expect(itemB).toMatchObject({ name: "Flour", archived: false });
+    expect(await as(b).pantry.events({ id: ids.itemB })).toHaveLength(1);
   });
 
   it("answers unknown ids exactly like B's ids", async () => {
