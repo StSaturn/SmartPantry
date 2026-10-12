@@ -50,7 +50,16 @@ tests (matching against a real pantry, scaling, archived items, unlinked-by-name
 and dislikes, time filter, household isolation, no writes, validation), component tests for the
 page and the detail view (states, announcements, axe), and Playwright signed-out checks.
 
-Remaining before Done: hosted read-only verification and a signed-in browser pass (see below).
+Hosted verification (2026-10-12, no migration needed): run through the real API code against the
+development database using an isolated temporary household (created and fully removed; the
+founder's household and data were untouched). Checked: statuses and reasons for a seeded pantry
+(milk enough, flour mass-vs-volume uncertain, "half a bag" uncertain, butter insufficient, vanilla
+not in pantry), recomputation at 40 servings, ranked order, the time filter, hidden recipes by
+exclusion with the matching ingredient, "wheat" not detected inside pasta (names only, as
+documented), dislike penalty, name-only match uncertain, archived items ignored, both procedures
+write nothing, isolation from the real household, signed-out rejection, and anon denial.
+
+Remaining before Done: a signed-in browser pass on `/cook` by the founder.
 
 ## Acceptance criteria
 
