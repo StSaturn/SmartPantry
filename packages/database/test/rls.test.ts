@@ -186,6 +186,8 @@ describe("row-level security", () => {
       "recipe_versions",
       "recipe_ingredients",
       "recipe_steps",
+      "shopping_lists",
+      "shopping_list_items",
     ]) {
       await expect(
         t.db.transaction(async (tx) => {

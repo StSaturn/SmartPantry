@@ -1,6 +1,6 @@
 # Task 007: Recipe shortfall and shopping list
 
-- Status: Draft (depends on 002, 003, 004, 005, 006; decisions D19-D23 below need founder approval)
+- Status: In progress (depends on 002, 003, 004, 005, 006, all Done; decisions D19-D23 approved 2026-10-12)
 - Owner:
 - Related decision/docs: `product/mvp.md` (Shopping), `product/roadmap.md` (Phase 1, item 007), `product/user-stories.md` US-1.14 to US-1.17, `architecture/data-model.md` (Planning and shopping), `architecture/security-privacy.md` (high-risk confirmations)
 
@@ -26,13 +26,35 @@ journey: pantry, recipe, servings, shortfall, list.
 - Moving checked items into the pantry, pantry deduction after cooking (Phase 2)
 - Substitutions, multiple named lists, sharing a list, offline queueing (Phase 2), AI
 
-## Decisions needing approval (recommended defaults first)
+## Decisions (approved by the founder 2026-10-12: all recommended defaults)
+
+Assumptions made while implementing, within those decisions: for a range line the shortfall is
+computed against the high end (buy enough for the top of the range); text lines are offered only when
+missing and are not pre-selected (D20); a manual item or edit with a range is kept as text; adding the
+same selection twice adds twice, so the button is disabled while saving (no idempotency key in Phase 1).
 
 - **D19 What counts as a shortfall.** For a numeric line: needed = required minus what the pantry holds, computed exactly with the existing functions, shown in the user's measurement system and never below zero. If the pantry holds approximate, unknown, or incomparable amounts (task 006 `uncertain`), the line is offered with the full required amount labeled "may not need all of this" and is not pre-selected. Lines the pantry covers are shown as covered and are never added. Text lines ("to taste") are offered only when the item is not in the pantry, as a name with no amount, and are pre-selected only if missing.
 - **D20 Confirm before saving.** Nothing is added without the user's explicit confirmation on the review step. Recommended: lines with a confirmed shortfall are pre-selected; approximate and text lines are not.
 - **D21 Merge rule.** Merge into an existing unchecked item when it has the same canonical ingredient (or, for unlinked items, the same normalized name) and the amounts are in the same dimension (mass, volume, or count): sum exactly and display in the user's measurement system. Never merge mass with volume. A checked item is never merged into: a new line is created so something already bought is not changed. The item keeps a list of the recipes and servings that contributed. A user-edited quantity is kept as the user's value and later additions add to it, with the item marked as edited.
 - **D22 One list per household.** A single active list per household, with "clear checked items". No multiple or named lists in Phase 1.
 - **D23 Checking an item does not change the pantry.** Check-off only marks it on the list. Updating the pantry from bought items is a separate, confirmed Phase 2 action.
+
+## Implementation status
+
+Implemented: `previewShortfall`, quantity/merge helpers in `packages/domain/src/shopping.ts`
+(built on `computeShortfall` and the task 006 `analyzeLine`); migration `0006_shopping.sql` (not yet
+applied to hosted Supabase); `shopping.*` procedures; the `/shopping` page; and the
+"Check what to buy" review at `/recipes/[id]/shop`, linked from the recipe. Verified locally: domain
+tests (every shortfall case, never negative, covered never offered, ranges, counts, approximate lines,
+text lines, both measurement systems, every merge rule), database tests (RLS, grants, reversible
+migration), API integration tests (read-only preview, confirmation required, exact merges with both
+sources, mass vs volume separate, checked items never merged into, edits, check-off leaves the pantry
+unchanged, clear, limits, household isolation at the API and database level, every procedure in the
+boundary test), component tests (states, announcements, keyboard, input kept on failure, axe), and
+Playwright signed-out checks.
+
+Remaining before Done: founder approval and application of migration 0006 to the development
+Supabase project, hosted verification, and a signed-in browser pass.
 
 ## Acceptance criteria
 

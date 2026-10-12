@@ -176,26 +176,7 @@ export function matchLine(
     };
   }
 
-  let confirmed = new D(0);
-  let estimated = new D(0);
-  let unknownItems = 0;
-  let crossItems = 0;
-  for (const { item } of candidates) {
-    const q = item.quantity;
-    if (q.value === null || q.unit === null) {
-      unknownItems += 1;
-      continue;
-    }
-    const converted = convertAmount(new D(q.value), q.unit, need.unit, {
-      ...(line.ingredientId === null ? {} : { ingredientId: line.ingredientId }),
-    });
-    if (!converted.ok) {
-      crossItems += 1;
-      continue;
-    }
-    if (q.confidence === "estimated") estimated = estimated.plus(converted.value);
-    else confirmed = confirmed.plus(converted.value);
-  }
+  const { confirmed, estimated, unknownItems, crossItems } = sumPantry(line, candidates, need.unit);
 
   const haveText = (v: Dec) => formatBaseAmount(v, need.unit, system);
   const needHigh = need.high;
@@ -285,6 +266,69 @@ export function matchLine(
     matchedBy,
     message: `Needs ${required}, but you have ${have.isZero() ? "none" : haveText(have)}.`,
   };
+}
+
+export interface PantryTotals {
+  /** Exact (confirmed or counted) amounts in the requirement's base unit. */
+  confirmed: Dec;
+  /** Amounts the user marked approximate, in the same unit. */
+  estimated: Dec;
+  /** Candidate items with no usable number or unit. */
+  unknownItems: number;
+  /** Candidate items in a unit that cannot be compared (mass versus volume without a density). */
+  crossItems: number;
+}
+
+/** Totals the candidate pantry items against a requirement's base unit using exact conversion. */
+function sumPantry(
+  line: MatchLineInput,
+  candidates: readonly Candidate[],
+  needUnit: UnitId,
+): PantryTotals {
+  let confirmed = new D(0);
+  let estimated = new D(0);
+  let unknownItems = 0;
+  let crossItems = 0;
+  for (const { item } of candidates) {
+    const q = item.quantity;
+    if (q.value === null || q.unit === null) {
+      unknownItems += 1;
+      continue;
+    }
+    const converted = convertAmount(new D(q.value), q.unit, needUnit, {
+      ...(line.ingredientId === null ? {} : { ingredientId: line.ingredientId }),
+    });
+    if (!converted.ok) {
+      crossItems += 1;
+      continue;
+    }
+    if (q.confidence === "estimated") estimated = estimated.plus(converted.value);
+    else confirmed = confirmed.plus(converted.value);
+  }
+  return { confirmed, estimated, unknownItems, crossItems };
+}
+
+export interface LineAnalysis {
+  match: LineMatch;
+  /** Scaled requirement in base units; null for text lines. */
+  need: { unit: UnitId; low: Dec; high: Dec } | null;
+  totals: PantryTotals | null;
+}
+
+/** The match plus the exact numbers behind it, for the shortfall calculation. */
+export function analyzeLine(
+  line: MatchLineInput,
+  pantry: readonly PantryEntry[],
+  baseServings: number,
+  targetServings: number,
+  system: MeasurementSystem,
+): LineAnalysis {
+  const match = matchLine(line, pantry, baseServings, targetServings, system);
+  const need =
+    line.amount.kind === "text" ? null : requiredBase(line.amount, baseServings, targetServings);
+  if (need === null || match.pantryItemIds.length === 0) return { match, need, totals: null };
+  const candidates = findCandidates(line, pantry);
+  return { match, need, totals: sumPantry(line, candidates, need.unit) };
 }
 
 const VALUE: Readonly<Record<LineStatus, number>> = { available: 1, uncertain: 0.5, missing: 0 };

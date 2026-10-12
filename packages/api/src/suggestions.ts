@@ -34,14 +34,14 @@ import { suggestionsExplainInput, suggestionsListInput } from "./validation";
 
 type LineRow = typeof recipeIngredients.$inferSelect;
 
-interface HouseholdContext {
+export interface HouseholdContext {
   pantry: PantryEntry[];
   exclusions: string[];
   dislikes: string[];
   system: MeasurementSystem;
 }
 
-async function loadHouseholdContext(tx: Db, householdId: string): Promise<HouseholdContext> {
+export async function loadHouseholdContext(tx: Db, householdId: string): Promise<HouseholdContext> {
   const items = await tx
     .select()
     .from(pantryItems)
@@ -87,7 +87,7 @@ async function loadCatalog(tx: Db) {
 
 type Catalog = Awaited<ReturnType<typeof loadCatalog>>;
 
-function toMatchLines(lines: readonly LineRow[]): MatchLineInput[] {
+export function toMatchLines(lines: readonly LineRow[]): MatchLineInput[] {
   return lines.map((l) => ({
     position: l.position,
     name: l.name,

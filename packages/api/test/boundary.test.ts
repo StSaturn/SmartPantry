@@ -12,6 +12,7 @@ let ids: {
   itemB: string;
   eventB: string;
   recipeB: string;
+  shopB: string;
 };
 
 const as = (authUserId: string) =>
@@ -34,6 +35,7 @@ beforeAll(async () => {
     locationB: lb.id,
     itemB: made.item.id,
     eventB: made.eventId,
+    shopB: (await as(b).shopping.addManual({ name: "B napkins", amount: "1" })).id,
     recipeB: (
       await as(b).recipes.create({
         title: "B secret stew",
@@ -96,6 +98,15 @@ const calls: Record<string, Call> = {
   "recipes.archive": (c, i) => c.recipes.archive({ id: i.recipeB }),
   "suggestions.list": (c) => c.suggestions.list(),
   "suggestions.explain": (c, i) => c.suggestions.explain({ id: i.recipeB }),
+  "shopping.get": (c) => c.shopping.get(),
+  "shopping.preview": (c, i) => c.shopping.preview({ recipeId: i.recipeB }),
+  "shopping.addFromRecipe": (c, i) =>
+    c.shopping.addFromRecipe({ recipeId: i.recipeB, servings: 4, positions: [1] }),
+  "shopping.addManual": (c) => c.shopping.addManual({ name: "x" }),
+  "shopping.updateItem": (c, i) => c.shopping.updateItem({ id: i.shopB, name: "hacked" }),
+  "shopping.setChecked": (c, i) => c.shopping.setChecked({ id: i.shopB, checked: true }),
+  "shopping.removeItem": (c, i) => c.shopping.removeItem({ id: i.shopB }),
+  "shopping.clearChecked": (c) => c.shopping.clearChecked(),
 };
 
 describe("authorization boundary", () => {
@@ -148,6 +159,11 @@ describe("authorization boundary", () => {
       "recipes.copy",
       "recipes.archive",
       "suggestions.explain",
+      "shopping.preview",
+      "shopping.addFromRecipe",
+      "shopping.updateItem",
+      "shopping.setChecked",
+      "shopping.removeItem",
     ]) {
       await expect(calls[name]!(as(a), ids)).rejects.toMatchObject({ code: "NOT_FOUND" });
     }
@@ -157,6 +173,13 @@ describe("authorization boundary", () => {
     const itemB = (await as(b).pantry.list()).find((i) => i.id === ids.itemB);
     expect(itemB).toMatchObject({ name: "Flour", archived: false });
     expect(await as(b).pantry.events({ id: ids.itemB })).toHaveLength(1);
+    const listB = (await as(b).shopping.get()).items;
+    expect(listB.map((i) => i.id)).toContain(ids.shopB);
+    expect(listB.find((i) => i.id === ids.shopB)).toMatchObject({
+      name: "B napkins",
+      checked: false,
+      edited: false,
+    });
   });
 
   it("answers unknown ids exactly like B's ids", async () => {

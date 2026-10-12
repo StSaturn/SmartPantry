@@ -198,3 +198,34 @@ export const suggestionsExplainInput = z.object({
   id: idSchema,
   servings: servingsField.optional(),
 });
+
+// ---- Shopping list ----------------------------------------------------------
+
+export const MAX_SHOPPING_ITEMS = 500;
+
+const shoppingAmount = z.string().max(100, "Use 100 characters or fewer.");
+
+export const shoppingPreviewInput = z.object({
+  recipeId: idSchema,
+  servings: servingsField.optional(),
+});
+
+export const addFromRecipeInput = z.object({
+  recipeId: idSchema,
+  servings: servingsField,
+  /** The ingredient lines the user confirmed; nothing is added without them. */
+  positions: z.array(z.number().int().min(1).max(60)).min(1, "Choose at least one item.").max(60),
+});
+
+export const addManualInput = z.object({
+  name: itemNameSchema,
+  amount: shoppingAmount.optional(),
+});
+
+export const updateShoppingItemInput = z.object({
+  id: idSchema,
+  name: itemNameSchema.optional(),
+  amount: shoppingAmount.optional(),
+});
+
+export const setCheckedInput = z.object({ id: idSchema, checked: z.boolean() });

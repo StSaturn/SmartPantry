@@ -332,6 +332,7 @@ export function RecipeDetail({
           >
             Copy to my recipes
           </button>
+          <Link href={`/recipes/${id}/shop?servings=${current}`}>Check what to buy</Link>
           {recipe.canEdit && recipe.isCurrentVersion ? (
             <>
               <Link href={`/recipes/${id}/edit`}>Edit recipe</Link>

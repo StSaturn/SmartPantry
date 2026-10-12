@@ -115,6 +115,7 @@ export {
   type CuratedRecipeSeed,
 } from "./curated-recipes";
 export {
+  analyzeLine,
   applyDislikePenalty,
   compareSuggestions,
   countMatches,
@@ -126,6 +127,8 @@ export {
   totalTime,
   withinTimeLimit,
   type LabelHit,
+  type LineAnalysis,
+  type PantryTotals,
   type LineMatch,
   type LineReason,
   type LineStatus,
@@ -136,3 +139,20 @@ export {
   type RecipeMatch,
   type TimeInfo,
 } from "./matching";
+export {
+  NO_QUANTITY,
+  addSource,
+  describeShoppingQuantity,
+  findMergeTarget,
+  mergeQuantities,
+  previewShortfall,
+  quantityFromAmountText,
+  quantityFromBase,
+  type BaseAmount,
+  type MergeableItem,
+  type ShoppingQuantity,
+  type ShoppingSource,
+  type ShortfallKind,
+  type ShortfallLine,
+  type ShortfallPreview,
+} from "./shopping";

@@ -38,7 +38,7 @@ export function ErrorMessage({ error }: { error: ScreenError }) {
     case "limit":
       return (
         <p role="alert" className="error">
-          You reached the limit of 50 entries in this list.
+          You reached the limit for this list.
         </p>
       );
     case "offline":
@@ -56,7 +56,7 @@ export function ErrorMessage({ error }: { error: ScreenError }) {
     case "amount":
       return (
         <p role="alert" className="error">
-          Ingredient {error.line}:{" "}
+          {error.line === 0 ? "Amount:" : `Ingredient ${error.line}:`}{" "}
           {error.reason === "ambiguous_unit"
             ? "write “oz wt” for weight or “fl oz” for fluid ounces."
             : error.reason === "invalid_range"

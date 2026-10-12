@@ -11,6 +11,7 @@ import {
 import { assertFound } from "./authz";
 import { ingredientsRouter, pantryRouter } from "./pantry";
 import { recipesRouter } from "./recipes";
+import { shoppingRouter } from "./shopping";
 import { suggestionsRouter } from "./suggestions";
 import { authedProcedure, createCallerFactory, householdProcedure, router } from "./trpc";
 import {
@@ -183,6 +184,7 @@ export const appRouter = router({
   pantry: pantryRouter,
   recipes: recipesRouter,
   suggestions: suggestionsRouter,
+  shopping: shoppingRouter,
 });
 export type AppRouter = typeof appRouter;
 export const createCaller = createCallerFactory(appRouter);

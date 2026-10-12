@@ -11,7 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-// Mirrors migrations/0001–0005. The SQL migration is authoritative;
+// Mirrors migrations/0001–0006. The SQL migration is authoritative;
 // this file gives the API layer typed queries. `numeric` is always a string.
 
 export const userProfiles = pgTable("user_profiles", {
@@ -241,4 +241,40 @@ export const recipeSteps = pgTable("recipe_steps", {
   versionId: uuid("version_id").notNull(),
   position: integer("position").notNull(),
   instruction: text("instruction").notNull(),
+});
+
+// ---- Shopping list (migration 0006) --------------------------------------
+
+export const shoppingLists = pgTable("shopping_lists", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  householdId: uuid("household_id").notNull().unique(),
+  status: text("status", { enum: ["active"] })
+    .notNull()
+    .default("active"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const shoppingListItems = pgTable("shopping_list_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  householdId: uuid("household_id").notNull(),
+  listId: uuid("list_id").notNull(),
+  name: text("name").notNull(),
+  ingredientId: text("ingredient_id"),
+  /** Decimal string in the base unit (g, ml, each). Never a JS number. */
+  quantityValue: numeric("quantity_value"),
+  quantityUnit: text("quantity_unit", { enum: ["g", "ml", "each"] }),
+  unitWord: text("unit_word"),
+  approximate: boolean("approximate").notNull().default(false),
+  originalText: text("original_text").notNull().default(""),
+  checked: boolean("checked").notNull().default(false),
+  checkedAt: timestamp("checked_at", { withTimezone: true }),
+  edited: boolean("edited").notNull().default(false),
+  sources: jsonb("sources")
+    .$type<{ recipeId: string; title: string; servings: number }[]>()
+    .notNull()
+    .default([]),
+  createdBy: uuid("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
