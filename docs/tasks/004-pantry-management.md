@@ -1,6 +1,6 @@
 # Task 004: Pantry item management
 
-- Status: In progress (depends on 002 and 003, both Done)
+- Status: Done (depends on 002 and 003, both Done)
 - Owner:
 - Related decision/docs: `architecture/data-model.md`, `product/mvp.md` (Pantry), `product/user-stories.md` US-1.4 to US-1.8
 
@@ -27,9 +27,24 @@ Free text that matches no seeded ingredient is accepted and shown as unlinked; a
 exact name/alias match links automatically and the user can unlink. The 173-entry
 ingredient seed is project-authored and makes no allergen or nutrition claims.
 
-Remaining before Done: apply migrations 0002 and 0003 to the hosted Supabase project
-and verify there, then a signed-in browser pass of the six-item add/edit/archive/undo/
-reload journey.
+Hosted verification (2026-10-12): migrations 0002 and 0003 applied to the development
+Supabase project. Checked there: RLS and policies on the new tables, explicit grants
+(no anon/PUBLIC, no delete, no update of identity columns), anonymous denial, exactly
+173 seeded ingredients, create/adjust/archive/restore/undo with the event trail, and
+isolation against a temporary second household (all removed afterward).
+
+Signed-in browser verification (2026-10-12, founder, Chrome): six items appeared in the
+correct Pantry, Refrigerator, and Freezer groups; an approximate "half a bag" entry and
+an unlinked free-text entry worked; edit, quick adjust, archive, Undo, and persistence
+after reload all worked. The six UI-test items and their 16 events were then deleted
+from the development database; the account, household, preferences, locations, and
+ingredient seed were untouched.
+
+Acceptance criteria: all verified. Empty, loading, error-with-retry, and
+input-kept-on-failure behavior and the labelled, keyboard-operable +/- controls and
+polite announcement of archive/undo are covered by component tests and axe scans; a
+manual screen-reader session was not run and remains a low-risk follow-up. Offline
+queueing is Phase 2 by design.
 
 ## User outcome
 
