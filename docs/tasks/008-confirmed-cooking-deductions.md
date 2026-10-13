@@ -1,6 +1,6 @@
 # Task 008: Confirmed post-cooking pantry deductions
 
-- Status: In progress. HV-1 fixed (`f6f1067`) and verified; Hosted Verification rerun CONDITIONAL (session-pooler check 7.7e and screen reader H4 outstanding); NOT Done. (Specification gate passed 2026-10-13; go recorded in `delivery/status.md`; depends on 002, 003, 004, 005, 006, 007, all Done)
+- Status: In progress. Hosted Verification PASSED (rerun after the HV-1 fix, pooler comparison and manual VoiceOver pass complete). Closure evidence prepared; Done only after the pull request is merged with green CI on the merge commit and the Portfolio PM final audit is recorded. (Specification gate passed 2026-10-13; go recorded in `delivery/status.md`; depends on 002, 003, 004, 005, 006, 007, all Done)
 - Owner:
 - Related decision/docs: `product/roadmap.md` (Phase 2, P0), `product/mvp.md` (automatic deduction without confirmation is excluded), `product/user-stories.md` US-2.1, `architecture/data-model.md` (InventoryEvent, PantryAllocation, invariants), `architecture/security-privacy.md` (high-risk confirmations: decrementing multiple pantry quantities), `delivery/phase-2-plan.md` (Task 008), `delivery/phase-gates.md`, `delivery/quality-strategy.md`, Tasks 004, 006, 007
 
@@ -516,6 +516,8 @@ Full evidence: `008-hosted-verification-record.md`. Result: **Gate 6 FAILED. Tas
 
 ## Hosted Verification rerun after the HV-1 fix (2026-10-13)
 
+> SUPERSEDED as to its verdict: the "CONDITIONAL" wording below was true when written. The pooler comparison and H4 were completed afterwards; see "Closure package" at the end of this file for the current state.
+
 Evidence: `008-hosted-verification-record-rerun.md`. Portfolio PM decision recorded: HV-1 confirmed High; fix pantry event timestamps after the item lock; migration 0007 unchanged and not reapplied.
 
 1. Gate reached: Hosted Verification rerun, CONDITIONAL. Closure NOT started. Task 008 does NOT qualify as Done.
@@ -529,3 +531,19 @@ Evidence: `008-hosted-verification-record-rerun.md`. Portfolio PM decision recor
 9. Residual risks: 7.7e session-pooler comparison NOT run (A4 pooler clause unverified); H4 screen reader NOT run; R1 to R3 accepted by the Portfolio PM; same-millisecond event ties and multi-instance clock skew (follow-up); `H-R1-3` hardening outside this task.
 10. Decisions needed: (a) supply a genuine Supabase session-pooler connection string. `DATABASE_POOLER_URL` currently equals `DATABASE_URL` (direct, port 5432), so it is not a pooler. (b) Portfolio PM ruling on H4 (accept as residual, or run).
 11. Next: after (a), rerun 7.7a, 7.7b, 7.7d through the pooler and compare with the direct results, then Closure review. Task 009 is not started.
+
+## Closure package (2026-10-13)
+
+Consolidated report, final. Evidence: `008-hosted-verification-record.md` (first run, failed on HV-1), `008-hosted-verification-record-rerun.md` (rerun, pooler comparison, H4), `008-h4-voiceover-checklist.md`.
+
+1. Gate reached: Closure evidence prepared. Hosted Verification passed on the rerun. The task is NOT marked Done here: `phase-gates.md` Gate 7 also requires the merge, green CI on the merge commit, and the Portfolio PM audit recorded in `status.md`. Merging and Task 009 were not done.
+2. Work completed: confirmed post-cooking pantry deductions end to end (domain, `cooking.*` API, review and confirmation pages, migration 0007 with database-enforced cook integrity), the HV-1 fix (`f6f1067`), the icon (HV-2), and the hosted evidence.
+3. Changed files and migrations: migration `0007_cooking.sql` and `.down.sql` (applied once to the hosted development project 2026-10-13, never reapplied); product, API, and client code as in the Implementation record; `packages/api/src/pantry.ts` (post-lock event timestamps); regression tests; docs.
+4. Acceptance-criterion evidence: local matrix in "Independent QA" above; hosted mapping: AC10 to AC12, AC16, AC21, AC23 (record sections 4, 6, 7.7); AC13 (7.1, 7.4, 7.5, 7.6, idempotency 7.x of section 6); AC15a (7.2, 7.3a, 7.3b, 7.8a, 7.8b with full trail fold); AC17 and AC18 (Chrome pass with axe zero violations, plus the manual VoiceOver pass H4, 13 of 13).
+5. Test results: `pnpm check` pass; tests domain 324, database 96, API 229, web 113; build pass; Playwright 18 of 18; hosted harness sections 4, 6, 7 (N=20, zero `40P01`, direct and Session pooler), 8.
+6. Independent QA findings and resolutions: QA-1 to QA-6 (earlier, resolved or accepted); HV-1 (High, fixed and verified); HV-2 (Low, fixed); weak-probe findings strengthened; QA review of the first run, of the rerun, and of the final closure evidence recorded in the records.
+7. Hosted verification and cleanup: BEFORE equals AFTER after every phase and at the end; cooking tables 0; 12 curated recipes and checksum unchanged; founder data untouched; ephemeral auth users deleted; no secret in outputs.
+8. CI: PR 2 (draft); runs on `f6f1067` (38467747368) and `0436f5d` (38471449839) passed; the final run is recorded in `delivery/status.md`.
+9. Residual risks: R1 to R3 (accepted by the Portfolio PM, `status.md`); R4 same-millisecond event ties and multi-instance clock skew (Low, development-only, approved; hardening required before beta or multi-instance deployment: a per-item sequence or database-assigned monotonic ordering, or a consistent `id` tiebreak is a stop-gap only, since a random id is not a real ordering); H4 provenance observation (empty cooking-record count in the prepared household, see the rerun record); transaction-mode pooler untested; `H-R1-3` hardening stays OUTSIDE Task 008.
+10. Decisions requiring the founder or Portfolio PM: confirm the H4 provenance of steps 11 to 13 (H4 is accepted by PM ruling; provenance unconfirmed) or have those steps rerun with the cooking-record count captured; record the final audit; merge when ready (not done by this session).
+11. Next: Portfolio PM audit and merge; then Task 009 starts at its own Intake. Task 009 was not started.

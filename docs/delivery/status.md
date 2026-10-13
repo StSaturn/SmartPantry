@@ -5,7 +5,7 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (Task 008 Hosted Verification run: migration 0007 applied, gate FAILED on finding HV-1)
+Last updated: 2026-10-13 (Task 008 Hosted Verification passed after the HV-1 fix; Closure evidence prepared, not Done)
 
 ## Dashboard
 
@@ -13,13 +13,13 @@ Last updated: 2026-10-13 (Task 008 Hosted Verification run: migration 0007 appli
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 is in progress, not yet released) |
 | Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Branch `claude/relaxed-bell-igb0db`. Migration `0007` is APPLIED to the hosted development project (2026-10-13, one transaction, tables empty after cleanup) |
-| Gate | Hosted Verification rerun CONDITIONAL after the HV-1 fix (`f6f1067`): HV-1 and HV-2 resolved and verified on hosted; session-pooler check 7.7e NOT run and screen reader NOT run. Not Done |
+| Gate | Closure (evidence prepared). Hosted Verification PASSED on the rerun after the HV-1 fix: direct and Session pooler comparison identical, manual VoiceOver pass 13 of 13, cleanup exact. NOT Done: needs the merge, green CI on the merge commit, and the Portfolio PM audit |
 | Owner | Delivery Lead |
-| Blockers | One: a genuine Supabase session-pooler connection string. `DATABASE_POOLER_URL` in `.env.local` is identical to `DATABASE_URL` (direct, port 5432), so the required direct-versus-pooler comparison (7.7e) cannot run. Also needed: Portfolio PM ruling on the manual screen reader pass (H4) |
+| Blockers | None for evidence. Remaining before Done: Portfolio PM audit and merge (not done by this session); H4 is accepted by Portfolio PM ruling, but the provenance of its steps 11 to 13 (confirm, change link, undo) is unconfirmed: the prepared household showed 0 cooking records afterwards, so the Portfolio PM should confirm the observer used the prepared page or have steps 11 to 13 rerun with the record count captured |
 | Decisions needed | None open for the founder. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
-| Latest CI | Pull request 2 (draft), run 38438782686 on `e6a6613`: passed (2026-10-13). Run 38438044004 on `39fb9f5`: passed |
+| Latest CI | Pull request 2 (draft): run 38467747368 on `f6f1067` (the fix) passed; run 38471449839 on `0436f5d` passed; earlier 38438782686 on `e6a6613` passed (all 2026-10-13, verified with `gh`). The run on the final Closure documentation commit is recorded in the task file report and the final message |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
-| Next task | Task 008: supply a session-pooler string, rerun 7.7a/b/d through it, then Closure. Task 009 is NOT started and must not start before Closure |
+| Next task | Task 008: Portfolio PM audit and merge, then Done. Task 009 is NOT started and must not start before Closure |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-13 (Task 008 Hosted Verification run: migration 0007 appli
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 008 | Hosted Verification (rerun conditional: pooler check outstanding) | Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | Task 008 | Closure (evidence prepared) | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -88,6 +88,7 @@ Accepted by the Portfolio PM on 2026-10-13 as accepted residual risks, not as re
 | R1 | A caller who controls a raw SQL transaction can force the deferred commit-time check early (`SET CONSTRAINTS ... IMMEDIATE`) and re-edit the pantry afterward | ACCEPTED for Phase 2 hosted development. Outside the supported product path; crosses no household boundary |
 | R2 | After commit, a member can still edit their own household's pantry rows and insert events directly; a raw-SQL undo does not enforce "latest event" | ACCEPTED. Pre-existing Task 004 architecture, not introduced by 0007 |
 | R3 | Events are caller-written, so cook events can be fabricated, two cooks can claim one transition, and a cook can claim an old consume event | ACCEPTED. Pre-existing own-household limitation; crosses no household boundary |
+| R4 | Pantry and cook events are ordered by the application clock (millisecond resolution) with `created_at` then random `id` as tiebreaks: two events of one item in the same millisecond, or clock skew between several application instances, can order events differently from the real serialization | ACCEPTED as a Low, development-only residual risk (Portfolio PM, 2026-10-13). Hardening REQUIRED before beta or any multi-instance deployment: database-assigned monotonic per-item ordering (a sequence or equivalent). A consistent final `id` tiebreak in the pantry orderings is a stop-gap only, because a random `id` is not a real ordering. Not started inside Task 008 |
 
 ## HARDENING FOLLOW-UP (required before production or broader release)
 
@@ -106,7 +107,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | No. | Task | Gate | State |
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
-| 008 | Confirmed post-cooking pantry deductions | Hosted Verification (conditional) | Active; migration 0007 applied; HV-1 fixed; waiting for a session-pooler string |
+| 008 | Confirmed post-cooking pantry deductions | Closure (evidence prepared) | Active; migration 0007 applied; HV-1 fixed; hosted verification passed; waiting for merge and Portfolio PM audit |
 | 009 | Fullness bands and reconciliation | | Proposed |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
@@ -156,6 +157,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Hosted Verification preparation | Hosted Verification (waiting, not started) | Release Manager seat | Not applicable yet | Pull request 2 opened as a draft; CI run 38438044004 green at `39fb9f5`; lineage hashes identical to `429f651`; credentials absent from the environment, so the founder is asked for one setup step |
 | 2026-10-13 | 008 | Hosted Verification preparation | Hosted Verification, FAILED, back to Implementation | Release Manager seat | Independent reviewer session agreed with the failure (Done not supported) | Migration 0007 applied; sections 4, 6, 7, 8 run; HV-1 High, HV-2 Low; cleanup exact; `../tasks/008-hosted-verification-record.md` |
 | 2026-10-13 | 008 | Hosted Verification, FAILED, back to Implementation | Implementation, Independent QA, Hosted Verification rerun (conditional) | Domain/API Engineer; Release Manager seat | Portfolio PM decision; Technical Lead reviewer: Approve; Independent QA reviewer: conditional | HV-1 fixed in `f6f1067`; `../tasks/008-hosted-verification-record-rerun.md`; pooler check and screen reader outstanding |
+| 2026-10-13 | 008 | Hosted Verification rerun (conditional) | Closure (evidence prepared) | Release Manager seat; Delivery Lead | Portfolio PM: pooler credential handling acceptable, H4 supplied; Independent QA review of the closure evidence | Pooler comparison identical on both connections; H4 13 of 13; cleanup exact; `../tasks/008-hosted-verification-record-rerun.md`, `../tasks/008-h4-voiceover-checklist.md` |
 
 ## Latest consolidated report
 

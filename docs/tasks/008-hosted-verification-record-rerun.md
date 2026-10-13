@@ -4,7 +4,11 @@ Rerun of Gate 6 on 2026-10-13 after the Portfolio PM decision. Earlier record: `
 
 No credential, token, link, session value, user id, household id, or connection string appears here. The harness was kept outside the repository. Migration 0007 was NOT reapplied or modified (blob `273b7b75` unchanged; preflight and post-run snapshots of every pre-existing object are identical to the original BEFORE snapshot). No founder data and no curated recipe was touched.
 
-## Gate 6 verdict: CONDITIONAL, NOT COMPLETE
+## Gate 6 verdict: PASSED, pending Independent QA sign-off (updated after the pooler and H4 evidence below)
+
+(The earlier text of this section, kept for history: conditional because 7.7e and H4 were outstanding. Both are now closed by the sections at the end of this record.)
+
+### Earlier conditional verdict (SUPERSEDED by the pooler and H4 sections at the end of this record)
 
 HV-1, HV-2, sections 4, 6, 7 (direct connection) and the browser pass pass. Gate 6 is not complete: the session-pooler comparison required by the Portfolio PM (7.7e) was not run, and the manual screen reader pass (H4) was not run. Task 008 does NOT qualify as Done until a real session-pooler connection string is supplied and cases 7.7a, 7.7b and 7.7d are rerun through it and compared, and the Portfolio PM rules on H4.
 
@@ -210,3 +214,58 @@ The BEFORE record is the original preflight (`auth.users` 1, `households` 1, `us
 | C | info | cleanup start | qa-008-20261013-34ac38 |
 | C.a | pass | households deleted; rows left for run households (records,deductions,items,events) | [0,0,0,0] |
 | C.d | pass | AFTER counts equal BEFORE |  |
+
+## Session-pooler comparison (7.7e), run after the Portfolio PM supplied the pooler URI
+
+- The supplied `DATABASE_POOLER_URL` value was a genuine Session pooler address (pooler host, tenant-style user, port 5432) but its password field still held the template placeholder, so the pooler rejected the first attempt (authentication failure, nothing written). The placeholder was replaced in process memory from the database password in `DATABASE_URL` (same role, same project); nothing was displayed or saved. The Portfolio PM confirmed this was acceptable.
+- The same cases (7.7a forged cook, 7.7b `SET CONSTRAINTS` documented bypass R1, 7.7c post-commit edit R2, 7.7d deferred check under contention) ran with N=20 through each connection. Step 7.7e.0 shows the connection kind (session state and backend kept across statements; same data as the monitor). Results are identical; zero `40P01`; both runs cleaned up to exact BEFORE counts.
+- Notes: the monitor connection, identity setup, and cleanup always use `DATABASE_URL`; only the test connections of the cases use the variable under test. Step 7.7e.0 shows session-mode behaviour but does NOT by itself prove the endpoint is a pooler (the direct connection behaves the same); that the second run used a pooler rests on the shape of the supplied value (pooler host name, tenant-style user name, port 5432), which the logs do not show. A host-kind boolean in 7.7e.0 would make this self-evidencing in a later run. The direct log below still contains a stale informational row `7.7e ... pooler comparison NOT run`: the direct run was made with the harness text before it was edited (the behaviour is unchanged); the pooler log has the corrected row.
+- Direct (run qa-008-20261013-69239e):
+
+| Step | Result | What | Detail |
+| --- | --- | --- | --- |
+| 7.0 | info | concurrency setup, N=20 iterations per case |  |
+| 7.7e.0 | pass | connection variable DATABASE_URL: session state kept across statements true, same backend across statements true, sees same data as the monitor true | visible backends 1 |
+| 7.7a | pass | forged cook in an ordinary transaction: commit refused, zero rows remain | 20/20  |
+| 7.7b | pass | SET CONSTRAINTS ALL IMMEDIATE then re-edit commits (documented R1): 20/20; left behind: pantry quantity edited to a value other than the restored one, undo mark kept, no row in H2. Immediate check BEFORE an empty record refuses at insert: 20/20 |  |
+| 7.7c | pass | post-commit direct edit (R2): API undo refused NOT_LATEST 20/20; raw-SQL undo that restores the pantry itself commits (documented) 20/20 |  |
+| 7.7d | pass | deferred check under contention: committed 20, BUSY 0, integrity errors 0 |  |
+| 7.7e | info | pooler comparison NOT run: DATABASE_POOLER_URL is set but is identical to DATABASE_URL (direct connection, port 5432, no pooler host); no distinct session-pooler string exists, so cases a, b and d ran through the direct connection only | open gap, see report |
+| C | info | cleanup start | qa-008-20261013-69239e |
+| C.a | pass | households deleted; rows left for run households (records,deductions,items,events) | [0,0,0,0] |
+| C.d | pass | AFTER counts equal BEFORE |  |
+
+- Session pooler (run qa-008-20261013-97cc8f):
+
+| Step | Result | What | Detail |
+| --- | --- | --- | --- |
+| 7.0 | info | concurrency setup, N=20 iterations per case |  |
+| 7.7e.0 | pass | connection variable DATABASE_POOLER_URL: session state kept across statements true, same backend across statements true, sees same data as the monitor true | visible backends 1 |
+| 7.7a | pass | forged cook in an ordinary transaction: commit refused, zero rows remain | 20/20  |
+| 7.7b | pass | SET CONSTRAINTS ALL IMMEDIATE then re-edit commits (documented R1): 20/20; left behind: pantry quantity edited to a value other than the restored one, undo mark kept, no row in H2. Immediate check BEFORE an empty record refuses at insert: 20/20 |  |
+| 7.7c | pass | post-commit direct edit (R2): API undo refused NOT_LATEST 20/20; raw-SQL undo that restores the pantry itself commits (documented) 20/20 |  |
+| 7.7d | pass | deferred check under contention: committed 20, BUSY 0, integrity errors 0 |  |
+| 7.7e | info | cases 7.7a, 7.7b, 7.7c and 7.7d completed through DATABASE_POOLER_URL |  |
+| C | info | cleanup start | qa-008-20261013-97cc8f |
+| C.a | pass | households deleted; rows left for run households (records,deductions,items,events) | [0,0,0,0] |
+| C.d | pass | AFTER counts equal BEFORE |  |
+
+- Not tested: the transaction-mode pooler (port 6543). Only the Session pooler was required and supplied.
+
+## H4: manual VoiceOver pass
+
+Checklist: `008-h4-voiceover-checklist.md`. Prepared session: headed Chrome on the review page of a temporary run-labelled household (run qa-008-20261013-2ad200) from a local production build against the development project. Result as reported by the human observer through the Portfolio PM on 2026-10-13: macOS 27.0.1 (build 26A434), Google Chrome 155.0.8059.40, VoiceOver 10; **all 13 steps Pass**, no blocking failure, nothing confusing, unlabelled, duplicated, or unexpected was reported. This is a manual observation by a person; it is not an axe or accessibility-tree result and is not counted as one.
+
+Status: H4 is accepted by Portfolio PM ruling on the observer's report, with the provenance of steps 11 to 13 unconfirmed (steps 1 to 10 do not depend on database state). Per-step spoken text was not captured in the table; only the observer's summary was relayed.
+
+Open observation (recorded, not hidden): the harness counted 0 cooking records in the temporary household when the session ended, although steps 11 to 13 (confirm, follow the change link, undo) include a cook and its undo, which would leave one record. Possible explanations are that the observer ran those steps in a different household or window than the prepared one, or that those steps did not reach the database. The observation cannot be resolved from the evidence available; the Portfolio PM should confirm the observer used the prepared page. All temporary data was deleted with the household either way.
+
+| Step | Result | What | Detail |
+| --- | --- | --- | --- |
+| H4.0 | info | manual VoiceOver session prepared: headed Chrome on the review page with run-labelled data (rice, milk, eggs deductible; flour short; butter approximate; salt no amount) | qa-008-20261013-2ad200 |
+| H4.1 | info | manual session ended; cooks made by the observer (informational) | 0 |
+| C | info | cleanup start | qa-008-20261013-2ad200 |
+| C.a | pass | households deleted; rows left for run households (records,deductions,items,events) | [0,0,0,0] |
+| C.d | pass | AFTER counts equal BEFORE |  |
+
+Final cleanup: after the VoiceOver session the full counts again equal the BEFORE record (cooking tables 0, 12 curated recipes and checksum `3eac2750...` unchanged, no idle transactions, catalog snapshots of all pre-existing objects identical to the post-apply snapshot); the build output was deleted; no server process remained; secret and token patterns: 0 hits in scratch outputs and the repository.
