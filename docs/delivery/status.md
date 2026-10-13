@@ -13,7 +13,7 @@ Last updated: 2026-10-13 (Task 009 started at Intake; Task 008 Done)
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 Done; Task 009 at Intake) |
 | Active task | Task 009 (fullness bands in calculations, and pantry reconciliation): `../tasks/009-fullness-bands-and-reconciliation.md`. Intake only: no migration number reserved, no code changed. Task 008 is Done (migration 0007 applied to hosted development) |
-| Gate | Task 009 Design/Architecture: design note written; independent Technical Lead design review and Independent QA testability review pending. Split trigger checked: does not fire. Class A expected |
+| Gate | Task 009 Implementation: design approved by the independent Technical Lead and Independent QA reviewers (amendments A1 to A15). Split trigger does not fire; Class A expected. Hosted application of 0008 only after the Portfolio PM sees the exact migration lineage and rollback evidence |
 | Owner | Delivery Lead |
 | Blockers | None |
 | Decisions needed | None open for the founder. Decided 2026-10-13: T009-D1 to T009-D5 (see below), and earlier Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3 |
@@ -34,7 +34,7 @@ Last updated: 2026-10-13 (Task 009 started at Intake; Task 008 Done)
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 009 | Design/Architecture | Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | Task 009 | Implementation | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -122,7 +122,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
-| 009 | Fullness bands and reconciliation | Design/Architecture | Active; design reviews pending |
+| 009 | Fullness bands and reconciliation | Implementation | Active; design approved |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
 | 012 | Mobile client foundation | | Proposed |
@@ -180,6 +180,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 009 | Intake | Specification (drafted) | Delivery Lead | Technical Lead seat: Pass with changes (independent review), four changes made | Binding split trigger added; Class A/B and revertibility notes; D7 and no-provider guards; Q-FULL and Q-RECON defaults restated; `../tasks/009-fullness-bands-and-reconciliation.md` |
 | 2026-10-13 | 009 | Specification (drafted) | Design/Architecture | Delivery Lead (records go) | Founder: T009-D1 to T009-D5 approved exactly as recommended | Decisions below; delegation limited as stated; split trigger enforced as written |
 | 2026-10-13 | 009 | Design/Architecture | Design/Architecture (design note written; reviews pending) | Technical Lead seat (design note author session) | Pending: independent Technical Lead design review; Independent QA testability review | Split trigger does not fire; migration 0008 and the contract owner reserved; Class A expected |
+| 2026-10-13 | 009 | Design/Architecture | Implementation | Technical Lead seat (design note); Domain/API Engineer, Client Engineer | Independent Technical Lead and Independent QA testability reviewers: Approve with changes (all made), then confirmed | Design note section 11 (A1 to A15); migration 0008 and the contract owner reserved |
 
 ## Latest consolidated report
 
