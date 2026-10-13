@@ -275,3 +275,104 @@ describe("QA domain: proposals", () => {
     expect(p.blocked[0]!.reason).toBe("cannot_compare");
   });
 });
+
+describe("QA domain: the no-op deduction guard (QA-1 re-verification)", () => {
+  const lockedOne = (i: DeductionItem) =>
+    new Map<string, LockedItem>([
+      [i.id, { id: i.id, ingredientId: i.ingredientId, archived: false, quantity: i.quantity }],
+    ]);
+  const run = (held: string, amount: string) => {
+    const item = mk("rice", `${held} g`);
+    return {
+      item,
+      r: validateCook(
+        [{ pantryItemId: item.id, value: amount, unit: "g" }],
+        lockedOne(item),
+        [],
+        new Map(),
+      ),
+    };
+  };
+
+  it("never accepts a deduction that leaves the quantity unchanged, and never returns a negative", () => {
+    const helds = ["1", "1000", "1000.5", "999999999999", "123456789.123456789"];
+    for (const held of helds) {
+      for (let exp = 1; exp <= 38; exp++) {
+        const amount = `0.${"0".repeat(exp - 1)}1`;
+        const { item, r } = run(held, amount);
+        if (r.ok) {
+          const before = new D(item.quantity.value as string);
+          const after = new D(r.value[0]!.after.value as string);
+          expect(after.lessThan(before), `${held} - ${amount}`).toBe(true);
+          expect(after.isNegative()).toBe(false);
+        } else {
+          expect(r.error.error, `${held} - ${amount}`).toBe("too_precise");
+        }
+      }
+    }
+  });
+
+  it("accepts 1e-30 beside 1000 only if it really changes the quantity, and has a clean cutoff", () => {
+    const { r } = run("1000", "0.000000000000000000000000000001");
+    if (r.ok) expect(new D(r.value[0]!.after.value as string).lessThan(1000)).toBe(true);
+    else expect(r.error.error).toBe("too_precise");
+    // The cutoff is monotone: once a smaller amount is accepted, every larger one is too.
+    let accepted = false;
+    for (let exp = 38; exp >= 1; exp--) {
+      const ok = run("1000", `0.${"0".repeat(exp - 1)}1`).r.ok;
+      if (accepted) expect(ok, `exp ${exp}`).toBe(true);
+      if (ok) accepted = true;
+    }
+    expect(accepted).toBe(true);
+  });
+
+  it("still accepts ordinary thirds against one litre and a large pantry, and the whole amount when exact", () => {
+    const third = "0.33333333333333333333333333333333333333"; // 38 decimals
+    expect(run("1000", third).r.ok).toBe(true);
+    expect(run("999999999999", third).r.ok).toBe(true);
+    expect(run("1000", "1000").r.ok).toBe(true);
+    expect(run("999999999999", "999999999999").r.ok).toBe(true);
+    expect(run("1000", "78.86274549999999999999999999999999999999").r.ok).toBe(true);
+  });
+
+  it("mergeAllocations sums many 38-decimal values without ever exceeding the true sum by more than rounding", () => {
+    const x = id();
+    const v = "0.12345678901234567890123456789012345678";
+    const many = Array.from({ length: 200 }, () => ({
+      pantryItemId: x,
+      value: v,
+      unit: "g" as const,
+    }));
+    const m = mergeAllocations(many);
+    if (!m.ok) throw new Error("merge");
+    const exact = new D(v).times(200); // 24.691357802469135780246913578024691356
+    expect(new D(m.value[0]!.value).minus(exact).abs().lessThan(new D("1e-36"))).toBe(true);
+    // The same request in a different split has the same fingerprint input.
+    const half = mergeAllocations([...many.slice(0, 100), ...many.slice(100).reverse()]);
+    if (!half.ok) throw new Error("merge");
+    expect(canonicalCookInput("v", 4, half.value)).toBe(canonicalCookInput("v", 4, m.value));
+  });
+
+  it("rejects non-plain strings in the domain itself (QA-3 re-verification)", () => {
+    const x = id();
+    for (const value of [
+      "1e3",
+      "0x10",
+      "+5",
+      "-5",
+      "00",
+      "5.",
+      ".5",
+      " 5",
+      "5\n",
+      "٣",
+      "1".repeat(13),
+      `0.${"1".repeat(39)}`,
+    ]) {
+      expect(mergeAllocations([{ pantryItemId: x, value, unit: "g" }]).ok, value).toBe(false);
+    }
+    for (const value of ["0", "5", "0.5", "999999999999", `0.${"1".repeat(38)}`]) {
+      expect(mergeAllocations([{ pantryItemId: x, value, unit: "g" }]).ok, value).toBe(true);
+    }
+  });
+});
