@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (governance merged; Task 008 at Intake)
+Last updated: 2026-10-13 (Task 008 at Specification, awaiting founder decisions)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; no implementation started) |
-| Active task | Task 008 (confirmed post-cooking pantry deductions), Intake. Specification is being drafted on branch `claude/relaxed-bell-igb0db`; no code, no migration |
-| Gate | Intake (Task 008) |
+| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Docs only; no code, no migration |
+| Gate | Specification (Task 008): drafted, independent review passed with changes (resolved); awaiting founder decisions |
 | Owner | Delivery Lead |
 | Blockers | None for governance. Task 008 cannot enter Design/Architecture until its founder decisions (T008-D1 to T008-D3) are approved |
 | Decisions needed | Task 008 batch: T008-D1, T008-D2, T008-D3 (pending). Decided 2026-10-13: Q-PLAN (approved), Q-PM, Q-TESTACCT |
 | Latest CI | Merge commit `80fe5ba` on `main`: run 38414910283, passed. Pull request 1 run 38414429822 on `4604242` also passed |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
-| Next task | Task 008 Specification approval, then Design/Architecture. No other Phase 2 task is started |
+| Next task | Founder decisions T008-D1 to T008-D3, then Task 008 Design/Architecture (including the Q-TESTACCT feasibility check). No other Phase 2 task is started |
 
 ## Oversight
 
@@ -36,7 +36,7 @@ Last updated: 2026-10-13 (governance merged; Task 008 at Intake)
 | --- | --- | --- | --- |
 | Schema-spanning (limit 1) | None | | |
 | Non-schema (limit 1) | None | | |
-| Docs-only (no limit) | Task 008 Specification (draft) | Intake to Specification | Delivery Lead |
+| Docs-only (no limit) | Task 008 Specification | Specification | Delivery Lead |
 
 ## Locks
 
@@ -71,7 +71,7 @@ Manager applies. Class B approvals by the founder are recorded here too.
 | No. | Task | Gate | State |
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
-| 008 | Confirmed post-cooking pantry deductions | Intake | Active (docs only) |
+| 008 | Confirmed post-cooking pantry deductions | Specification | Active (docs only), awaiting decisions |
 | 009 | Fullness bands and reconciliation | | Proposed |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
@@ -104,6 +104,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | Governance | Corrected | Scoped decision IDs added | Delivery Lead | Founder (instruction) | Commit `4604242`, CI run 38414429822 |
 | 2026-10-13 | Governance | Corrected | Accepted and merged | Delivery Lead | Founder (Q-PLAN approved by instruction), Portfolio PM audit | PR 1 merged as `80fe5ba`, CI run 38414910283 |
 | 2026-10-13 | 008 | n/a | Intake | Delivery Lead | Technical Lead seat (reviewer subagent) | Classified schema-spanning, no external provider; founder triggers: privacy, inventory mutation |
+| 2026-10-13 | 008 | Intake | Specification (drafted) | Product/UX Designer (author session) | Technical Lead seat (independent reviewer subagent): Pass with changes, all 12 findings resolved | `../tasks/008-confirmed-cooking-deductions.md`, "Specification review" |
 
 ## Latest consolidated report
 

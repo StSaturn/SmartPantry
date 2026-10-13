@@ -1,0 +1,142 @@
+# Task 008: Confirmed post-cooking pantry deductions
+
+- Status: Draft (Specification gate; depends on 002, 003, 004, 005, 006, 007, all Done)
+- Owner:
+- Related decision/docs: `product/roadmap.md` (Phase 2, P0), `product/mvp.md` (automatic deduction without confirmation is excluded), `product/user-stories.md` US-2.1, `architecture/data-model.md` (InventoryEvent, PantryAllocation, invariants), `architecture/security-privacy.md` (high-risk confirmations: decrementing multiple pantry quantities), `delivery/phase-2-plan.md` (Task 008), `delivery/phase-gates.md`, `delivery/quality-strategy.md`, Tasks 004, 006, 007
+
+## User outcome
+
+After cooking a recipe, the user reviews exactly which pantry amounts would be used up, edits or skips any of them, and approves; nothing in the pantry changes until they do, repeating an approval never deducts twice, and the whole cook can be undone.
+
+## In scope
+
+- Pure domain logic in `packages/domain`: given a recipe version at a chosen serving count and the household's active pantry items, propose a deduction per recipe line, reusing the Task 002 conversion and scaling and the Task 006 line matching and analysis. Exact decimals; never below zero; same dimension only (mass, volume, count); no mass-to-volume conversion (D7).
+- Allocation when several active pantry items match one line: earliest expiry first, then oldest created, then item id, items with no expiry last. Exact decimals throughout: when an amount does not divide evenly, the last item in order takes the remainder so the parts sum exactly to the line amount. When the pantry total is short, items are drained to zero in the same order and the proposal totals the amount held.
+- Read-only `cooking.preview`: returns the proposal (per line: proposed item amounts, status, reason). Writes nothing.
+- `cooking.confirm`: applies the user's confirmed selection (with any edited amounts) in one transaction, writes one cooking record and one `consume` inventory event per affected item (linked to the cooking record), and requires an idempotency key.
+- `cooking.get` (one cooking record with its deductions, used only by the post-confirm confirmation and undo screen) and `cooking.undo` (whole-cook undo).
+- Web: an "I cooked this" action on the recipe detail and suggestion views opens a review page at the chosen servings: grouped list, per-line checkbox and editable amount, summary of what will change, a single confirm action, success message with an Undo link, and empty, loading, error, offline-failure, and permission-denied states.
+- The domain event model gains the `consume` type (allowed by the database check constraint in migration 0002; the domain `InventoryEventType` does not yet include it) so replay equals the projection. A cook writes exactly one `consume` event per affected item, merging every line that allocates to that item.
+
+## Out of scope
+
+- Shopping-list idempotency (`shopping.addFromRecipe`). It is Task 019 and must not be changed here.
+- Fullness bands, package size, or deriving amounts from "half a bag" (Task 009). Approximate or unknown pantry amounts cannot be deducted in this task.
+- Any unprompted, automatic, or background deduction; AI; substitutions; moving bought items into the pantry (backlog Task 017); mobile or offline queueing; leftovers, nutrition, cooking timers; editing a cooking record after it is saved; a cooking-history browser beyond what undo needs.
+- Fractional servings (D13: whole numbers 1 to 100).
+
+## Decisions (batched for the founder; recommended defaults)
+
+Task-scoped IDs per `delivery/phase-gates.md`. Nothing below is approved yet.
+
+- **T008-D1 Pre-selection policy and edit ceiling.** Already decided, not a founder decision: grouped, explicit confirmation is mandatory (`architecture/security-privacy.md`, high-risk confirmations). Decided here by the founder: what is pre-selected and how far an edit may go. Recommended: one grouped review per cook with a single explicit confirm; lines with a confirmed, comparable pantry amount are proposed at the scaled recipe amount and pre-selected; lines where the pantry holds less than needed are proposed at the amount held (never below zero), labeled, and not pre-selected; approximate, unknown, or incomparable lines and text lines get no proposal and are not selectable; every amount is editable downward or upward but never above what the pantry holds, never zero or negative, and only in the item's own dimension.
+- **T008-D2 Cooking record data and retention (privacy).** This task stores a new kind of personal data: which recipe was cooked, when, at what servings, and which amounts were used. Recommended: store a minimal cooking record (recipe, recipe version, servings, time, deducted amounts per item), private to the household, removed when the household is deleted (cascading foreign key, tested), never logged or sent to analytics or any provider, and shown only to the household on the post-confirm confirmation and undo screen (no history browser). Account export and deletion workflows are not built yet (`architecture/security-privacy.md` says to provide them); cooking records must be included when they are built, and this is added to the follow-ups.
+- **T008-D3 Standard development migration delegation line (required by `delivery/phase-gates.md`).** Expected migration 0007 is additive and so expected to be Class A. Recommended line, verbatim: "development migration approval delegated to the Portfolio PM for additive, non-destructive migrations". Alternative, verbatim: "not delegated: founder approves". The Class A rules and Class B exclusions in the migration approval policy apply regardless.
+
+## Documented defaults (ordinary reversible choices, recorded as assumptions)
+
+- T008-A1. Deducting to zero leaves the item at quantity 0 (shown as empty); it is not archived automatically. Archiving stays a separate user action.
+- T008-A2. Whole-cook undo is all or nothing. It is allowed only while every affected item's most recent event (ordered by occurred time, then creation time, then id) is this cook's `consume` event and the item is not archived; otherwise it is refused with an explanation, nothing partially undone. Undo writes one `correct` event per affected item with `reverts_event_id` set to that cook's `consume` event, restoring the exact pre-cook normalized quantity (not the display text or original text). A second undo is a harmless no-op with a message.
+- T008-A3. The idempotency key is a client-generated UUID created when the review page opens and reused for retries. Scope is the household; the same key with the same payload returns the original result; the same key with a different payload is rejected. The request fingerprint is a hash over the canonical request: recipe version, servings, and the list of (item id, amount) sorted by item id, with no free text. A unique violation from a concurrent duplicate returns the original result, not an error. A repeat of a confirmed request after the cook was undone still returns the original result and never re-deducts. Keys live with the cooking record and are not expired in Phase 2, which means unbounded but small growth, recorded as a residual risk.
+- T008-A4. `cooking.confirm` locks every selected item row (per-item `for update`, in ascending item id order, the same order undo uses to avoid deadlock) and revalidates against current quantities after locking, not against the preview. If a selected line no longer fits (quantity changed, item archived), the whole confirm is rejected with a "refresh and review again" message. An item moved to another location is still deductible.
+- T008-A5. The cook time is the server time of confirmation.
+- T008-A6. Task 006's assumptions carry over: a range line deducts the high end by default and is editable; an assumed count is treated as a confirmed count.
+- T008-A7. Pantry display of deducted amounts uses the user's measurement preference; storage stays normalized.
+- T008-A8. Procedure names and table shapes below are proposals for the Technical Lead to settle at Design/Architecture.
+- T008-A9. Item-level `pantry.undo` on a `consume` event that belongs to a cook is blocked with a message pointing to the cook undo, so one path owns reversal.
+- T008-A10. Pantry items matched to a line by name only (Task 006 `name_match_only`, uncertain) are listed but not selectable; items with quantity 0 yield no proposal.
+- T008-A11. Class A holds only if the design adds a nullable link column and a composite household foreign key to `inventory_events` and new tables, with no new or changed policy, grant, or constraint on existing objects. The cooking record's undone marker needs a column-limited update grant on the new table only. If the design needs to alter an existing policy, grant, or constraint, or touches the household tables, it is reclassified Class B. The down migration drops the cooking tables and the link and keeps the `consume` events (history stays valid); this data loss is documented in the migration.
+- T008-A12. Deviation note: the Phase 2 plan allows an edited number on an uncertain line; this task is stricter (uncertain lines are not selectable) because fullness math belongs to Task 009. Plan wording stays valid.
+
+## Acceptance criteria
+
+- AC1. Given a linked pantry item with 3 cups and a recipe line scaled to 2 cups, when previewing, then the line is proposed at exactly 2 cups, pre-selected, with a readable reason, and the pantry is unchanged.
+- AC2. Given any preview, then no pantry, cooking, or event row is created or changed (proven by row counts before and after).
+- AC3. Given a 4-serving recipe with 1/3 cup of an ingredient, when previewed at 6 servings, then the proposal is exactly 1/2 cup; changing servings recomputes every proposal from exact scaled amounts.
+- AC4. Given a pantry item stored in ml and a recipe line in cups, when previewed and confirmed, then the deduction is exact in normalized units and displays in the user's measurement system; given mass versus volume with no density, then the line is uncertain and not deductible.
+- AC5. Given a pantry holding less than the line needs, when previewed, then the proposal is the amount held, labeled as less than needed, not pre-selected, and never produces a negative quantity.
+- AC6. Given an approximate ("half a bag"), unknown, or incomparable pantry amount, when previewed, then no numeric proposal is invented, the line is not selectable, and a confirm request that includes it is rejected by the API.
+- AC7. Given several active items matching one line, when previewed, then the amount is allocated earliest expiry first (then oldest created, then item id, no expiry last), the allocated amounts sum exactly to the line amount (the last item takes any remainder, for example thirds), and each item receives its own deduction; given the pantry total is short, then items drain to zero in that order and the total equals the amount held.
+- AC8. Given text lines ("to taste"), archived pantry items, items with quantity 0, or items matched by name only, when previewed, then no deduction is proposed for them, and name-only matches are listed as not selectable.
+- AC8a. Given a range line ("2-3 cloves") that the pantry covers at the low end but not the high end, when previewed, then the proposal is the amount held, labeled as less than the high end needs, and not pre-selected; given a count line ("2 eggs") and a pantry in dozens, then the conversion is exact.
+- AC9. Given the user does not confirm (closes the page, cancels, or the request fails), then nothing is saved.
+- AC10. Given a confirmed selection, when confirmed, then all selected deductions and the cooking record are written in one transaction; if any part fails, none is applied.
+- AC11. Given an edited amount, when confirmed, then the edited value is used; an amount above what the pantry holds, zero or negative, non-numeric, or in a different dimension is rejected with a specific message and nothing is applied.
+- AC12. Given a confirmed cook, then each affected item has exactly one `consume` event (all lines allocating to that item merged) with before and after values linked to the cooking record, and replaying an item's events reproduces its stored state (the Task 004 invariant, now including `consume`).
+- AC13. Given the same idempotency key and the same payload sent twice (including concurrently), then the deduction is applied exactly once and the second response returns the original record; given the same key with a different payload, then it is rejected and nothing is applied; given a new key, then it is a new cook (intended; the UI disables the control while saving); given the same key from a different household, then there is no collision; given a repeat after the cook was undone, then the original result is returned and nothing is deducted again; given two truly concurrent requests with the same key, then exactly one applies and the loser returns the original result, not an error.
+- AC14. Given the pantry changed after the preview so a selected line no longer fits, or a selected item was archived, when confirmed, then the request is rejected with a refresh message and nothing is applied; given a recipe version the household cannot read, then it is denied.
+- AC15. Given a completed cook whose affected items have had no later changes, when the user undoes it, then every item returns to its exact prior normalized quantity, with one `correct` event per affected item whose `reverts_event_id` is that cook's `consume` event; given any affected item changed or was archived afterward, then undo is refused with an explanation and nothing changes; a repeated undo changes nothing further; item-level `pantry.undo` on a cook's `consume` event is blocked with a pointer to the cook undo.
+- AC15a. Given concurrent undo and undo, or undo and a pantry edit of an affected item, then the per-item row locks (ascending item id) serialize them with no deadlock and no partial result.
+- AC16. Given another household's recipe version, pantry item, or cooking record id, when requested by any `cooking.*` procedure, then access is denied with no data; given a signed-out caller, an expired session, or a user with no household, then each is rejected with the specified behavior; direct database queries as the `anon` role and as another household are denied under RLS; composite household foreign keys reject cross-household references (reuses the Task 003 boundary suite for every new procedure and table).
+- AC17. Given an empty result (nothing deductible), a slow request, a failed request, lost connectivity while confirming, or a permission-denied response, then the UI shows the matching empty, loading, error-with-retry, or denied state, keeps the user's selection and edited amounts, disables the confirm control while saving, and announces success and failure politely.
+- AC18. Accessibility: every control is labeled; the review is a real list; status (pre-selected, less than needed, cannot deduct) is conveyed by text, not color alone; keyboard-only operation works end to end; axe finds no violations.
+- AC19. Logs and analytics contain no pantry contents, recipe contents, or cooking records, proven by a log-capture test over the new paths; the new code makes no network call (asserted in tests); deleting a household cascades its cooking rows (tested).
+- AC20. The shopping list is untouched: `shopping.addFromRecipe` and all Task 007 tests pass unchanged, and no shopping idempotency behavior is added or claimed.
+- AC21. The migration is reversible: forward and down are each one transaction, tested locally; new tables have row-level security, explicit grants (nothing to `anon` or `PUBLIC`), and household-scoped foreign keys; a mid-migration failure leaves nothing behind.
+
+## Data and API impact
+
+Proposed for Design/Architecture to confirm. One migration (expected number 0007, reserved at Design; not created at this gate): a cooking record table carrying `household_id`, recipe and recipe-version references, servings, cooked time, creator, idempotency key and request fingerprint with a uniqueness rule per household, and an undone marker; a nullable link from `inventory_events` to the cooking record (or an equivalent deductions table). The `consume` event type already exists in the database constraint. Domain additions: `cooking` module (proposal, allocation, edit validation) and `consume` in the event model. Procedures: `cooking.preview`, `cooking.confirm`, `cooking.get`, `cooking.undo`, all authorized per Task 003. Expected classification: schema-spanning, Class A. Single contract owner and migration number are recorded in `delivery/status.md` at Design/Architecture. Clients do not reimplement any rule.
+
+## Privacy and safety
+
+Reads and writes private household data (pantry, recipes cooked). The cooking record is new personal data (T008-D2). The change is an inventory mutation affecting several quantities, so explicit grouped confirmation is mandatory (security baseline), AI is not involved, and no allergen or safety claim is made. No data leaves the household and no provider is called.
+
+## Test plan
+
+- Unit (domain): proposal for each status (enough, short, approximate, unknown, cross-dimension, count, range, text line, archived), allocation order and exact sums, unit conversion, scaling, edit validation, `consume` replay, never negative, property test that proposals never exceed what is held.
+- Integration (database and API, local Postgres): preview writes nothing; confirm atomicity; edited amounts; stale-quantity rejection; idempotent repeat and concurrent confirm; same key different payload; undo, refused undo, repeated undo; event trail equals replayed state; cross-household denial for every procedure; anonymous and expired-session denial; RLS, grants, and composite keys; migration forward, rollback, and mid-failure; Task 007 shopping tests unchanged.
+- Component and end-to-end: review page states, selection and edit, keyboard path, announcements, axe, input kept on failure, signed-out Playwright checks.
+- Hosted (Release Manager): preflight, approved migration, RLS and grants, anonymous denial, full workflow through the real API code on an isolated temporary household, cross-household denial, signed-in Chrome pass with an ephemeral test identity (Q-TESTACCT), exact cleanup counts.
+- Design/Architecture gate item: confirm the ephemeral test identity is feasible with supported Supabase administrative tooling without exposing secrets or changing production authentication; if not, stop and present one concise Q-TESTACCT escalation.
+
+## Delivery record
+
+- Gate: Specification (drafted; independent review passed with changes, all resolved below; awaiting founder decisions T008-D1 to T008-D3)
+- Roles held: Delivery Lead and Product/UX Designer (author session); Technical Lead seat for Specification review (independent reviewer subagent); Independent QA, Release Manager, engineers: not yet assigned
+- Locks (migration number, API contract owner): none yet; reserved at Design/Architecture
+- Migration class and delegation: expected Class A; delegation proposed in T008-D3, not yet approved
+- Decisions: T008-D1, T008-D2, T008-D3 proposed with defaults; T008-A1 to T008-A12 documented defaults
+- Gate log: Intake 2026-10-13 (Delivery Lead; Technical Lead seat: reviewer subagent; schema-spanning: yes; external provider: no; founder triggers: privacy, inventory mutation); Specification drafted 2026-10-13; Specification review 2026-10-13 by an independent reviewer subagent (Technical Lead and QA-testability seat, not the author): Pass with changes, changes made, no Technical Lead sign-off to proceed until the founder decisions are approved
+- Traceability (AC -> evidence): not started
+- Findings: see "Specification review" below
+- Follow-ups added: cooking records must be included in account export and deletion when those workflows are built
+- Hosted verification, browser record, and cleanup: not started
+- Portfolio PM audit: not started
+- CI: n/a (docs only at this gate)
+- Follow-ups and residual risks: Task 019 (shopping idempotency) remains open; no manual screen-reader session yet
+
+## Specification review
+
+Independent reviewer (fresh context, did not write the spec). Verdict: Pass with changes. All findings resolved in this file.
+
+| # | Severity | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | High | Domain event type lacks `consume`; undo event type and item-level undo unspecified | Scope text, T008-A2, T008-A9, AC12, AC15 |
+| 2 | High | Undo ordering, one-event-per-item, revert linkage, archived items, concurrency | T008-A2, AC12, AC15, AC15a |
+| 3 | High | Fingerprint, unique-violation race, household key scope, retry after undo | T008-A3, AC13 |
+| 4 | Medium | Row locks, archived or removed items and versions, double-click | T008-A4, AC13, AC14 |
+| 5 | Medium | Name-only matches, zero quantity, ranges, counts, rounding, short totals | T008-A10, AC7, AC8, AC8a |
+| 6 | Medium | Export/deletion claim unverified; AC19 hard to verify | T008-D2, AC19, follow-up |
+| 7 | Medium | Class A conditions for the `inventory_events` link; down migration | T008-A11 |
+| 8 | Medium | Delegation line must match the gate wording | T008-D3 |
+| 9 | Medium | T008-D1 partly ordinary | T008-D1 split into already-decided and decided here |
+| 10 | Low | Default labels, missing section, gate log format | T008-A labels, this section, gate log |
+| 11 | Low | "Record view" vs no history browser | Scope text, T008-D2 |
+| 12 | Low | Plan deviation on uncertain lines | T008-A12 |
+
+## Claude implementation prompt
+
+```text
+Implement only this task. First read CLAUDE.md, docs/00-index.md,
+docs/delivery/status.md, this file, and the related documents listed above.
+Decisions T008-D1 to T008-D3 must be approved or amended by the founder, and the
+Design/Architecture gate must pass, before coding. Summarize assumptions and
+affected files. Reuse packages/domain (conversion, scaling, matching, pantry
+events); do not duplicate rules in clients. Do not touch the shopping-list
+endpoint. Do not create or apply a migration without the reserved number, the
+recorded migration class, and the approvals in docs/delivery/phase-gates.md.
+Make the smallest coherent change that satisfies every acceptance criterion. Run
+relevant checks and finish with the consolidated report defined in
+docs/delivery/phase-gates.md.
+```
