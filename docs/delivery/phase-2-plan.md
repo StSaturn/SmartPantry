@@ -1,6 +1,6 @@
 # Phase 2 operating plan
 
-- Status: Proposed (pending founder approval; see `status.md`)
+- Status: Accepted 2026-10-13 (Q-PLAN approved by the founder's instruction after a Portfolio PM audit; see `status.md`)
 - Basis: `../product/roadmap.md` (Phase 2 and accepted roadmap decisions D1-D13),
   the task-local decisions D14-D18 (Task 006) and D19-D23 (Task 007) recorded in
   those task files and not promoted to roadmap decisions, `../product/mvp.md`,

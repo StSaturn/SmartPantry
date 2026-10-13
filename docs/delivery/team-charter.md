@@ -1,6 +1,6 @@
 # Delivery team charter
 
-- Status: Proposed (pending founder approval; see `status.md`)
+- Status: Accepted 2026-10-13 (Q-PLAN approved by the founder's instruction after a Portfolio PM audit; see `status.md`)
 - Scope: how work is owned, handed off, reviewed, and escalated. This charter
   governs process only. It never overrides product scope, `CLAUDE.md`, or an
   Accepted decision record (see the authority order in `../00-index.md`).

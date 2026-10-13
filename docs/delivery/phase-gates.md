@@ -1,6 +1,6 @@
 # Phase gates
 
-- Status: Proposed (pending founder approval; see `status.md`)
+- Status: Accepted 2026-10-13 (Q-PLAN approved by the founder's instruction after a Portfolio PM audit; see `status.md`)
 - Roles: defined in `team-charter.md`. Evidence standards: `quality-strategy.md`.
 
 Every task passes seven gates in order. A task is not Done until the Closure

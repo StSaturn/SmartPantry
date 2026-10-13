@@ -1,6 +1,6 @@
 # Quality strategy
 
-- Status: Proposed (pending founder approval; see `status.md`)
+- Status: Accepted 2026-10-13 (Q-PLAN approved by the founder's instruction after a Portfolio PM audit; see `status.md`)
 - Applies to: every task at the Implementation, Independent QA, and Hosted
   Verification gates in `phase-gates.md`. Extends the definition of done in
   `CLAUDE.md`; it does not replace it.

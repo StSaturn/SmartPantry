@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (governance corrections)
+Last updated: 2026-10-13 (governance merged; Task 008 at Intake)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
-| Current phase | Phase 2: loop quality and assistance (planning only; no implementation started) |
-| Active task | None. Governance setup (docs only) |
-| Gate | Not applicable. Docs-only change; no product code |
+| Current phase | Phase 2: loop quality and assistance (governance accepted; no implementation started) |
+| Active task | Task 008 (confirmed post-cooking pantry deductions), Intake. Specification is being drafted on branch `claude/relaxed-bell-igb0db`; no code, no migration |
+| Gate | Intake (Task 008) |
 | Owner | Delivery Lead |
-| Blockers | Founder approval of this operating system and `phase-2-plan.md` (Q-PLAN) |
-| Decisions needed | Q-PLAN (approve charter, gates, quality strategy, plan). Decided 2026-10-13: Q-PM, Q-TESTACCT. Task decisions are batched at each Specification gate |
-| Latest CI | Run 38299635129 on `main`, commit `89f1fff`, passed (2026-10-12). Pull request 1, run 38407848670 on `117fdf1`, passed (check, test, build, Playwright) |
+| Blockers | None for governance. Task 008 cannot enter Design/Architecture until its founder decisions (T008-D1 to T008-D3) are approved |
+| Decisions needed | Task 008 batch: T008-D1, T008-D2, T008-D3 (pending). Decided 2026-10-13: Q-PLAN (approved), Q-PM, Q-TESTACCT |
+| Latest CI | Merge commit `80fe5ba` on `main`: run 38414910283, passed. Pull request 1 run 38414429822 on `4604242` also passed |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
-| Next task | Task 008 (confirmed post-cooking pantry deductions), at Intake. Not started; needs Q-PLAN and its own Specification approval |
+| Next task | Task 008 Specification approval, then Design/Architecture. No other Phase 2 task is started |
 
 ## Oversight
 
@@ -36,7 +36,7 @@ Last updated: 2026-10-13 (governance corrections)
 | --- | --- | --- | --- |
 | Schema-spanning (limit 1) | None | | |
 | Non-schema (limit 1) | None | | |
-| Docs-only (no limit) | Governance docs (this change) | Awaiting founder | Delivery Lead |
+| Docs-only (no limit) | Task 008 Specification (draft) | Intake to Specification | Delivery Lead |
 
 ## Locks
 
@@ -71,7 +71,7 @@ Manager applies. Class B approvals by the founder are recorded here too.
 | No. | Task | Gate | State |
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
-| 008 | Confirmed post-cooking pantry deductions | Intake | Proposed |
+| 008 | Confirmed post-cooking pantry deductions | Intake | Active (docs only) |
 | 009 | Fullness bands and reconciliation | | Proposed |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
@@ -101,7 +101,9 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-10-13 | Governance | n/a | Drafted | Delivery Lead | Founder (pending) | `docs/delivery/` files, commit `42877e0` |
 | 2026-10-13 | Governance | Drafted | Corrected | Delivery Lead | Portfolio PM audit passed | Commit `117fdf1`, CI run 38407848670 |
-| 2026-10-13 | Governance | Corrected | Scoped decision IDs added | Delivery Lead | Founder (instruction) | Correction commit on the governance pull request |
+| 2026-10-13 | Governance | Corrected | Scoped decision IDs added | Delivery Lead | Founder (instruction) | Commit `4604242`, CI run 38414429822 |
+| 2026-10-13 | Governance | Corrected | Accepted and merged | Delivery Lead | Founder (Q-PLAN approved by instruction), Portfolio PM audit | PR 1 merged as `80fe5ba`, CI run 38414910283 |
+| 2026-10-13 | 008 | n/a | Intake | Delivery Lead | Technical Lead seat (reviewer subagent) | Classified schema-spanning, no external provider; founder triggers: privacy, inventory mutation |
 
 ## Latest consolidated report
 
