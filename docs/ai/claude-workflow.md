@@ -3,6 +3,32 @@
 The root `CLAUDE.md` supplies standing instructions. Each session should add one
 bounded task, not repeat the product history.
 
+## Delivery-team work
+
+Work that moves a task through gates (specification, design, implementation,
+independent QA, hosted verification, closure) follows `docs/delivery/`. Start by
+reading `docs/delivery/status.md` for the active task, gate, locks, and blockers,
+then `docs/delivery/phase-gates.md` for the gate you are working. Roles and
+review independence are in `docs/delivery/team-charter.md`; required evidence is in
+`docs/delivery/quality-strategy.md`; Phase 2 task order is in
+`docs/delivery/phase-2-plan.md`.
+
+Rules that apply to every prompt below when you work as part of the team:
+
+- Hold one role per task. The implementer never passes Independent QA.
+- Work only inside the approved task. Do not start the next task because the
+  current one is complete.
+- Update `docs/delivery/status.md` at every gate transition.
+- Use documented defaults for ordinary reversible choices and record the
+  assumption. Stop for the founder only for scope, privacy, safety, cost, an
+  external provider, a destructive or production migration, a production
+  release, or a material architecture decision, and batch those at the
+  Specification gate.
+- Do not create a migration or change an API contract that another agent holds
+  (see the locks table in `status.md`). Use an isolated worktree or branch.
+- Never mark the founder review of the 12 curated recipes complete.
+- End each task with the consolidated report defined in `phase-gates.md`.
+
 ## 1. Turn an idea into a task
 
 ```text
@@ -28,7 +54,8 @@ of UI and external providers. Do not invent unresolved API behavior. Add or
 update tests for every acceptance criterion, run the relevant checks, and update
 docs if behavior changed. Finish with: changed files, checks run and results,
 assumptions, unresolved risks, and the next smallest task. Do not begin that next
-task.
+task. For delivery-team work, finish with the consolidated report in
+docs/delivery/phase-gates.md and update docs/delivery/status.md.
 ```
 
 ## 3. Diagnose a bug without changing code
@@ -53,6 +80,11 @@ quantity math, schema compatibility, offline conflicts, accessibility, and
 missing tests. Report actionable findings by severity with file and line. If
 there are no findings, say so and list residual testing risks. Do not edit code.
 ```
+
+For an Independent QA gate, also read docs/delivery/quality-strategy.md. You must
+not have written any code or tests for the task. Build the acceptance-criterion
+traceability matrix from the task file and the diff, rerun the evidence yourself,
+and record findings with severity.
 
 ## 5. Make an architecture decision
 

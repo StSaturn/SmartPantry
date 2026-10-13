@@ -16,6 +16,11 @@ Use this page as a context router. Load only what the current task needs.
 | Roadmap, phases, or user stories | `product/roadmap.md`, `product/user-stories.md` |
 | New implementation task | `tasks/TEMPLATE.md` plus the relevant rows above |
 | Lasting technical decision | `decisions/README.md` |
+| Delivery status, who owns what, or the next task | `delivery/status.md` first |
+| Team roles, handoffs, review independence, escalation | `delivery/team-charter.md` |
+| Moving a task through gates, migration approval, task report | `delivery/phase-gates.md` |
+| Phase 2 sequencing, dependencies, risks, acceptance journey | `delivery/phase-2-plan.md` |
+| Test evidence, QA traceability, hosted verification and cleanup | `delivery/quality-strategy.md` |
 
 ## Authority order
 
@@ -28,3 +33,7 @@ When documents disagree, use this order:
 5. Brainstorming notes
 
 Unresolved ideas are not requirements.
+
+The `delivery/` documents govern process only: who does what, in which order, with
+what evidence. They never override product scope, an Accepted decision record, or
+`CLAUDE.md`. For delivery state, `delivery/status.md` is canonical.
