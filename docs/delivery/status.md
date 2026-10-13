@@ -5,7 +5,7 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (migration 0007 approved as Class A for hosted development; pull request being opened)
+Last updated: 2026-10-13 (Task 008 pull request 2 open and green; Hosted Verification waiting for credentials)
 
 ## Dashboard
 
@@ -13,11 +13,11 @@ Last updated: 2026-10-13 (migration 0007 approved as Class A for hosted developm
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 is in progress, not yet released) |
 | Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Branch `claude/relaxed-bell-igb0db`. Migration `0007` is APPROVED for the hosted development project but NOT yet applied |
-| Gate | Hosted Verification preparation (Task 008). Gates 1 to 5 passed; the Portfolio PM approved migration 0007 on 2026-10-13. Hosted Verification has not started: it needs a green CI run on the pull request and the Supabase credentials |
+| Gate | Hosted Verification, NOT started: waiting for credentials. Gates 1 to 5 passed; migration 0007 approved by the Portfolio PM; CI green on pull request 2 at `39fb9f5`; audited lineage hashes verified unchanged |
 | Owner | Delivery Lead |
-| Blockers | (1) Supabase credentials are not present in the environment (names only: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, `SUPABASE_SECRET_KEY`); the founder must configure them in the environment secret store. (2) CI must be green on the pull request, with the audited lineage hashes unchanged. Not a blocker: the Portfolio PM approval, now recorded |
+| Blockers | Only one: the four Supabase variables are not present in the session environment (names only: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, `SUPABASE_SECRET_KEY`). The founder must add them in the environment secret store (cloud environment menu, Edit; network secrets or environment variables) and start a new session. Values are never to be pasted into chat or committed |
 | Decisions needed | None open for the founder. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
-| Latest CI | Merge commit `80fe5ba` on `main`: run 38414910283, passed. Pull request 1 run 38414429822 on `4604242` also passed |
+| Latest CI | Pull request 2 (draft), run 38438044004 on `39fb9f5`: passed (2026-10-13). Earlier: merge commit `80fe5ba` run 38414910283 passed |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
 | Next task | Task 008 Hosted Verification, then Closure with a final Portfolio PM audit. Task 009 is NOT started and must not start before Closure |
 
@@ -153,6 +153,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Implementation (reopened) | Independent QA (reopened), passed | Independent QA owner session (reran everything at `429f651`; QA tests at `17cb3db`) | Separate Technical Lead reviewer session: Approve with changes (made); Release Manager completeness check passed (second pass) | Task file "Independent QA" and "Gate 5 sign-off (reopened QA)"; forced rerun: check, test (324, 96, 223, 113), build, Playwright 17 |
 | 2026-10-13 | 008 | Independent QA (reopened), passed | Awaiting Portfolio PM approval | Release Manager seat | Portfolio PM (requested, not yet given) | Request: approve or refuse 0007 as Class A and accept or reject R1 to R3 |
 | 2026-10-13 | 008 | Awaiting Portfolio PM approval | Hosted Verification preparation | Release Manager seat | Portfolio PM: migration 0007 APPROVED as Class A (hosted development only); R1 to R3 accepted for Phase 2 hosted development | "Migration 0007 approval scope" and "Accepted residual risks" above |
+| 2026-10-13 | 008 | Hosted Verification preparation | Hosted Verification (waiting, not started) | Release Manager seat | Not applicable yet | Pull request 2 opened as a draft; CI run 38438044004 green at `39fb9f5`; lineage hashes identical to `429f651`; credentials absent from the environment, so the founder is asked for one setup step |
 
 ## Latest consolidated report
 
