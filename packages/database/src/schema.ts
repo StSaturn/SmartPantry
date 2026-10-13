@@ -1,6 +1,4 @@
-import { sql } from "drizzle-orm";
 import {
-  customType,
   date,
   boolean,
   index,
@@ -283,8 +281,8 @@ export const shoppingListItems = pgTable("shopping_list_items", {
 
 // ---- Cooking records (migration 0007) -----------------------------------
 
-/** Postgres xid8; read as text and never set by the application (the database fills it in). */
-const xid8 = customType<{ data: string }>({ dataType: () => "xid8" });
+// created_txid (xid8) is filled in by the database and deliberately not mapped here: clients have
+// no insert privilege on it, and Drizzle names every mapped column in an insert.
 
 export const cookingRecords = pgTable("cooking_records", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -295,9 +293,6 @@ export const cookingRecords = pgTable("cooking_records", {
   createdBy: uuid("created_by").notNull(),
   idempotencyKey: uuid("idempotency_key").notNull(),
   requestFingerprint: text("request_fingerprint").notNull(),
-  createdTxid: xid8("created_txid")
-    .notNull()
-    .default(sql`pg_current_xact_id()`),
   undoneAt: timestamp("undone_at", { withTimezone: true }),
   undoneBy: uuid("undone_by"),
 });

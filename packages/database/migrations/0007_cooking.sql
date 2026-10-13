@@ -6,6 +6,12 @@
 -- consistent with the pantry: deferred constraint triggers check, at commit, that a cook has
 -- matching consume events and pantry quantities, and that an undo has the complete matching
 -- correction events and restored quantities. A cook that fails the check cannot commit.
+-- Scope of the guarantee: the check reads the pantry and the event trail as they stand when it
+-- runs, at commit. It does not turn the pantry into an append-only table. A caller who defeats
+-- the deferral (SET CONSTRAINTS ... IMMEDIATE) and then edits the pantry again in the same
+-- transaction, edits the pantry after commit, or writes fabricated ordinary events can still
+-- do so, exactly as before this migration; closing that needs triggers on the existing pantry
+-- and event tables (Class B) or routing all pantry writes through database functions.
 begin;
 
 create table public.cooking_records (
@@ -134,7 +140,11 @@ alter table public.cooking_records enable row level security;
 alter table public.cooking_deductions enable row level security;
 revoke all on public.cooking_records, public.cooking_deductions from public, anon, authenticated;
 -- No delete on either: a cook is history.
-grant select, insert on public.cooking_records, public.cooking_deductions to authenticated;
+grant select on public.cooking_records, public.cooking_deductions to authenticated;
+grant insert on public.cooking_deductions to authenticated;
+-- created_txid is filled in by the database and cannot be supplied by a client.
+grant insert (id, household_id, recipe_version_id, servings, cooked_at, created_by,
+  idempotency_key, request_fingerprint, undone_at, undone_by) on public.cooking_records to authenticated;
 grant update (undone_at, undone_by) on public.cooking_records to authenticated;
 grant update (revert_event_id) on public.cooking_deductions to authenticated;
 

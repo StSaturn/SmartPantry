@@ -167,29 +167,50 @@ beforeAll(async () => {
 afterAll(() => t.pg.close());
 
 describe("cooking tables: privileges and row-level security", () => {
-  it("grants authenticated exactly select and insert, plus updates limited to the undo columns", async () => {
+  it("grants authenticated select, a column-limited insert, and updates limited to the undo columns", async () => {
+    const tableLevel = async (table: string) =>
+      (
+        await t.pg.query<{ privilege_type: string }>(
+          `select privilege_type from information_schema.role_table_grants
+           where table_name = '${table}' and grantee = 'authenticated' order by 1`,
+        )
+      ).rows.map((r) => r.privilege_type);
+    expect(await tableLevel("cooking_deductions")).toEqual(["INSERT", "SELECT"]);
+    expect(await tableLevel("cooking_records")).toEqual(["SELECT"]);
     for (const table of ["cooking_records", "cooking_deductions"]) {
-      const g = await t.pg.query<{ privilege_type: string }>(
-        `select privilege_type from information_schema.role_table_grants
-         where table_name = '${table}' and grantee = 'authenticated' order by 1`,
-      );
-      expect(g.rows.map((r) => r.privilege_type)).toEqual(["INSERT", "SELECT"]);
       const open = await t.pg.query<{ n: number }>(
         `select count(*)::int n from information_schema.role_table_grants
          where table_name = '${table}' and grantee in ('anon', 'PUBLIC')`,
       );
       expect(open.rows[0]!.n).toBe(0);
     }
-    const cols = await t.pg.query<{ table_name: string; column_name: string }>(
-      `select table_name, column_name from information_schema.column_privileges
-       where table_name in ('cooking_records', 'cooking_deductions') and grantee = 'authenticated'
-         and privilege_type = 'UPDATE' order by 1, 2`,
-    );
-    expect(cols.rows.map((r) => `${r.table_name}.${r.column_name}`)).toEqual([
+    const columns = async (priv: string) =>
+      (
+        await t.pg.query<{ table_name: string; column_name: string }>(
+          `select table_name, column_name from information_schema.column_privileges
+           where table_name in ('cooking_records', 'cooking_deductions') and grantee = 'authenticated'
+             and privilege_type = '${priv}' order by 1, 2`,
+        )
+      ).rows.map((r) => `${r.table_name}.${r.column_name}`);
+    expect(await columns("UPDATE")).toEqual([
       "cooking_deductions.revert_event_id",
       "cooking_records.undone_at",
       "cooking_records.undone_by",
     ]);
+    // Insert on a record covers every column except created_txid.
+    const insertable = (await columns("INSERT")).filter((c) => c.startsWith("cooking_records."));
+    expect(insertable).toContain("cooking_records.idempotency_key");
+    expect(insertable).not.toContain("cooking_records.created_txid");
+  });
+
+  it("does not let a client supply created_txid", async () => {
+    await expect(
+      q(
+        a,
+        `insert into cooking_records (household_id, recipe_version_id, servings, created_by, idempotency_key, request_fingerprint, created_txid)
+         values ('${householdA}', '${versionId}', 4, '${profileA}', '${key()}', '${fp}', pg_current_xact_id())`,
+      ),
+    ).rejects.toSatisfy((e: unknown) => /permission denied/.test(cause(e)));
   });
 
   it("denies the anon role on both tables", async () => {
@@ -611,6 +632,193 @@ describe("a forged undo cannot commit, and a done undo cannot be changed", () =>
   });
 });
 
+describe("every part of the commit-time check is exercised", () => {
+  const rejects = async (run_: () => Promise<unknown>, message?: RegExp) => {
+    const before = await counts();
+    const failure = await run_().then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(failure).not.toBeNull();
+    if (message) expect(cause(failure)).toMatch(message);
+    expect(await counts()).toEqual(before);
+  };
+  const cooked = async (grams = "1000", after = "400") => {
+    const item = await pantryItem(a, householdA, profileA, locationA, grams);
+    const built = await tx(a, (x) => cookSql(x, item, grams, after, me()));
+    return { item, built };
+  };
+
+  it("rejects an undo whose correction reverts a different event, or none", async () => {
+    const { item, built } = await cooked();
+    const other = await cooked();
+    await rejects(() =>
+      tx(a, async (x) => {
+        const fix = (
+          await run(
+            x,
+            `insert into inventory_events (household_id, actor_user_id, pantry_item_id, event_type, payload, reverts_event_id, quantity_value, quantity_unit)
+             values ('${householdA}', '${profileA}', '${item}', 'correct', '{"before":${quantity("400")},"after":${quantity("1000")}}'::jsonb, '${other.built.consume}', '1000', 'g') returning id`,
+          )
+        )[0]!.id as string;
+        await run(x, `update pantry_items set quantity_value = '1000' where id = '${item}'`);
+        await run(
+          x,
+          `update cooking_deductions set revert_event_id = '${fix}' where id = '${built.deduction}'`,
+        );
+        await run(
+          x,
+          `update cooking_records set undone_at = now(), undone_by = '${profileA}' where id = '${built.cook}'`,
+        );
+      }),
+    );
+    await rejects(() =>
+      tx(a, async (x) => {
+        const fix = (
+          await run(
+            x,
+            `insert into inventory_events (household_id, actor_user_id, pantry_item_id, event_type, payload, quantity_value, quantity_unit)
+             values ('${householdA}', '${profileA}', '${item}', 'correct', '{"before":${quantity("400")},"after":${quantity("1000")}}'::jsonb, '1000', 'g') returning id`,
+          )
+        )[0]!.id as string;
+        await run(x, `update pantry_items set quantity_value = '1000' where id = '${item}'`);
+        await run(
+          x,
+          `update cooking_deductions set revert_event_id = '${fix}' where id = '${built.deduction}'`,
+        );
+        await run(
+          x,
+          `update cooking_records set undone_at = now(), undone_by = '${profileA}' where id = '${built.cook}'`,
+        );
+      }),
+    );
+  });
+
+  it("rejects an undo whose revert event is not a correction", async () => {
+    const { item, built } = await cooked();
+    await rejects(() =>
+      tx(a, async (x) => {
+        const fix = (
+          await run(
+            x,
+            `insert into inventory_events (household_id, actor_user_id, pantry_item_id, event_type, payload, reverts_event_id, quantity_value, quantity_unit)
+             values ('${householdA}', '${profileA}', '${item}', 'adjust', '{"before":${quantity("400")},"after":${quantity("1000")}}'::jsonb, '${built.consume}', '1000', 'g') returning id`,
+          )
+        )[0]!.id as string;
+        await run(x, `update pantry_items set quantity_value = '1000' where id = '${item}'`);
+        await run(
+          x,
+          `update cooking_deductions set revert_event_id = '${fix}' where id = '${built.deduction}'`,
+        );
+        await run(
+          x,
+          `update cooking_records set undone_at = now(), undone_by = '${profileA}' where id = '${built.cook}'`,
+        );
+      }),
+    );
+  });
+
+  it("rejects a deduction whose unit differs from the pantry item's unit", async () => {
+    const item = (
+      await q(
+        a,
+        `insert into pantry_items (household_id, location_id, name, quantity_value, quantity_unit, display_unit, original_text, confidence, created_by)
+         values ('${householdA}', '${locationA}', 'Milk ${key()}', '1000', 'ml', 'ml', '1 l', 'confirmed', '${profileA}') returning id`,
+      )
+    )[0]!.id as string;
+    await rejects(() => tx(a, (x) => cookSql(x, item, "1000", "400", me())));
+  });
+
+  it("rejects a revert link on a cook that is not marked undone", async () => {
+    const { item, built } = await cooked();
+    await rejects(() =>
+      tx(a, async (x) => {
+        const fix = (
+          await run(
+            x,
+            `insert into inventory_events (household_id, actor_user_id, pantry_item_id, event_type, payload, reverts_event_id, quantity_value, quantity_unit)
+             values ('${householdA}', '${profileA}', '${item}', 'correct', '{"before":${quantity("400")},"after":${quantity("1000")}}'::jsonb, '${built.consume}', '1000', 'g') returning id`,
+          )
+        )[0]!.id as string;
+        await run(x, `update pantry_items set quantity_value = '1000' where id = '${item}'`);
+        await run(
+          x,
+          `update cooking_deductions set revert_event_id = '${fix}' where id = '${built.deduction}'`,
+        );
+      }),
+    );
+  });
+
+  it("names the guard when a deduction is added outside the cook's own transaction", async () => {
+    const { built } = await cooked();
+    const item = await pantryItem(a, householdA, profileA, locationA, "700");
+    await rejects(
+      () =>
+        tx(a, async (x) => {
+          await run(x, `update pantry_items set quantity_value = '300' where id = '${item}'`);
+          const consume = (
+            await run(
+              x,
+              `insert into inventory_events (household_id, actor_user_id, pantry_item_id, event_type, payload, quantity_value, quantity_unit)
+               values ('${householdA}', '${profileA}', '${item}', 'consume', '{"before":${quantity("700")},"after":${quantity("300")}}'::jsonb, '300', 'g') returning id`,
+            )
+          )[0]!.id as string;
+          await run(
+            x,
+            `insert into cooking_deductions (household_id, cooking_record_id, pantry_item_id, consume_event_id, unit, before_value, after_value)
+             values ('${householdA}', '${built.cook}', '${item}', '${consume}', 'g', '700', '300')`,
+          );
+        }),
+      /transaction that creates the cooking record/,
+    );
+    const earlier = await cooked();
+    await rejects(
+      () =>
+        tx(a, async (x) => {
+          const c = await cookSql(x, earlier.item, "400", "100", me(), { skipDeduction: true });
+          await run(
+            x,
+            `insert into cooking_deductions (household_id, cooking_record_id, pantry_item_id, consume_event_id, revert_event_id, unit, before_value, after_value)
+             values ('${householdA}', '${c.cook}', '${earlier.item}', '${c.consume}', '${earlier.built.consume}', 'g', '400', '100')`,
+          );
+        }),
+      /transaction that creates the cooking record/,
+    );
+  });
+
+  it("fails with a clear integrity error when a payload value is not a number", async () => {
+    const item = await pantryItem(a, householdA, profileA, locationA, "1000");
+    await rejects(() => tx(a, (x) => cookSql(x, item, "1000", "400", me(), { eventAfter: "abc" })));
+  });
+});
+
+describe("what the guarantee does not cover (pinned so a change is noticed)", () => {
+  // These document the residual risks recorded in the task file. They are the same abilities the
+  // authenticated role already had on its own household's pantry and events before this migration.
+  it("a caller who forces the check early can re-edit the pantry in the same transaction", async () => {
+    const item = await pantryItem(a, householdA, profileA, locationA, "1000");
+    const built = await tx(a, async (x) => {
+      const c = await cookSql(x, item, "1000", "400", me());
+      await run(x, "set constraints all immediate");
+      await run(x, `update pantry_items set quantity_value = '1000' where id = '${item}'`);
+      return c;
+    });
+    expect(built.cook).toBeTruthy();
+    expect(
+      (await q(a, `select quantity_value::text v from pantry_items where id = '${item}'`))[0]!.v,
+    ).toBe("1000");
+  });
+
+  it("the pantry can still be edited directly after a cook commits, exactly as before", async () => {
+    const item = await pantryItem(a, householdA, profileA, locationA, "1000");
+    await tx(a, (x) => cookSql(x, item, "1000", "400", me()));
+    await q(a, `update pantry_items set quantity_value = '123' where id = '${item}'`);
+    expect(
+      (await q(a, `select quantity_value::text v from pantry_items where id = '${item}'`))[0]!.v,
+    ).toBe("123");
+  });
+});
+
 describe("household deletion", () => {
   it("cascades cooking records and their deductions", async () => {
     const fresh = await createTestDb();
@@ -771,7 +979,10 @@ describe("migration 0007", () => {
         .filter((c): c is { name: string } => typeof c === "object" && c !== null && "name" in c)
         .map((c) => c.name)
         .sort();
-      expect(names).toEqual(cols.rows.map((r) => r.column_name));
+      // created_txid is set only by the database and is intentionally not in the Drizzle schema.
+      expect(names).toEqual(
+        cols.rows.map((r) => r.column_name).filter((c) => c !== "created_txid"),
+      );
     }
   });
 });
