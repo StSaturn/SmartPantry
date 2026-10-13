@@ -15,15 +15,20 @@ review independence are in `docs/delivery/team-charter.md`; required evidence is
 
 Rules that apply to every prompt below when you work as part of the team:
 
-- Hold one role per task. The implementer never passes Independent QA.
+- Hold one role per task. The implementer never holds either Independent QA seat
+  (owner or approver), and QA-authored tests are reviewed by a separate session.
+- The Release Manager runs signed-in browser verification with a dedicated test
+  account, never the founder's household.
 - Work only inside the approved task. Do not start the next task because the
   current one is complete.
 - Update `docs/delivery/status.md` at every gate transition.
 - Use documented defaults for ordinary reversible choices and record the
-  assumption. Stop for the founder only for scope, privacy, safety, cost, an
+  assumption. Stop for approval only for scope, privacy, safety, cost, an
   external provider, a destructive or production migration, a production
   release, or a material architecture decision, and batch those at the
-  Specification gate.
+  Specification gate. The Portfolio PM may approve ordinary reversible choices
+  and additive development migrations after QA; everything else goes to the
+  founder (`docs/delivery/team-charter.md`).
 - Do not create a migration or change an API contract that another agent holds
   (see the locks table in `status.md`). Use an isolated worktree or branch.
 - Never mark the founder review of the 12 curated recipes complete.

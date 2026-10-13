@@ -17,6 +17,9 @@
 4. Never skip, disable, or quarantine a test to get green. A flaky test is a
    defect to root-cause.
 5. Every defect found gets a regression test before it is closed.
+6. Authors do not approve their own evidence. Test code QA writes is reviewed by a
+   separate session, and the Independent QA gate is approved by a session that
+   authored neither the feature nor the QA evidence.
 
 ## Evidence required by layer
 
@@ -35,7 +38,7 @@ A task includes a layer when it changes behavior at that layer. QA records
 | Accessibility | Labels, roles, real lists, text not color for state, keyboard operation, polite announcements, axe scan without violations | Component tests with axe; Playwright |
 | Playwright | Signed-out behavior, error and expired-session paths, keyboard path, the task's primary journey on a seeded local household | `pnpm --filter @smartpantry/web e2e` |
 | Hosted database | Schema, RLS, grants, anonymous denial, constraints, and the real workflow through the real API code on isolated temporary households | Release Manager script run against development Supabase |
-| Signed-in browser | Founder's pass of QA's script in Chrome on hosted development; results recorded with date | Manual, once per task |
+| Signed-in browser | Release Manager runs QA's script in Chrome against hosted development with a dedicated test account or connected development browser session; recorded step log and artifacts; QA reviews the record | Chrome, once per schema-spanning or user-facing task |
 | Regression | All prior suites pass unchanged; new defects add a test; prior hosted checks re-run when shared tables change | CI plus Release Manager |
 | Static checks | Lint, typecheck, format, build | `pnpm check`, `pnpm build` |
 
@@ -96,7 +99,8 @@ has no evidence.
 Rules: each row names the exact test or query; QA reruns the evidence rather than
 copying the implementer's output; a criterion is Pass only if QA's own run
 passed; every row is tied to the commit under test; criteria verified only by
-manual observation record who observed, when, and how to repeat it. Out-of-scope
+manual observation record who observed, when, and how to repeat it. Test code that QA
+authored is reviewed by a separate session before its rows count. Out-of-scope
 behavior listed in the task is checked as "not present".
 
 ## Findings
@@ -119,22 +123,46 @@ regression test.
 3. After apply, the hosted checks in the layer table above run, including
    anonymous denial and cross-household denial on the new objects.
 4. Hosted tests use isolated temporary households created for the run, on the
-   reserved test email domain, never the founder's household or real addresses.
+   reserved test email domain. They never use the founder's household, real
+   user data, or real addresses.
+
+### Signed-in browser verification
+
+1. The Release Manager runs it, not the founder. It uses either a dedicated
+   non-personal development test account (reserved test domain, its own
+   household) or an explicitly connected development browser session.
+2. Credentials or session access are held in the environment's secret store,
+   never in source, fixtures, logs, prompts, screenshots, or analytics. If
+   neither can be provisioned or authentication cannot be delegated, the step
+   escalates to the founder, who provisions access once. That is the only routine
+   founder involvement, along with genuine product decisions, production
+   releases, and destructive or high-risk approvals.
+3. Everything created carries a unique run label (for example
+   `qa-<task>-<date>-<random>`) in names and notes so it can be found and removed
+   exactly.
+4. QA writes the script (steps, expected results, states to force: empty,
+   loading, error, signed-out, expired session, offline where relevant). The
+   Release Manager records a step log with timestamps, results, console errors,
+   and evidence artifacts with no personal data. QA reviews the record and may
+   require reruns.
+5. The founder's real household and data are never used for verification.
 
 ### Cleanup
 
 Cleanup is part of the evidence, not an afterthought.
 
-- Before: record counts of the tables to be touched, for the founder's household
-  and overall.
-- Create temporary data under a unique run label.
+- Before: record counts of the tables to be touched, for the test household and
+  overall, plus the unique run label.
+- Create temporary data under the run label.
 - After: remove everything created, including events, items, lists, and
   households created for the test, and temporary auth users where applicable.
-- Verify: counts match the "before" record. Record what was removed and that the
-  founder's data and the 12 curated recipes were untouched.
-- If cleanup fails, the task cannot close. Report to the founder what remains.
-- Founder signed-in tests: QA's script also lists the test entries the founder
-  creates, and the Release Manager removes them and records the removal.
+  Keep the dedicated test account only if it is meant to persist, and return its
+  household to the baseline.
+- Verify: counts match the "before" record exactly. Record the ids or label-based
+  query used, what was removed, and that the founder's household, real user data,
+  and the 12 curated recipes were untouched.
+- If cleanup fails, the task cannot close. Report what remains to the Portfolio
+  PM and the founder.
 
 ## Task-type minimums
 
@@ -155,8 +183,10 @@ Cleanup is part of the evidence, not an afterthought.
 - The single unexplained `recipes.list` error on a cold first load is
   uninvestigated. If it recurs, capture the server log for the failing
   procedure before retrying.
-- No idempotency key on "add to shopping list". Resolved when the Task 008
-  mechanism exists and is applied here.
+- No idempotency key on "add to shopping list". Not resolved by Task 008. It is
+  tracked as separate Task 019 and is resolved only when that endpoint has its own
+  idempotency behavior and regression evidence. The deduction endpoint likewise
+  needs its own evidence under Task 008.
 
 ## Regression policy
 

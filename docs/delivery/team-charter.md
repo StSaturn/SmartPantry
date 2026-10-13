@@ -9,15 +9,35 @@
 ## How the team works
 
 The team is a set of roles, not a set of people. Each role is filled by a Claude
-session or subagent working from the repository, with the founder as the only
-human. One agent may hold several roles on a task, with the exceptions in
-"Review independence" below. Roles are defined by what they own and what they may
-approve, so the same rules hold whether one session or several are running.
+session or subagent working from the repository. One agent may hold several roles
+on a task, with the exceptions in "Review independence" below. Roles are defined
+by what they own and what they may approve, so the same rules hold whether one
+session or several are running.
 
-The founder owns product direction and every decision listed under "Escalation".
-The team owns everything else, and works autonomously inside an approved task.
+Oversight sits above the team. The Portfolio PM / release auditor reviews phase
+plans, gate evidence, residual risks, and release readiness. The founder owns
+product direction and the founder-only decisions listed under "Escalation". The
+Claude Delivery Lead handles daily execution and `status.md`. The team works
+autonomously inside an approved task.
 
 ## Roles
+
+### Portfolio PM / release auditor (above the delivery team)
+
+- Owns: independent oversight. Reviews phase plans, task gate evidence, residual
+  risks, and release readiness, and records the audit in `status.md`.
+- May approve: ordinary reversible development choices that were escalated, and
+  additive, non-destructive migrations to the hosted development project after
+  Independent QA, under the migration approval policy in `phase-gates.md`.
+- Must not: write implementation code, hold the Independent QA seat, or approve
+  destructive migrations, household-boundary changes, production migrations or
+  releases, new paid providers, privacy expansions, or founder-only content
+  gates such as the curated recipe review. Those always go to the founder.
+- Who fills the role is recorded in `status.md`. It may be the founder, a person
+  the founder designates, or a reviewer session outside the delivery team; it is
+  never a session that implemented or QA'd the task being audited.
+- The Delivery Lead keeps daily execution and `status.md`; the Portfolio PM does
+  not run the day-to-day work.
 
 ### Delivery Lead / PM
 
@@ -74,18 +94,24 @@ The team owns everything else, and works autonomously inside an approved task.
 
 - Owns: the Independent QA gate, the acceptance-criterion traceability matrix,
   adversarial and boundary probing, and the QA findings log.
-- Is the only role that can pass the Independent QA gate (see `phase-gates.md`).
+- Owns the Independent QA gate but does not approve it. The gate approver is a
+  separate Technical Lead or second QA/reviewer session that implemented neither
+  the feature nor the QA evidence under review (see `phase-gates.md`).
 - Must not have authored any implementation or test code being approved on the
   task, and must work from the task file and the diff, not the implementer's
-  summary. May write additional tests; such tests are QA evidence.
+  summary. May write additional tests; such tests are QA evidence and must be
+  reviewed by a separate session before they count.
 
 ### Release Manager
 
-- Owns: the Hosted Verification gate: the migration apply package, executing
-  hosted verification and cleanup, recording the CI run, tracking human release
-  gates, and the Closure checklist.
+- Owns: the Hosted Verification gate: verifying the QA package is complete before
+  hosted work starts, the migration apply package, executing hosted verification
+  and cleanup, running the signed-in Chrome verification with a dedicated test
+  account or connected development browser session, recording the CI run,
+  tracking human release gates, and the Closure checklist.
 - Must not: apply a hosted migration without the approval recorded in
-  `phase-gates.md`, or mark any human release gate complete.
+  `status.md` under `phase-gates.md`, use the founder's real household data for
+  any verification, or mark any human release gate complete.
 
 ## Ownership summary
 
@@ -96,25 +122,33 @@ The team owns everything else, and works autonomously inside an approved task.
 | Design note, ADR draft | Technical Lead | QA (testability), founder (ADR) |
 | Schema, migrations, API contract | Domain/API Engineer | Technical Lead |
 | Client code and UI tests | Client Engineer | Technical Lead |
-| Traceability matrix, QA findings | Independent QA Engineer | Technical Lead concurs on residual risks |
-| Hosted verification record | Release Manager | QA, founder (migration approval, signed-in pass) |
+| Traceability matrix, QA findings | Independent QA Engineer | Separate Technical Lead or second reviewer session; Technical Lead concurs on residual risks |
+| Hosted verification record | Release Manager | QA reviews the recorded evidence; migration approval per policy |
+| Phase plans, gate evidence audit, release readiness | Portfolio PM | Founder for founder-only items |
 | Consolidated report | Delivery Lead | Release Manager |
 
 ## Review independence
 
-1. The implementing agent may not be the sole QA approver. The role that wrote
-   code or tests for a task cannot pass that task's Independent QA gate.
+1. The implementing agent may not be the sole QA approver and may not hold either
+   Independent QA seat. The Independent QA gate has an owner (the QA Engineer
+   session) and a separate approver (a Technical Lead or second QA/reviewer
+   session that did not implement the feature or author the QA evidence being
+   approved).
 2. QA runs in a fresh session or subagent that reads the task file and the diff,
    not the implementer's conversation. The Delivery Lead records who held each
    role in the task's delivery record.
 3. Code review is by a different agent session than the author. The Technical
-   Lead's own code is reviewed by the QA Engineer or a separate reviewer session.
+   Lead's own code is reviewed by a QA or separate reviewer session.
 4. A role may not approve its own gate. Owner and approver in `phase-gates.md`
    are always different sessions.
-5. An implementer's summary is a claim, not evidence. Evidence is a command
+5. If QA authors new test code, a separate session reviews that code, and the
+   review is recorded before the tests count as evidence.
+6. An implementer's summary is a claim, not evidence. Evidence is a command
    output, a test name and result, a query result, or a recorded observation.
-6. The founder's signed-in browser pass is independent evidence and is requested
-   once per task, after QA has passed, using a script written by QA.
+7. The Release Manager produces the hosted and signed-in browser evidence; QA
+   reviews it. Neither the implementer nor the Release Manager approves QA.
+8. The Portfolio PM audits from outside the team and is never also QA, reviewer,
+   or implementer on the task audited.
 
 ## Handoffs
 
@@ -128,8 +162,9 @@ before starting. Rejected handoffs go back with the missing item named.
 | Technical Lead | Engineers, QA | Design note, reserved migration number, contract owner, test seams |
 | Engineers | Technical Lead | Branch, green local checks, draft traceability |
 | Technical Lead | QA | Reviewed branch at a fixed commit, review findings resolved |
-| QA | Release Manager | Passed matrix, findings log, hosted verification script |
-| Release Manager | Delivery Lead | Hosted and CI evidence, cleanup record, closure checklist |
+| QA and its approver | Release Manager | Approved matrix, findings log, QA-authored test review, hosted verification and browser scripts |
+| Release Manager | Delivery Lead | Completeness check, hosted and CI evidence, browser record, cleanup record, closure checklist |
+| Delivery Lead | Portfolio PM | Evidence, residual risks, readiness for audit |
 
 ## Parallel work
 
@@ -160,7 +195,7 @@ The team works without interruption inside an approved task's scope. It:
 
 ## Escalation
 
-Stop and ask the founder, with a recommended default, when work involves:
+Stop and ask for approval, with a recommended default, when work involves:
 
 | Trigger | Examples |
 | --- | --- |
@@ -169,17 +204,32 @@ Stop and ask the founder, with a recommended default, when work involves:
 | Safety | Allergen, dietary, or food-safety behavior; anything that mutates inventory without confirmation |
 | Cost | Anything that could exceed the $0 to $50 per month budget (D9) or adds paid services |
 | External provider | Any new integration, API key, or contract (barcode, AI, import, sign-in, store) |
-| Destructive or production migration | Dropping data, rewriting rows, any production change |
+| Destructive or production migration | Dropping data, rewriting rows, household-boundary changes, any production change |
 | Production release | First deploy, release to users, public content |
 | Material architecture decision | A new ADR, a change to an Accepted ADR, a change to the household boundary |
 
+### Who decides
+
+- The Portfolio PM may decide ordinary reversible development choices that reach
+  escalation, and may approve additive, non-destructive development migrations
+  after QA (`phase-gates.md`).
+- The founder alone decides: destructive migrations, household-boundary changes,
+  production migrations and releases, new paid providers, privacy expansions,
+  founder-only content gates (the curated recipe review), and anything else the
+  founder has not delegated in writing in `status.md`. Default is the founder.
+- The founder is otherwise involved only when authentication cannot be delegated,
+  a genuine product decision is being made, a production release is occurring,
+  or a destructive or high-risk action needs explicit approval. The founder is
+  not the routine signed-in browser operator.
+
 Also escalate when: two roles disagree after one revision round, a gate has
-failed three times for the same cause, or evidence cannot be produced (for
-example a hosted environment is unavailable). Everything else is the team's call.
+failed three times for the same cause, a hosted apply fails or behaves
+unexpectedly, or evidence cannot be produced (for example a hosted environment is
+unavailable). Everything else is the team's call.
 
 ### Escalation message format
 
-One message per batch: the decision, why it needs the founder, the options (at
+One message per batch: the decision, why it needs approval (and from whom), the options (at
 most three), the recommended default, what is blocked until answered, and what
 the team will do meanwhile. No decision is bundled with unrelated status.
 
@@ -195,7 +245,7 @@ otherwise.
 
 Follow the context rule in `CLAUDE.md`: do not read every document. Every role
 reads `CLAUDE.md`, `../00-index.md`, `status.md`, and the active task file. Add
-only: Designer, `../product/mvp.md` and user stories; Technical Lead and
+only: Portfolio PM, `phase-gates.md` and `phase-2-plan.md`; Designer, `../product/mvp.md` and user stories; Technical Lead and
 engineers, the architecture documents the task touches; QA,
 `quality-strategy.md` and `phase-gates.md`; Release Manager, `phase-gates.md`
 and the migration policy in it.

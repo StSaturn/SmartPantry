@@ -1,7 +1,9 @@
 # Phase 2 operating plan
 
 - Status: Proposed (pending founder approval; see `status.md`)
-- Basis: `../product/roadmap.md` (Phase 2 and decisions D1-D23), `../product/mvp.md`,
+- Basis: `../product/roadmap.md` (Phase 2 and accepted roadmap decisions D1-D13),
+  the task-local decisions D14-D18 (Task 006) and D19-D23 (Task 007) recorded in
+  those task files and not promoted to roadmap decisions, `../product/mvp.md`,
   `../product/user-stories.md` (US-2.1 to US-2.9), `../product/open-questions.md`,
   completed Tasks 001-007
 - Process: `team-charter.md`, `phase-gates.md`, `quality-strategy.md`
@@ -28,17 +30,19 @@ Carried over from Phase 1:
 
 - Founder review of the 12 curated recipes is a separate human release gate and
   remains open. Nothing in Phase 2 marks it complete.
-- Task 007 follow-ups: no idempotency key on "add to shopping list" (handled in
-  Task 008's mechanism, then applied here); moving bought items into the pantry
-  is a separate confirmed action (candidate Task 017); an unexplained, single
-  `recipes.list` internal error on a cold first load (investigate if it recurs).
+- Task 007 follow-ups: no idempotency key on "add to shopping list" (tracked as
+  separate Task 019; Task 008 does not resolve it); moving bought items into the
+  pantry is a separate confirmed action (backlog candidate Task 017, deferred); an
+  unexplained, single `recipes.list` internal error on a cold first load
+  (investigate if it recurs).
 - No manual screen-reader session has been run in any task. It becomes required
   on mobile (see `quality-strategy.md`).
 - The production density table is empty (D7); mass-to-volume stays uncertain.
 
 ## Proposed tasks
 
-Numbers continue from Task 007. "Schema" means the task adds a migration and
+Numbers continue from Task 007. Task 017 is a backlog candidate outside Phase 2
+(see "Backlog candidates"). "Schema" means the task adds a migration and
 changes an API contract or client, so the work-in-progress limit applies.
 
 | No. | Task | Stories | Schema | Founder triggers |
@@ -52,8 +56,8 @@ changes an API contract or client, so the work-in-progress limit applies.
 | 014 | Generic shopping-list export | US-2.8 | No | Privacy (user-initiated share) |
 | 015 | AI-guided suggestions | US-2.6 | Decide | External provider, cost, privacy, safety |
 | 016 | Permitted recipe import | US-2.7 | Decide | External source, legal, attribution |
-| 017 | Bought items to pantry (candidate) | Phase 1 follow-up | Yes | Scope: not in the roadmap list |
 | 018 | Phase 2 closure and beta-readiness review | Exit | No | Open questions 1, 3-7 |
+| 019 | Shopping-list add idempotency (follow-up) | Task 007 follow-up | Decide | None expected |
 
 ### 008 Confirmed post-cooking pantry deductions
 
@@ -63,7 +67,10 @@ changes an API contract or client, so the work-in-progress limit applies.
   shortfall; one grouped confirmation (security baseline requires explicit
   confirmation before decrementing multiple quantities); inventory events of
   type consume linked to a cooking record; undo of the whole cook; an
-  idempotency key so a repeated request never deducts twice.
+  idempotency key so a repeated deduction request never deducts twice.
+- Idempotency scope: this task covers the deduction endpoint only. Its own
+  acceptance criterion and regression test prove a repeated request changes
+  nothing. It does not touch the shopping-list endpoint.
 - Schema: a cooking record table, idempotency storage, event linkage. Reuses the
   Task 004 append-only event trail.
 - Defaults to propose: deduct the scaled recipe amount; for several matching
@@ -132,7 +139,7 @@ changes an API contract or client, so the work-in-progress limit applies.
   message in this task. Queued offline writes (client IDs, idempotency keys,
   conflict review per `../architecture/overview.md`) are a separate decision
   and a candidate follow-up task.
-- Depends on: 012; the idempotency mechanism from 008.
+- Depends on: 012. Queued writes would also need the idempotency pattern (a later decision).
 
 ### 014 Generic shopping-list export
 
@@ -170,13 +177,17 @@ changes an API contract or client, so the work-in-progress limit applies.
   saving, source and attribution fields already in the schema.
 - Depends on: 005; decision accepted.
 
-### 017 Bought items to pantry (candidate)
+### 019 Shopping-list add idempotency
 
-- Outcome: checked shopping-list items can be moved into the pantry through a
-  confirmed action (Task 007 follow-up, decision D23).
-- Not in the roadmap's Phase 2 list. It enters the plan only if the founder
-  approves the scope; otherwise it is dropped.
-- Depends on: 009 (package size and fullness), 007.
+- Outcome: repeating a confirmed "add to shopping list" request never adds
+  amounts twice (Task 007 follow-up 2).
+- Core: an idempotency key on `shopping.addFromRecipe` and the web client, with its
+  own acceptance criteria and regression tests, independent of Task 008's
+  deduction evidence. It may reuse the storage pattern from Task 008; whether it
+  needs a migration is decided at Design/Architecture, and it counts as
+  schema-spanning if it does.
+- The Task 007 gap is marked resolved only when this task closes.
+- Depends on: 007, 008 (the reusable pattern).
 
 ### 018 Phase 2 closure and beta-readiness review
 
@@ -185,34 +196,45 @@ changes an API contract or client, so the work-in-progress limit applies.
   and stories updated, residual risks listed.
 - Docs and verification only. Does not mark the curated recipe review complete.
 
+## Backlog candidates (outside approved Phase 2 scope)
+
+### 017 Bought items to pantry
+
+- Outcome: checked shopping-list items can be moved into the pantry through a
+  confirmed action (Task 007 follow-up 3, task-local decision D23).
+- It is not in the approved roadmap. Recommended default: defer pending beta
+  evidence. It does not enter Phase 2 sequencing, work in progress, or
+  implementation without a later explicit scope decision by the founder.
+- If later approved, it depends on 007 and 009.
+
 ## Sequencing
 
 ```text
 Wave A  008 -> 009
         014 (parallel: no schema)
+        019 after 008 (parallel only if it needs no migration)
 Wave B  010 -> 011
         decision work for 011, 012, 015, 016 runs as docs-only in parallel
 Wave C  012 -> 013 -> mobile slices (barcode scan, share sheet)
 Wave D  015, 016 after their decision gates
-        017 after 009, if approved
 Close   018
 ```
 
 Rationale: deductions come first because they are the highest-trust change to
-inventory and need the event trail and idempotency mechanism that later work
-reuses. Fullness follows because deductions create the uncertainty it resolves.
+inventory and need the event trail and an idempotency pattern that later endpoints can adopt
+through their own tasks. Fullness follows because deductions create the uncertainty it resolves.
 Equipment has no external provider, so it precedes barcode. Mobile comes after
 the API surface settles. AI and import come last because they need external
 decisions and validated domain checks.
 
 ## Work-in-progress limit
 
-- One schema-spanning implementation task at a time: 008, 009, 010, 011, 017,
-  and 015 or 016 if they add a migration.
+- One schema-spanning implementation task at a time: 008, 009, 010, 011, and
+  015, 016, or 019 if they add a migration.
 - At most one additional non-schema implementation task may run in parallel,
   only if it changes no API contract the schema task holds and no migration, in a
-  separate worktree. Candidates: 014, 012 foundation work that does not alter
-  shared contracts.
+  separate worktree. Candidates: 014, 019 if it needs no migration, and 012 foundation work
+  that does not alter shared contracts.
 - Specification, decision, and ADR work for later tasks is docs-only and may run
   in parallel without limit, but each task stays a distinct file and branch.
 - A task completing does not start the next. The next needs its Specification
@@ -222,17 +244,17 @@ decisions and validated domain checks.
 
 | Task | Needs | Unblocks |
 | --- | --- | --- |
-| 008 | 004-007 | 009, 013 (idempotency), 015, 017 |
-| 009 | 008 | 017, 015 |
+| 008 | 004-007 | 009, 013, 015, 019 |
+| 009 | 008 | 015 |
 | 010 | 005, 006 | 015 |
 | 011 | 004, ADR 0002 | mobile scan slice |
 | 012 | 003, stable API | 013, mobile slices |
-| 013 | 012, 008 | beta |
+| 013 | 012 | beta |
 | 014 | 007 | mobile share slice |
 | 015 | 008-010, ADR 0003 | none |
 | 016 | 005, decision | none |
-| 017 | 007, 009, scope approval | none |
 | 018 | all approved Phase 2 tasks | Phase 3 planning |
+| 019 | 007, 008 | none |
 
 ## Risks
 
@@ -249,19 +271,24 @@ decisions and validated domain checks.
 | Mobile and web diverge in behavior | Medium | Rules only in `packages/domain`, one typed API |
 | Offline conflicts corrupt quantities | High | Read-only cache first; conflict review before any queued writes |
 | Parallel work collides on migrations or contracts | Medium | Locks table, one schema task, worktrees |
-| Solo-founder review bandwidth | Medium | Batched decisions, one signed-in pass per task |
+| Autonomous verification depends on a delegated test account or browser session | Medium | One-time provisioning decision (Q-TESTACCT); escalate if authentication cannot be delegated |
+| Portfolio PM seat unfilled or not independent | Medium | Name the holder in `status.md` before Task 008 Specification (Q-PM) |
 | Accessibility on mobile unverified | Medium | Required VoiceOver and TalkBack pass before mobile closure |
 | Scope creep from the "small extras" | Medium | Out-of-scope lists enforced at QA, new ideas return to Intake |
 
 ## Decision gates
 
-Founder decisions are batched at each task's Specification gate. Numbers below
-are working labels; approved ones are assigned the next D-number (D24 onward) in
-`../product/roadmap.md` when the founder approves them.
+Founder decisions are batched at each task's Specification gate. Labels below are
+working labels. Roadmap decisions stay D1-D13. When approved, a task's decisions
+are recorded in its task file as task-local decisions, numbered from D24 to avoid
+colliding with D14-D23, and are not promoted into the roadmap unless the founder
+separately decides to.
 
 | Label | Decision | Task | Needed by | Recommended default |
 | --- | --- | --- | --- | --- |
 | Q-PLAN | Approve this plan, the charter, and the gates | all | before 008 Specification | Approve |
+| Q-PM | Who fills the Portfolio PM / release-auditor role | all | before 008 Specification | Founder names a person or an independent reviewer session |
+| Q-TESTACCT | Provision a dedicated development test account or connected development browser session for hosted verification | all | before the first Hosted Verification | Dedicated non-personal test account, credentials in the environment secret store |
 | Q-DEDUCT | Deduction defaults: scaled amounts, earliest expiry first, uncertain lines unselected | 008 | 008 Specification | As stated above |
 | Q-FULL | Confidence labeling and package-size entry for fullness | 009 | 009 Specification | `estimated`, size optional |
 | Q-RECON | How often to prompt reconciliation | 009 | 009 Specification | Never prompt unprompted; user-opened |
@@ -272,7 +299,7 @@ are working labels; approved ones are assigned the next D-number (D24 onward) in
 | Q-EXPORT | Export formats and what is included | 014 | 014 Specification | Plain text, copy and share |
 | Q-AI | Provider, cost cap, data allowed, retention (ADR 0003) | 015 | 015 Specification | No go until all four answered |
 | Q-IMPORT | Permitted sources, attribution, legal posture | 016 | 016 Specification | No import until decided |
-| Q-BOUGHT | Add Task 017 to Phase 2 | 017 | after 009 | Include |
+| Q-BOUGHT | Add Task 017 (backlog) to a phase | 017 | after beta evidence | Defer pending beta evidence |
 | Q-BETA | Answers to open questions 1 and 3-7 | 018 | 018 Specification | Gather from beta use |
 
 Not decision gates, and not on any task's critical path: founder review of the
@@ -282,7 +309,8 @@ Not decision gates, and not on any task's critical path: founder review of the
 
 An extension of the MVP journey in `../product/mvp.md`. It runs as an automated
 Playwright journey on a seeded local household, then once signed in by the
-founder against hosted development, and is the Task 018 exit evidence.
+Release Manager against hosted development using the dedicated test account (QA
+reviews the record), and is the Task 018 exit evidence.
 
 1. A user signs in on the web and has six pantry items, one hard exclusion
    (peanuts), and equipment that does not include an oven.

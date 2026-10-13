@@ -1,10 +1,11 @@
 # Delivery status
 
-Canonical status surface. The Delivery Lead updates it at every gate transition,
-in the same change that records the transition. If this page and any other
-document disagree about delivery state, this page wins and the other is a bug.
+Canonical status surface. The Claude Delivery Lead updates it at every gate
+transition, in the same change that records the transition. If this page and any
+other document disagree about delivery state, this page wins and the other is a
+bug.
 
-Last updated: 2026-10-13 (governance setup)
+Last updated: 2026-10-13 (governance corrections)
 
 ## Dashboard
 
@@ -15,10 +16,18 @@ Last updated: 2026-10-13 (governance setup)
 | Gate | Not applicable. Docs-only change; no product code |
 | Owner | Delivery Lead |
 | Blockers | Founder approval of this operating system and `phase-2-plan.md` (Q-PLAN) |
-| Decisions needed | Q-PLAN (approve charter, gates, quality strategy, and plan). Task decisions are batched later at each Specification gate |
-| Latest CI | Run 38299635129 on `main`, commit `89f1fff`, passed (2026-10-12). No CI run exists for the governance commit unless it is opened as a pull request or merged to `main`, because the workflow triggers only on pull requests and pushes to `main` |
+| Decisions needed | Q-PLAN (approve charter, gates, quality strategy, plan); Q-PM (name the Portfolio PM); Q-TESTACCT (provision the development test account or connected browser session). Task decisions are batched later at each Specification gate |
+| Latest CI | Run 38299635129 on `main`, commit `89f1fff`, passed (2026-10-12). The governance pull request has its own run; see the PR checks |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
 | Next task | Task 008 (confirmed post-cooking pantry deductions), at Intake. Not started; needs Q-PLAN and its own Specification approval |
+
+## Oversight
+
+| Seat | Holder |
+| --- | --- |
+| Portfolio PM / release auditor | Not yet designated (Q-PM). Until named, every approval the Portfolio PM could give goes to the founder |
+| Claude Delivery Lead | Claude session running daily execution |
+| Delegations from the founder | None recorded |
 
 ## Work in progress
 
@@ -37,6 +46,16 @@ Last updated: 2026-10-13 (governance setup)
 
 The Technical Lead reserves a migration number and names the contract owner at
 Design/Architecture. Released at Closure.
+
+## Recorded approvals
+
+Hosted development migration approvals by the Portfolio PM (Class A only, and only
+where the task specification delegates it) are recorded here before the Release
+Manager applies. Class B approvals by the founder are recorded here too.
+
+| Date | Task | Migration | Commit SHA | Class | Approved by | Rollback tested |
+| --- | --- | --- | --- | --- | --- | --- |
+| None | | | | | | |
 
 ## Human release gates
 
@@ -60,8 +79,9 @@ Design/Architecture. Released at Closure.
 | 014 | Generic shopping-list export | | Proposed |
 | 015 | AI-guided suggestions | | Proposed |
 | 016 | Permitted recipe import | | Proposed |
-| 017 | Bought items to pantry (candidate) | | Proposed |
 | 018 | Phase 2 closure and beta-readiness review | | Proposed |
+| 019 | Shopping-list add idempotency (follow-up) | | Proposed |
+| 017 | Bought items to pantry | | Backlog candidate, outside Phase 2. Default: defer pending beta evidence |
 
 Details, dependencies, and sequencing: `phase-2-plan.md`.
 
@@ -69,17 +89,18 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 
 - Single unexplained `recipes.list` error on a cold first load (Task 007); check
   the server log for `trpc error path=recipes.list` if it recurs.
-- No idempotency key on "add to shopping list" (addressed by Task 008's mechanism).
+- No idempotency key on "add to shopping list". Open until Task 019 closes with its
+  own evidence; Task 008 covers the deduction endpoint only.
 - Manual screen-reader pass never run (required on mobile).
-- Bought items to pantry (candidate Task 017).
+- Bought items to pantry: backlog Task 017, deferred.
 
 ## Gate transition log
 
 | Date | Task | From | To | Owner | Approver | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-10-13 | Governance | n/a | Drafted | Delivery Lead | Founder (pending) | `docs/delivery/` files in this change |
+| 2026-10-13 | Governance | n/a | Drafted | Delivery Lead | Founder (pending) | `docs/delivery/` files, commit `42877e0` |
+| 2026-10-13 | Governance | Drafted | Corrected | Delivery Lead | Founder (pending) | Correction commit on the governance pull request |
 
 ## Latest consolidated report
 
-None for Phase 2 yet. The governance setup report is the commit message and the
-final message of this session. Task reports follow `phase-gates.md`.
+None for Phase 2 yet. Task reports follow `phase-gates.md`.
