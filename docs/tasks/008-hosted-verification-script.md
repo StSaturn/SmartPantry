@@ -2,8 +2,9 @@
 
 Written by the Independent QA Engineer (gate owner) for the Release Manager. It is
 the hosted verification script, the signed-in browser script, and the cleanup plan
-required by Gate 5. Commit under test: the commit recorded in the task file
-"Independent QA" section (the QA package commit). Task: `008-confirmed-cooking-deductions.md`.
+required by Gate 5. Commit under test: the final head commit recorded in the task file
+"Independent QA" section (product code frozen at `429f651`; the head adds QA files only). The
+migration was REWRITTEN at the design reopening and has never been applied anywhere. Task: `008-confirmed-cooking-deductions.md`.
 
 Nothing in this document contains a credential, token, link, or session value, and
 none may be added. Do not print, log, screenshot, or persist any value read from
@@ -66,22 +67,33 @@ Run through the `DATABASE_URL` connection with a read-only session
    - `select to_regclass('public.pantry_items'), to_regclass('public.recipes'),
       to_regclass('public.shopping_items')` are all non-null (or the 0006 table
      names as listed in `packages/database/migrations/0006_shopping.sql`).
-2. Migration 0007 is not applied and not partly applied. All three must hold:
-   - `select to_regclass('public.cooking_records')` is null.
+2. Migration 0007 is not applied and not partly applied. ALL of these must hold:
+   - `select to_regclass('public.cooking_records')` and
+     `select to_regclass('public.cooking_deductions')` are both null.
+   - `select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'private' and p.proname in ('cooking_integrity',
+     'cooking_deductions_guard')` is 0.
    - `select count(*) from information_schema.columns where table_name =
-     'inventory_events' and column_name = 'cooking_record_id'` is 0.
-   - `select count(*) from pg_constraint where conname =
-     'inventory_events_cooking_household_fkey'` is 0, and no index named
-     `inventory_events_cooking_idx` exists.
+     'inventory_events' and column_name = 'cooking_record_id'` is 0 (the redesigned
+     migration never adds this column; if it exists, an old draft was applied: stop).
+   - No trigger named `cooking_records_integrity`, `cooking_deductions_integrity`, or
+     `cooking_deductions_guard` exists (`pg_trigger`).
    If any one is present, the state is partly or fully applied: stop (abort rule A2).
+   Also record, read only: `show server_version`; `select 'x'::xid8` and
+   `select pg_current_xact_id()` succeed (they need Postgres 13 or newer; if they
+   fail, stop: the migration uses `xid8`); and the `private` schema function ACL
+   snapshot used in section 4 step 7.
 3. Baseline counts, recorded as the BEFORE record (section 11): rows in
    `households`, `user_profiles`, `household_members`, `pantry_items`,
    `inventory_events`, `recipes` (split by visibility), `recipe_versions`,
    `shopping_items`, and `auth.users` (count only). Also record the count of
    curated recipes (expect 12) and a checksum of the curated recipe version ids
    (`md5(string_agg(id::text, ',' order by id))`) to prove they are untouched.
-4. Size and lock exposure: record `count(*)` of `inventory_events`. The foreign key
-   validation scans that table under a share row exclusive lock; if the count is
+4. Lock exposure: the rewritten migration adds only new tables, functions, and
+   triggers; it takes no lock on existing tables except what creating foreign keys
+   to `inventory_events`, `pantry_items`, `households`, `recipe_versions`, and
+   `user_profiles` needs (a brief share row exclusive lock on each referenced
+   table). Record `count(*)` of `inventory_events` and `pantry_items`; if either is
    unexpectedly large (more than 1,000,000), stop and ask before applying.
 5. Confirm no other session is mid-transaction on `inventory_events`
    (`select count(*) from pg_stat_activity where state = 'idle in transaction'`
@@ -100,16 +112,23 @@ Only after sections 1 and 2 pass.
    Do not retry, repair by hand, or continue verification. Capture the output and
    escalate to the Portfolio PM and the founder (abort rule A3).
 4. Post-apply state checks (read only):
-   - `to_regclass('public.cooking_records')` is non-null; RLS is on
-     (`relrowsecurity = true`, and record `relforcerowsecurity` for information).
-   - `cooking_record_id` exists on `inventory_events`, type uuid, nullable, no
-     default.
-   - Constraint `inventory_events_cooking_household_fkey` exists and is validated
-     (`convalidated = true`), referencing `(id, household_id)` on `cooking_records`.
-   - Index `inventory_events_cooking_idx` exists and is partial
-     (`indpred is not null`).
-   - Row counts in all tables from the BEFORE record are unchanged.
-   - Every `inventory_events.cooking_record_id` is null (no backfill).
+   - Both tables exist; RLS is on for both (`relrowsecurity = true`).
+   - There is still NO `cooking_record_id` column on `inventory_events`, and no
+     change to any existing table, column, policy, grant, or constraint
+     (compare `information_schema` and `pg_policy` snapshots from preflight for
+     every pre-existing table: identical).
+   - Two functions exist in `private`: `cooking_integrity()` and
+     `cooking_deductions_guard()`, both `returns trigger`, not security definer,
+     with a fixed `search_path`.
+   - Three triggers exist and are enabled (`tgenabled = 'O'`):
+     `cooking_deductions_guard` (before insert, row, on `cooking_deductions`),
+     `cooking_records_integrity` and `cooking_deductions_integrity` (constraint
+     triggers, `tgdeferrable = true`, `tginitdeferred = true`, after insert or
+     update, row).
+   - `cooking_records.created_txid` is `xid8 not null` with default
+     `pg_current_xact_id()`.
+   - Row counts in all tables from the BEFORE record are unchanged, and both new
+     tables have 0 rows.
 
 ## 4. Hosted database checks (new objects)
 
@@ -118,37 +137,60 @@ Run each as the role named, through a transaction that sets
 for the temporary identity created in section 5 (so run section 5 steps 1 to 3
 first, or use a second throwaway identity). Expected results are in brackets.
 
-1. Policies on `cooking_records` (`select polname, polcmd from pg_policy`):
-   exactly three, for select, insert, update [3 rows: r, a, w]. No delete policy.
-2. Table privileges for `authenticated` [select and insert only at table level;
-   update only on columns `undone_at` and `undone_by` via
-   `information_schema.column_privileges`; no delete, no truncate, no references,
-   no trigger].
-3. No privilege for `anon` and none for `PUBLIC` on the table or any of its
+1. Policies (`select polrelid::regclass, polname, polcmd from pg_policy`): on
+   `cooking_records` exactly three (select, insert, update); on `cooking_deductions`
+   exactly three (select, insert, update) [r, a, w each]. No delete policy on either.
+2. Privileges for `authenticated` [`cooking_records`: table-level select only;
+   insert only on the columns id, household_id, recipe_version_id, servings,
+   cooked_at, created_by, idempotency_key, request_fingerprint, undone_at, undone_by
+   (NOT `created_txid`); update only on `undone_at` and `undone_by`.
+   `cooking_deductions`: table-level select and insert; update only on
+   `revert_event_id`. No delete, truncate, references, or trigger on either; check
+   through `information_schema.column_privileges` and `has_table_privilege`].
+3. No privilege for `anon` and none for `PUBLIC` on either table or any of their
    columns [zero rows in `aclexplode(relacl)` and `aclexplode(attacl)` for
    grantee 0 or anon].
 4. Anonymous denial, as role `anon`: `select`, `insert`, `update`, `delete` on
-   `cooking_records` all fail with permission denied. `select cooking_record_id
-   from inventory_events` as anon fails [permission denied].
-5. As `authenticated` for identity T1 (household H1):
-   - insert a cooking record for H1 with a readable recipe version [succeeds];
-   - insert a record with `household_id` of another household [rejected];
-   - insert with `created_by` of another profile [rejected];
-   - insert with an unreadable recipe version (a random uuid) [rejected];
-   - insert with a duplicate `(household_id, idempotency_key)` [unique violation];
-   - delete [permission denied]; update `servings` [permission denied];
-   - set `undone_at` with `undone_by` null [rejected]; set both properly [succeeds
-     once]; clear them [rejected or zero rows]; set `undone_by` to another
-     profile [rejected].
-   Use a second throwaway identity T2 (household H2) for the cross-household cases:
-   T2 sees zero of H1's records; T2 cannot update H1's record (zero rows).
-6. Composite foreign key: as T1, insert an `inventory_events` row with
-   `cooking_record_id` of a H2 record [foreign key violation]; with a random uuid
-   [foreign key violation]; with a H1 record [succeeds].
-7. No `PUBLIC` execute or other privilege was added on any function by this
-   migration (it adds none). Compare `pg_proc` ACLs for the `private` schema
-   functions to the pre-apply record from section 2 [unchanged]. Record the
-   comparison; take the pre-apply snapshot in section 2 step 3.
+   `cooking_records` and on `cooking_deductions` all fail with permission denied.
+5. As `authenticated` for identity T1 (household H1), plain SQL in ordinary
+   transactions (no `SET CONSTRAINTS`). Each refusal must name the guard or the
+   integrity check, not an unrelated error:
+   - a complete cook (record, pantry update, consume event, deduction) [commits];
+     then a complete undo (correct event, pantry restored, revert link, mark)
+     [commits];
+   - a record with no deduction [refused: at least one deduction];
+   - a deduction whose event is missing, of another type, for another item, or
+     disagrees on unit or amounts [refused: does not match its pantry events];
+   - a cook whose pantry was not reduced to the event's after value [refused];
+   - an archived item [refused];
+   - a deduction added to an existing cook in a later transaction, also through a
+     savepoint or upsert [refused: transaction that creates the cooking record];
+   - a reused consume or revert event, or a deduction created already reverted
+     [refused: unique or guard];
+   - `created_txid` supplied in an insert, or updated [permission denied];
+   - marking a cook undone with no correction, with the pantry not restored, with
+     a wrong or foreign revert event, partially (two items, one reverted), or
+     attributed to another profile [refused];
+   - clearing, replacing, or re-marking a completed undo [zero rows or refused];
+   - `delete` or `truncate` on either table, `update` of any other column
+     [permission denied];
+   - `set local session_replication_role = replica`, `alter table ... disable
+     trigger`, `drop trigger`, `drop function`, `create or replace function
+     private.cooking_integrity()` [all refused].
+   Use a second throwaway identity T2 (household H2) for cross-household cases: T2
+   sees zero of H1's records and deductions; T2 cannot update them (zero rows); a
+   cook or deduction naming H2 resources from H1 is refused by RLS or the composite
+   foreign keys.
+6. Composite foreign keys on `cooking_deductions`: a deduction whose
+   `(cooking_record_id, household_id)` or `(pantry_item_id, household_id)` mixes
+   households is refused; an event of another household is not readable and fails
+   the integrity check.
+7. Trigger functions are not executable by `authenticated` or `anon`:
+   `has_function_privilege(role, 'private.cooking_integrity()', 'execute')` and the
+   same for `private.cooking_deductions_guard()` are false for both roles [false],
+   and calling either directly fails. Compare `pg_proc` ACLs of every other
+   `private` function to the pre-apply snapshot [unchanged]. Take the snapshot in
+   section 2.
 8. Rollback rehearsal is not run on hosted. The down migration was tested
    locally (see task file). Do not run `0007_cooking.down.sql` unless abort rule
    A4 is triggered and the Portfolio PM approves.
@@ -189,7 +231,7 @@ concise Q-TESTACCT escalation. Do not add a route, flag, or bypass.
 
 Run as T1 (household H1), with H2 prepared for cross-household cases. Use
 `createCaller` over the hosted database. Record before and after row counts for
-`cooking_records`, `inventory_events`, and `pantry_items` around each mutation.
+`cooking_records`, `cooking_deductions`, `inventory_events`, and `pantry_items` around each mutation.
 Titles and item names carry RUN.
 
 Setup: create pantry items (rice 3 kg linked `white-rice`; milk 1 l linked `milk`;
@@ -207,7 +249,8 @@ Checks (each: expected result, counts):
 2. Metric and US display: preview in both measurement systems; stored values
    identical.
 3. `cooking.confirm` with the proposal [one record, one `consume` event per
-   affected item with `cooking_record_id` set; quantities exact; the merged event
+   affected item and one `cooking_deductions` row per item matching its event and the
+   pantry; quantities exact; the merged event
    for the item that two lines allocate to is one event].
 4. Crafted overdraw (three lines at 1 cup against 2 cups, distinct positions)
    [rejected EXCEEDS_QUANTITY; counts unchanged].
@@ -222,7 +265,8 @@ Checks (each: expected result, counts):
    same key with a valid payload [zero records after the failure, success after].
 8. `cooking.get` [deductions with before and after; canUndo true].
 9. `cooking.undo` [one `correct` event per item with `reverts_event_id` set and
-   `cooking_record_id` set; exact prior quantities, including original text];
+   each deduction's `revert_event_id` set to it; exact prior quantities, including
+   original text];
    second undo [changed false, counts unchanged]; item-level `pantry.undo` on the
    consume event and on the correct event [both USE_COOK_UNDO].
 10. Undo refusals: edit an affected item, then undo [NOT_LATEST, nothing
@@ -290,6 +334,32 @@ Cases (record counts per iteration):
    in opposite named order, started together. The code sorts item ids, so expect
    both to complete (or one to wait), zero deadlocks, and quantities equal to the
    serial result.
+
+7. AC23 with real separate connections (the redesign). Using real separate
+   connections as T1, repeat for N = 20 and record every outcome:
+   a. Forged cook, ordinary transaction: connection A writes a record, a consume
+      event, a deduction, and a pantry change that does NOT match, then commits
+      [commit refused; zero rows remain].
+   b. `SET CONSTRAINTS` (R1): connection A writes a complete undo, runs
+      `set constraints all immediate`, then edits the pantry again, then commits
+      [documented bypass: the commit succeeds; record exactly what was left behind
+      and confirm the household boundary and the other household are untouched].
+      Also: `set constraints all immediate` BEFORE inserting a record with no
+      deduction [refused at the insert].
+   c. Post-commit edits (R2): after a cook commits, connection B edits the pantry
+      row directly, then connection A attempts the normal `cooking.undo` [refused
+      NOT_LATEST by the API; a raw SQL undo that restores the pantry itself
+      commits, as documented].
+   d. Deferred trigger under contention: connection A holds the item lock; B runs
+      the normal `cooking.confirm`; release A. Expect B to commit (the commit-time
+      check reads the item rows after the locks) or to fail with BUSY, never with
+      an integrity error, and zero `40P01`.
+   e. Pooler behavior: run cases a, b, and d once through the direct connection
+      string and once through the pooled connection string if one exists (record
+      only the mode, session or transaction, not the string). Deferred constraint
+      triggers and `SET CONSTRAINTS` are per transaction, so results must be
+      identical. If the pooler changes the outcome (for example the check does not
+      fire, or `set constraints` is dropped), stop and escalate (abort rule A4).
 
 Pass: all iterations of all cases match, zero `40P01`, no negative quantities, no
 orphan record, replay equals projection for every item touched.
@@ -378,27 +448,28 @@ only RUN-labelled fake data (no personal data).
 
 1. BEFORE record (taken in section 2 step 3): counts of `auth.users`,
    `households`, `user_profiles`, `household_members`, `storage_locations`,
-   `pantry_items`, `inventory_events`, `recipes` by visibility, `recipe_versions`,
+   `pantry_items`, `inventory_events`, `cooking_records`, `cooking_deductions`, `recipes` by visibility, `recipe_versions`,
    `recipe_ingredients`, `shopping_items`, `preference_profiles`, and the curated
-   recipe checksum. After the apply, add `cooking_records` (expected 0).
+   recipe checksum. After the apply, both `cooking_records` and `cooking_deductions` are expected to be 0.
 2. During the run, list what each step creates by RUN label (names carry RUN).
 3. Remove in this order, in one pass per household, through the privileged
    `DATABASE_URL` connection (never through the application role), selecting only
    the households created in this run by id:
    a. Delete the two households (H1 and H2). The delete cascades to
-      `cooking_records`, `inventory_events`, items, recipes, versions, lists, and
-      memberships. Delete households first: `cooking_records.created_by` and
-      `recipe_version_id` have no cascade, so deleting auth users or recipes
-      piecemeal first can fail.
+      `cooking_records`, `cooking_deductions`, `inventory_events`, items, recipes,
+      versions, lists, and memberships. Delete households first:
+      `cooking_records.created_by` and `recipe_version_id` have no cascade, so
+      deleting auth users or recipes piecemeal first can fail. After the delete,
+      confirm 0 rows remain in both cooking tables for the run's households and
+      that no row of either table belongs to any other household.
    b. Delete remaining rows keyed only to the test profiles, if any, found by
       label query.
    c. Delete the auth users with `auth.admin.deleteUser`. If deletion fails
       because of a remaining foreign key, stop, report what remains, and do not
       force it.
 4. AFTER record: repeat the BEFORE counts. They must equal the BEFORE counts
-   exactly, except `cooking_records` which must be 0 and the new
-   `inventory_events.cooking_record_id` column which remains (the migration stays
-   applied). Record the label query used, each count before and after, and the
+   exactly; `cooking_records` and `cooking_deductions` must both be 0 (the migration
+   and its two tables stay applied). Record the label query used, each count before and after, and the
    curated checksum (unchanged, 12 curated recipes untouched).
 5. Confirm no founder data, no real-user data, and no curated recipe was touched.
 6. Confirm the in-memory secrets and cookies are gone (process ended) and no file
@@ -416,7 +487,9 @@ only RUN-labelled fake data (no personal data).
   step 4: stop. No retry, no manual repair, no further verification. Capture the
   output (with no connection string) and escalate to the Portfolio PM and the
   founder.
-- A4. Any hosted check shows cross-household data exposure, an anonymous read or
+- A4. Any hosted check shows cross-household data exposure, a forged cook or undo
+  that commits in an ORDINARY transaction (R1 to R3 behaviors are documented and are
+  not by themselves an abort), a trigger that does not fire through the pooler, an anonymous read or
   write, a negative quantity, a double deduction, or a deadlock (`40P01`): stop
   immediately, preserve evidence, clean up the test data, and escalate as a Critical
   defect. A rollback of the migration needs explicit Portfolio PM approval first.
