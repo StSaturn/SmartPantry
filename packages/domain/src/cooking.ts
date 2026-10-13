@@ -74,6 +74,9 @@ export interface DeductionPreview {
 
 const ZERO = new D(0);
 
+/** The plain decimal an amount must be written as: no sign, exponent, hex, or leading zeros. */
+const PLAIN_DECIMAL = /^(0|[1-9][0-9]{0,11})(\.[0-9]{1,38})?$/;
+
 /** Whether an item holds an exact, positive, comparable number the user can deduct from. */
 export function isDeductibleItem(item: Pick<DeductionItem, "archived" | "quantity">): boolean {
   const q = item.quantity;
@@ -283,13 +286,8 @@ export function mergeAllocations(
 ): Result<ItemTotal[], MergeError> {
   const sums = new Map<string, { total: Dec; unit: UnitId }>();
   for (const a of allocations) {
-    let value: Dec;
-    try {
-      value = new D(a.value);
-    } catch {
-      return err("invalid_amount");
-    }
-    if (!value.isFinite()) return err("invalid_amount");
+    if (!PLAIN_DECIMAL.test(a.value)) return err("invalid_amount");
+    const value = new D(a.value);
     const seen = sums.get(a.pantryItemId);
     if (seen === undefined) sums.set(a.pantryItemId, { total: value, unit: a.unit });
     else if (seen.unit !== a.unit) return err("unit_mismatch");
@@ -334,6 +332,7 @@ export type CookError =
   | "not_deductible"
   | "unit_mismatch"
   | "not_positive"
+  | "too_precise"
   | "exceeds_quantity";
 
 export interface CookFailure {
@@ -380,11 +379,11 @@ export function validateCook(
     if (!amount.greaterThan(ZERO)) return fail("not_positive");
     const have = new D(q.value as string);
     if (amount.greaterThan(have)) return fail("exceeds_quantity");
-    steps.push({
-      pantryItemId: item.id,
-      before: q,
-      after: deductQuantity(q, amount),
-    });
+    // At 40 significant digits an amount far smaller than the quantity can vanish when subtracted.
+    // Refuse it rather than record a deduction that changed nothing.
+    const after = deductQuantity(q, amount);
+    if (!new D(after.value as string).lessThan(have)) return fail("too_precise");
+    steps.push({ pantryItemId: item.id, before: q, after });
   }
   return ok(steps);
 }

@@ -455,6 +455,7 @@ export const cookingRouter = router({
           not_deductible: fail("BAD_REQUEST", "NOT_DEDUCTIBLE"),
           unit_mismatch: fail("BAD_REQUEST", "UNIT_MISMATCH"),
           not_positive: fail("BAD_REQUEST", "AMOUNT_NOT_POSITIVE"),
+          too_precise: fail("BAD_REQUEST", "AMOUNT_TOO_PRECISE"),
           exceeds_quantity: fail("BAD_REQUEST", "EXCEEDS_QUANTITY"),
         } as const;
         throw map[checked.error.error];

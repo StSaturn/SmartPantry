@@ -397,6 +397,18 @@ describe("validateCook: order, tokens, and exact results", () => {
     });
   });
 
+  it("refuses an amount so small beside the quantity that subtracting it changes nothing", () => {
+    const rice = item("rice", "1 kg");
+    const tiny = "0.00000000000000000000000000000000000001";
+    expect(validateCook(totals(rice.id, tiny), lockedOf(rice), [], ingredients)).toEqual({
+      ok: false,
+      error: { error: "too_precise", pantryItemId: rice.id },
+    });
+    expect(validateCook(totals(rice.id, "0.000001"), lockedOf(rice), [], ingredients).ok).toBe(
+      true,
+    );
+  });
+
   it("reports the first failure in item id order", () => {
     const a = item("rice", "1 kg");
     const b = item("rice", "1 kg");

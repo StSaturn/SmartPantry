@@ -94,6 +94,8 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
   own evidence; Task 008 covers the deduction endpoint only.
 - Manual screen-reader pass never run (required on mobile).
 - Bought items to pantry: backlog Task 017, deferred.
+- From Task 008 QA: pantry amounts typed without a unit (for example "6") show as "has no amount" in cooking and matching messages (Task 006 behavior, QA-4); a database trigger could bind a cook's undone mark to its restoring events (QA-2, accepted low risk); true-parallel concurrency, lock timeouts, and clock-skew ordering are Hosted Verification items.
+- Latent defect fixed in Task 008 (T008-IA1): a failed procedure used to commit its partial writes; it now rolls back. No other procedure was found to depend on the old behavior.
 
 ## Gate transition log
 
