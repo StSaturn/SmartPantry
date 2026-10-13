@@ -110,6 +110,10 @@ function allocationOrder(a: DeductionItem, b: DeductionItem): number {
 
 const compact = (v: Dec) => v.toString();
 
+/** A proposal is cut (never rounded up) to 38 decimal places so it can never exceed what is held. */
+const MAX_DECIMALS = 38;
+const proposalValue = (v: Dec) => v.toDecimalPlaces(MAX_DECIMALS, D.ROUND_DOWN).toString();
+
 /**
  * Proposes what to deduct after cooking a recipe at a serving count.
  * Exact decimal arithmetic, never negative, same dimension only. A range line
@@ -202,13 +206,14 @@ export function proposeDeductions(
       const takeInNeed = D.min(needLeft, leftInNeed.value);
       const takeInItem = convertAmount(takeInNeed, need.unit, unit, options);
       if (!takeInItem.ok) continue;
-      remaining.set(item.id, left.minus(takeInItem.value));
+      const proposed = takeInItem.value.toDecimalPlaces(MAX_DECIMALS, D.ROUND_DOWN);
+      remaining.set(item.id, left.minus(proposed));
       needLeft = needLeft.minus(takeInNeed);
       allocatedTotal = allocatedTotal.plus(takeInNeed);
       common.allocations.push({
         pantryItemId: item.id,
         name: item.name,
-        value: compact(takeInItem.value),
+        value: proposalValue(takeInItem.value),
         unit: unit as BaseUnit,
         display: formatBaseAmount(takeInItem.value, unit, system),
         expiryDate: item.expiryDate,

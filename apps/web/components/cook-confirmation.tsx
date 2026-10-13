@@ -100,8 +100,10 @@ export function CookConfirmation({ id }: { id: string }) {
         <ul>
           {record.deductions.map((d) => (
             <li key={d.eventId}>
-              <strong>{d.name}</strong>: used {d.amount}. {record.undone ? "Was" : "Before"}{" "}
-              {d.before}, {record.undone ? "back to" : "now"} {d.after}.
+              <strong>{d.name}</strong>: used {d.amount}.{" "}
+              {record.undone
+                ? `Was ${d.after}, back to ${d.before}.`
+                : `Before ${d.before}, now ${d.after}.`}
             </li>
           ))}
         </ul>

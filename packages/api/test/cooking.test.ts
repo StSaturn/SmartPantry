@@ -5,6 +5,7 @@ import { createAuthUser, createTestDb, type TestDb } from "@smartpantry/database
 import { replayInventoryEvents, type InventoryChange } from "@smartpantry/domain";
 import { sql } from "drizzle-orm";
 import { createCaller } from "../src";
+import { busy } from "../src/cooking";
 
 let t: TestDb;
 let a: string;
@@ -395,6 +396,21 @@ describe("idempotency (AC13)", () => {
       }[];
     });
     expect(level[0]!.transaction_isolation).toBe("read committed");
+  });
+});
+
+describe("lock timeouts", () => {
+  it("map to a retryable BUSY wherever the wait happened, and leave other errors alone", async () => {
+    const timeout = Object.assign(new Error("failed query"), {
+      cause: { code: "55P03", message: "canceling statement due to lock timeout" },
+    });
+    await expect(busy(() => Promise.reject(timeout))).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: "BUSY",
+    });
+    const other = new Error("boom");
+    await expect(busy(() => Promise.reject(other))).rejects.toBe(other);
+    await expect(busy(() => Promise.resolve(7))).resolves.toBe(7);
   });
 });
 

@@ -12,10 +12,10 @@ Last updated: 2026-10-13 (Task 008 Implementation)
 | Field | Value |
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; no implementation started) |
-| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Docs only; no code, no migration |
+| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Implementation complete on branch `claude/relaxed-bell-igb0db`; migration `0007` is prepared and NOT applied to any hosted project |
 | Gate | Implementation (Task 008). Specification and Design/Architecture passed 2026-10-13 |
 | Owner | Delivery Lead |
-| Blockers | None for Design/Architecture. Hosted Verification will need Supabase credentials in the environment secret store (see Q-TESTACCT feasibility in the Task 008 design note) |
+| Blockers | None for the local gates. Hosted Verification needs Supabase credentials in the environment secret store (see Q-TESTACCT feasibility in the Task 008 design note), and Portfolio PM approval of the Class A migration after Independent QA |
 | Decisions needed | None open. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
 | Latest CI | Merge commit `80fe5ba` on `main`: run 38414910283, passed. Pull request 1 run 38414429822 on `4604242` also passed |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
@@ -36,7 +36,7 @@ Last updated: 2026-10-13 (Task 008 Implementation)
 | --- | --- | --- | --- |
 | Schema-spanning (limit 1) | Task 008 | Implementation | Domain/API Engineer |
 | Non-schema (limit 1) | None | | |
-| Docs-only (no limit) | Task 008 implementation (schema-spanning) | Implementation | Domain/API Engineer, Client Engineer |
+| Docs-only (no limit) | Task 008 (schema-spanning) | Implementation, review fixes verified; Independent QA next | Domain/API Engineer, Client Engineer |
 
 ## Locks
 
@@ -107,6 +107,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Intake | Specification (drafted) | Product/UX Designer (author session) | Technical Lead seat (independent reviewer subagent): Pass with changes, all 12 findings resolved | `../tasks/008-confirmed-cooking-deductions.md`, "Specification review" |
 | 2026-10-13 | 008 | Specification | Design/Architecture | Product/UX Designer; Delivery Lead records go | Technical Lead seat (review resolved), founder (T008-D1 to T008-D3 approved), Portfolio PM (T008-A11 and T008-A13 corrections incorporated) | Task file, status Ready |
 | 2026-10-13 | 008 | Design/Architecture | Implementation | Technical Lead seat (design note) | Independent QA reviewer (testability): Pass with changes, 10 findings resolved | Task file "Design note" and "Design review"; Q-TESTACCT feasible; migration 0007 and contract owner locked |
+| 2026-10-13 | 008 | Implementation | Implementation (review fixes) | Domain/API Engineer, Client Engineer (author session) | Technical Lead reviewer session (did not write the code): Approve with changes, 8 findings, required ones fixed in commit after `dd6fad4` | Task file "Implementation status"; local `pnpm check`, `pnpm test`, `pnpm build`, Playwright green |
 
 ## Latest consolidated report
 

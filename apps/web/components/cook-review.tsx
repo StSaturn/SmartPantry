@@ -323,6 +323,12 @@ export function CookReview({
         {status || `For ${preview.servings} servings: ${preview.summary}`}
       </p>
       {saveError ? <ErrorMessage error={saveError} /> : null}
+      <p>
+        <button type="button" onClick={() => void load()}>
+          Refresh pantry check
+        </button>{" "}
+        <span className="hint">Reloading discards the amounts you have changed here.</span>
+      </p>
       {overdrawn.length > 0 ? (
         <p role="alert" className="error">
           Together these use more {overdrawn.join(", ")} than you have. Lower an amount or skip a

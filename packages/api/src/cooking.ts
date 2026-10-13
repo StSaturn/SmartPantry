@@ -111,6 +111,16 @@ async function lockItemsInOrder(tx: Db, householdId: string, ids: readonly strin
   return locked;
 }
 
+/** Any lock wait that times out becomes a retryable BUSY, wherever in the request it happened. */
+export async function busy<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (e) {
+    if (isLockTimeout(e)) throw fail("CONFLICT", "BUSY");
+    throw e;
+  }
+}
+
 const setLockTimeout = (tx: Db) => tx.execute(sql`set local lock_timeout = '5s'`);
 
 // ---- Reading --------------------------------------------------------------------
@@ -338,145 +348,147 @@ export const cookingRouter = router({
   }),
 
   /** Applies exactly what the user approved, once per idempotency key. */
-  confirm: householdProcedure.input(confirmCookInput).mutation(async ({ ctx, input }) => {
-    const tx = ctx.tx;
-    await setLockTimeout(tx);
-    const access: Access = { householdId: ctx.householdId, profileId: ctx.profileId };
+  confirm: householdProcedure.input(confirmCookInput).mutation(({ ctx, input }) =>
+    busy(async () => {
+      const tx = ctx.tx;
+      await setLockTimeout(tx);
+      const access: Access = { householdId: ctx.householdId, profileId: ctx.profileId };
 
-    // Shape, duplicates, merge: pure checks that need no data.
-    const pairKeys = new Set<string>();
-    for (const a of input.allocations) {
-      const key = `${a.position}:${a.pantryItemId}`;
-      if (pairKeys.has(key)) throw fail("BAD_REQUEST", "DUPLICATE_ALLOCATION");
-      pairKeys.add(key);
-    }
-    const merged = mergeAllocations(input.allocations);
-    if (!merged.ok)
-      throw fail(
-        "BAD_REQUEST",
-        merged.error === "unit_mismatch" ? "UNIT_MISMATCH" : "AMOUNT_INVALID",
-      );
-    const totals = merged.value;
-    const fingerprint = sha256(canonicalCookInput(input.recipeVersionId, input.servings, totals));
-
-    // A repeated request returns the original record and writes nothing.
-    const replay = async (): Promise<CookRow | null> => {
-      const rows = await tx
-        .select()
-        .from(cookingRecords)
-        .where(
-          and(
-            eq(cookingRecords.householdId, access.householdId),
-            eq(cookingRecords.idempotencyKey, input.idempotencyKey),
-          ),
-        );
-      const existing = rows[0];
-      if (existing === undefined) return null;
-      if (existing.requestFingerprint !== fingerprint) throw fail("CONFLICT", "KEY_REUSED");
-      return existing;
-    };
-    const first = await replay();
-    if (first !== null) {
-      return { record: await toRecordDTO(tx, access.householdId, first), replayed: true };
-    }
-
-    // The version must be readable and every named position must exist in it.
-    const { version } = await readableVersion(tx, access.householdId, input.recipeVersionId);
-    const lines = await versionLines(tx, version.id);
-    const lineIngredient = new Map<number, string | null>(
-      toMatchLines(lines).map((l) => [l.position, l.ingredientId]),
-    );
-    for (const a of input.allocations)
-      if (!lineIngredient.has(a.position)) throw fail("BAD_REQUEST", "BAD_POSITION");
-
-    // Claim the key. A concurrent request with the same key waits here for this one to
-    // finish: after a commit it takes the replay branch, after a rollback it owns the key.
-    const claim = () =>
-      tx
-        .insert(cookingRecords)
-        .values({
-          householdId: access.householdId,
-          recipeVersionId: version.id,
-          servings: input.servings,
-          createdBy: access.profileId,
-          idempotencyKey: input.idempotencyKey,
-          requestFingerprint: fingerprint,
-        })
-        .onConflictDoNothing({
-          target: [cookingRecords.householdId, cookingRecords.idempotencyKey],
-        })
-        .returning();
-    let claimed = (await claim())[0];
-    if (claimed === undefined) {
-      const raced = await replay();
-      if (raced !== null) {
-        return { record: await toRecordDTO(tx, access.householdId, raced), replayed: true };
+      // Shape, duplicates, merge: pure checks that need no data.
+      const pairKeys = new Set<string>();
+      for (const a of input.allocations) {
+        const key = `${a.position}:${a.pantryItemId}`;
+        if (pairKeys.has(key)) throw fail("BAD_REQUEST", "DUPLICATE_ALLOCATION");
+        pairKeys.add(key);
       }
-      claimed = (await claim())[0];
-      if (claimed === undefined) throw fail("INTERNAL_SERVER_ERROR", "INTERNAL");
-    }
-    const cook = claimed;
+      const merged = mergeAllocations(input.allocations);
+      if (!merged.ok)
+        throw fail(
+          "BAD_REQUEST",
+          merged.error === "unit_mismatch" ? "UNIT_MISMATCH" : "AMOUNT_INVALID",
+        );
+      const totals = merged.value;
+      const fingerprint = sha256(canonicalCookInput(input.recipeVersionId, input.servings, totals));
 
-    // Lock every named item in ascending id order, then validate on the locked rows.
-    const ids = totals.map((t) => t.pantryItemId);
-    const rows = await lockItemsInOrder(tx, access.householdId, ids);
-    const locked = new Map<string, LockedItem>(
-      [...rows.values()].map((r) => [
-        r.id,
-        {
-          id: r.id,
-          ingredientId: r.ingredientId,
-          archived: r.archivedAt !== null,
-          quantity: quantityOf(r),
-        },
-      ]),
-    );
-    const checked = validateCook(
-      totals,
-      locked,
-      input.allocations.map((a) => ({ position: a.position, pantryItemId: a.pantryItemId })),
-      lineIngredient,
-    );
-    if (!checked.ok) {
-      const map = {
-        not_found: fail("NOT_FOUND", "NOT_FOUND"),
-        archived: fail("CONFLICT", "ARCHIVED"),
-        not_deductible: fail("BAD_REQUEST", "NOT_DEDUCTIBLE"),
-        unit_mismatch: fail("BAD_REQUEST", "UNIT_MISMATCH"),
-        not_positive: fail("BAD_REQUEST", "AMOUNT_NOT_POSITIVE"),
-        exceeds_quantity: fail("BAD_REQUEST", "EXCEEDS_QUANTITY"),
-      } as const;
-      throw map[checked.error.error];
-    }
+      // A repeated request returns the original record and writes nothing.
+      const replay = async (): Promise<CookRow | null> => {
+        const rows = await tx
+          .select()
+          .from(cookingRecords)
+          .where(
+            and(
+              eq(cookingRecords.householdId, access.householdId),
+              eq(cookingRecords.idempotencyKey, input.idempotencyKey),
+            ),
+          );
+        const existing = rows[0];
+        if (existing === undefined) return null;
+        if (existing.requestFingerprint !== fingerprint) throw fail("CONFLICT", "KEY_REUSED");
+        return existing;
+      };
+      const first = await replay();
+      if (first !== null) {
+        return { record: await toRecordDTO(tx, access.householdId, first), replayed: true };
+      }
 
-    // Timestamps are taken now, after the locks, because Postgres now() is the transaction start.
-    const now = new Date();
-    for (const step of checked.value) {
-      const row = assertFound(rows.get(step.pantryItemId));
-      const prev = stateOf(row);
-      const next: PantryItemState = { ...prev, quantity: step.after };
-      const diff = diffItemState(prev, next);
-      await tx
-        .update(pantryItems)
-        .set({ ...quantityColumns(step.after), updatedAt: now })
-        .where(and(eq(pantryItems.id, row.id), eq(pantryItems.householdId, access.householdId)));
-      await tx.insert(inventoryEvents).values({
-        householdId: access.householdId,
-        actorUserId: access.profileId,
-        pantryItemId: row.id,
-        eventType: "consume",
-        payload: { before: diff.before, after: diff.after },
-        cookingRecordId: cook.id,
-        quantityValue: step.after.value,
-        quantityUnit: step.after.unit,
-        originalText: step.after.originalText,
-        confidence: step.after.confidence,
-        occurredAt: now,
-        createdAt: now,
-      });
-    }
-    return { record: await toRecordDTO(tx, access.householdId, cook), replayed: false };
-  }),
+      // The version must be readable and every named position must exist in it.
+      const { version } = await readableVersion(tx, access.householdId, input.recipeVersionId);
+      const lines = await versionLines(tx, version.id);
+      const lineIngredient = new Map<number, string | null>(
+        toMatchLines(lines).map((l) => [l.position, l.ingredientId]),
+      );
+      for (const a of input.allocations)
+        if (!lineIngredient.has(a.position)) throw fail("BAD_REQUEST", "BAD_POSITION");
+
+      // Claim the key. A concurrent request with the same key waits here for this one to
+      // finish: after a commit it takes the replay branch, after a rollback it owns the key.
+      const claim = () =>
+        tx
+          .insert(cookingRecords)
+          .values({
+            householdId: access.householdId,
+            recipeVersionId: version.id,
+            servings: input.servings,
+            createdBy: access.profileId,
+            idempotencyKey: input.idempotencyKey,
+            requestFingerprint: fingerprint,
+          })
+          .onConflictDoNothing({
+            target: [cookingRecords.householdId, cookingRecords.idempotencyKey],
+          })
+          .returning();
+      let claimed = (await claim())[0];
+      if (claimed === undefined) {
+        const raced = await replay();
+        if (raced !== null) {
+          return { record: await toRecordDTO(tx, access.householdId, raced), replayed: true };
+        }
+        claimed = (await claim())[0];
+        if (claimed === undefined) throw fail("INTERNAL_SERVER_ERROR", "INTERNAL");
+      }
+      const cook = claimed;
+
+      // Lock every named item in ascending id order, then validate on the locked rows.
+      const ids = totals.map((t) => t.pantryItemId);
+      const rows = await lockItemsInOrder(tx, access.householdId, ids);
+      const locked = new Map<string, LockedItem>(
+        [...rows.values()].map((r) => [
+          r.id,
+          {
+            id: r.id,
+            ingredientId: r.ingredientId,
+            archived: r.archivedAt !== null,
+            quantity: quantityOf(r),
+          },
+        ]),
+      );
+      const checked = validateCook(
+        totals,
+        locked,
+        input.allocations.map((a) => ({ position: a.position, pantryItemId: a.pantryItemId })),
+        lineIngredient,
+      );
+      if (!checked.ok) {
+        const map = {
+          not_found: fail("NOT_FOUND", "NOT_FOUND"),
+          archived: fail("CONFLICT", "ARCHIVED"),
+          not_deductible: fail("BAD_REQUEST", "NOT_DEDUCTIBLE"),
+          unit_mismatch: fail("BAD_REQUEST", "UNIT_MISMATCH"),
+          not_positive: fail("BAD_REQUEST", "AMOUNT_NOT_POSITIVE"),
+          exceeds_quantity: fail("BAD_REQUEST", "EXCEEDS_QUANTITY"),
+        } as const;
+        throw map[checked.error.error];
+      }
+
+      // Timestamps are taken now, after the locks, because Postgres now() is the transaction start.
+      const now = new Date();
+      for (const step of checked.value) {
+        const row = assertFound(rows.get(step.pantryItemId));
+        const prev = stateOf(row);
+        const next: PantryItemState = { ...prev, quantity: step.after };
+        const diff = diffItemState(prev, next);
+        await tx
+          .update(pantryItems)
+          .set({ ...quantityColumns(step.after), updatedAt: now })
+          .where(and(eq(pantryItems.id, row.id), eq(pantryItems.householdId, access.householdId)));
+        await tx.insert(inventoryEvents).values({
+          householdId: access.householdId,
+          actorUserId: access.profileId,
+          pantryItemId: row.id,
+          eventType: "consume",
+          payload: { before: diff.before, after: diff.after },
+          cookingRecordId: cook.id,
+          quantityValue: step.after.value,
+          quantityUnit: step.after.unit,
+          originalText: step.after.originalText,
+          confidence: step.after.confidence,
+          occurredAt: now,
+          createdAt: now,
+        });
+      }
+      return { record: await toRecordDTO(tx, access.householdId, cook), replayed: false };
+    }),
+  ),
 
   /** The confirmation and undo screen. */
   get: householdProcedure.input(byIdInput).query(async ({ ctx, input }) => {
@@ -488,107 +500,112 @@ export const cookingRouter = router({
   }),
 
   /** Whole-cook undo: all of it or none of it. */
-  undo: householdProcedure.input(byIdInput).mutation(async ({ ctx, input }) => {
-    const tx = ctx.tx;
-    await setLockTimeout(tx);
-    const access: Access = { householdId: ctx.householdId, profileId: ctx.profileId };
-    const readCook = async (lock: boolean): Promise<CookRow | undefined> => {
-      const query = tx
-        .select()
-        .from(cookingRecords)
-        .where(
-          and(eq(cookingRecords.id, input.id), eq(cookingRecords.householdId, access.householdId)),
-        );
-      if (!lock) return (await query)[0];
-      try {
-        return (await query.for("update"))[0];
-      } catch (e) {
-        if (isLockTimeout(e)) throw fail("CONFLICT", "BUSY");
-        throw e;
+  undo: householdProcedure.input(byIdInput).mutation(({ ctx, input }) =>
+    busy(async () => {
+      const tx = ctx.tx;
+      await setLockTimeout(tx);
+      const access: Access = { householdId: ctx.householdId, profileId: ctx.profileId };
+      const readCook = async (lock: boolean): Promise<CookRow | undefined> => {
+        const query = tx
+          .select()
+          .from(cookingRecords)
+          .where(
+            and(
+              eq(cookingRecords.id, input.id),
+              eq(cookingRecords.householdId, access.householdId),
+            ),
+          );
+        if (!lock) return (await query)[0];
+        try {
+          return (await query.for("update"))[0];
+        } catch (e) {
+          if (isLockTimeout(e)) throw fail("CONFLICT", "BUSY");
+          throw e;
+        }
+      };
+      const current = assertFound(await readCook(false));
+      if (current.undoneAt !== null) {
+        return { record: await toRecordDTO(tx, access.householdId, current), changed: false };
       }
-    };
-    const current = assertFound(await readCook(false));
-    if (current.undoneAt !== null) {
-      return { record: await toRecordDTO(tx, access.householdId, current), changed: false };
-    }
-    // The update policy only exposes a cook that is not yet undone, so a cook undone by a
-    // request that held the lock first comes back empty here: report it, change nothing.
-    const cook = await readCook(true);
-    if (cook === undefined) {
-      const done = assertFound(await readCook(false));
-      return { record: await toRecordDTO(tx, access.householdId, done), changed: false };
-    }
+      // The update policy only exposes a cook that is not yet undone, so a cook undone by a
+      // request that held the lock first comes back empty here: report it, change nothing.
+      const cook = await readCook(true);
+      if (cook === undefined) {
+        const done = assertFound(await readCook(false));
+        return { record: await toRecordDTO(tx, access.householdId, done), changed: false };
+      }
 
-    const events: EventRow[] = await tx
-      .select()
-      .from(inventoryEvents)
-      .where(
-        and(
-          eq(inventoryEvents.cookingRecordId, cook.id),
-          eq(inventoryEvents.householdId, access.householdId),
-          eq(inventoryEvents.eventType, "consume"),
-        ),
-      )
-      .orderBy(asc(inventoryEvents.pantryItemId));
-    const itemIds = events.map((e) => e.pantryItemId).filter((id): id is string => id !== null);
-    itemIds.sort(compareId);
-    const rows = await lockItemsInOrder(tx, access.householdId, itemIds);
+      const events: EventRow[] = await tx
+        .select()
+        .from(inventoryEvents)
+        .where(
+          and(
+            eq(inventoryEvents.cookingRecordId, cook.id),
+            eq(inventoryEvents.householdId, access.householdId),
+            eq(inventoryEvents.eventType, "consume"),
+          ),
+        )
+        .orderBy(asc(inventoryEvents.pantryItemId));
+      const itemIds = events.map((e) => e.pantryItemId).filter((id): id is string => id !== null);
+      itemIds.sort(compareId);
+      const rows = await lockItemsInOrder(tx, access.householdId, itemIds);
 
-    // Refuse unless every item is exactly as this cook left it.
-    for (const e of events) {
-      const row = assertFound(rows.get(e.pantryItemId as string));
-      if (row.archivedAt !== null) throw fail("CONFLICT", "ARCHIVED");
-      const after = (e.payload as Payload).after?.quantity;
-      if (
-        (await latestEventId(tx, access.householdId, row.id)) !== e.id ||
-        !sameValue(row.quantityValue, after?.value ?? null)
-      )
-        throw fail("CONFLICT", "NOT_LATEST");
-    }
+      // Refuse unless every item is exactly as this cook left it.
+      for (const e of events) {
+        const row = assertFound(rows.get(e.pantryItemId as string));
+        if (row.archivedAt !== null) throw fail("CONFLICT", "ARCHIVED");
+        const after = (e.payload as Payload).after?.quantity;
+        if (
+          (await latestEventId(tx, access.householdId, row.id)) !== e.id ||
+          !sameValue(row.quantityValue, after?.value ?? null)
+        )
+          throw fail("CONFLICT", "NOT_LATEST");
+      }
 
-    const now = new Date();
-    for (const e of [...events].sort((a, b) =>
-      compareId(a.pantryItemId ?? "", b.pantryItemId ?? ""),
-    )) {
-      const row = assertFound(rows.get(e.pantryItemId as string));
-      const payload = e.payload as Payload;
-      const inverse = invertChange({
-        type: "consume",
-        before: payload.before ?? {},
-        after: payload.after ?? {},
-      });
-      const next = applyInventoryEvent(stateOf(row), inverse);
-      if (!next.ok) throw fail("CONFLICT", "CANNOT_UNDO");
-      await tx
-        .update(pantryItems)
-        .set({ ...quantityColumns(next.value.quantity), updatedAt: now })
-        .where(and(eq(pantryItems.id, row.id), eq(pantryItems.householdId, access.householdId)));
-      await tx.insert(inventoryEvents).values({
-        householdId: access.householdId,
-        actorUserId: access.profileId,
-        pantryItemId: row.id,
-        eventType: inverse.type,
-        payload: { before: inverse.before, after: inverse.after },
-        revertsEventId: e.id,
-        cookingRecordId: cook.id,
-        quantityValue: next.value.quantity.value,
-        quantityUnit: next.value.quantity.unit,
-        originalText: next.value.quantity.originalText,
-        confidence: next.value.quantity.confidence,
-        occurredAt: now,
-        createdAt: now,
-      });
-    }
-    const [updated] = await tx
-      .update(cookingRecords)
-      .set({ undoneAt: now, undoneBy: access.profileId })
-      .where(
-        and(eq(cookingRecords.id, cook.id), eq(cookingRecords.householdId, access.householdId)),
-      )
-      .returning();
-    return {
-      record: await toRecordDTO(tx, access.householdId, assertFound(updated)),
-      changed: true,
-    };
-  }),
+      const now = new Date();
+      for (const e of [...events].sort((a, b) =>
+        compareId(a.pantryItemId ?? "", b.pantryItemId ?? ""),
+      )) {
+        const row = assertFound(rows.get(e.pantryItemId as string));
+        const payload = e.payload as Payload;
+        const inverse = invertChange({
+          type: "consume",
+          before: payload.before ?? {},
+          after: payload.after ?? {},
+        });
+        const next = applyInventoryEvent(stateOf(row), inverse);
+        if (!next.ok) throw fail("CONFLICT", "CANNOT_UNDO");
+        await tx
+          .update(pantryItems)
+          .set({ ...quantityColumns(next.value.quantity), updatedAt: now })
+          .where(and(eq(pantryItems.id, row.id), eq(pantryItems.householdId, access.householdId)));
+        await tx.insert(inventoryEvents).values({
+          householdId: access.householdId,
+          actorUserId: access.profileId,
+          pantryItemId: row.id,
+          eventType: inverse.type,
+          payload: { before: inverse.before, after: inverse.after },
+          revertsEventId: e.id,
+          cookingRecordId: cook.id,
+          quantityValue: next.value.quantity.value,
+          quantityUnit: next.value.quantity.unit,
+          originalText: next.value.quantity.originalText,
+          confidence: next.value.quantity.confidence,
+          occurredAt: now,
+          createdAt: now,
+        });
+      }
+      const [updated] = await tx
+        .update(cookingRecords)
+        .set({ undoneAt: now, undoneBy: access.profileId })
+        .where(
+          and(eq(cookingRecords.id, cook.id), eq(cookingRecords.householdId, access.householdId)),
+        )
+        .returning();
+      return {
+        record: await toRecordDTO(tx, access.householdId, assertFound(updated)),
+        changed: true,
+      };
+    }),
+  ),
 });

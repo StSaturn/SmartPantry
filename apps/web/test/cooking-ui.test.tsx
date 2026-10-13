@@ -272,6 +272,15 @@ describe("CookReview", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/being updated/i);
   });
 
+  it("refreshes the pantry check on request", async () => {
+    const user = userEvent.setup();
+    render(<CookReview recipeId="r1" />);
+    await screen.findByRole("heading", { name: /I cooked this/ });
+    expect(api.cooking.preview.query).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Refresh pantry check" }));
+    await waitFor(() => expect(api.cooking.preview.query).toHaveBeenCalledTimes(2));
+  });
+
   it("recomputes for new servings and rejects invalid entries with an announced message", async () => {
     const user = userEvent.setup();
     render(<CookReview recipeId="r1" initialServings={4} />);
@@ -308,6 +317,8 @@ describe("CookReview", () => {
     await screen.findByRole("heading", { name: /I cooked this/ });
     await user.tab();
     expect(screen.getByLabelText("Servings")).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Refresh pantry check" })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole("checkbox", { name: "Deduct Rice for rice" })).toHaveFocus();
     await user.keyboard(" ");
@@ -392,6 +403,16 @@ describe("CookConfirmation", () => {
     const list = screen.getByRole("list");
     expect(within(list).getAllByRole("listitem")).toHaveLength(1);
     expect(list).toHaveTextContent("Rice: used 500 g. Before 2 kg, now 1.5 kg.");
+  });
+
+  it("words an undone cook in the right direction", async () => {
+    api.cooking.get.query.mockResolvedValue(
+      record({ undone: true, canUndo: false, undoBlockedReason: "undone" }),
+    );
+    render(<CookConfirmation id="cook1" />);
+    expect(await screen.findByRole("list")).toHaveTextContent(
+      "Rice: used 500 g. Was 1.5 kg, back to 2 kg.",
+    );
   });
 
   it("undoes the whole cook and announces it", async () => {

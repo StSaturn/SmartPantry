@@ -221,6 +221,19 @@ describe("proposeDeductions: allocation across items (AC7)", () => {
   });
 });
 
+describe("proposal precision", () => {
+  it("cuts a proposal to at most 38 decimal places and never above what is held", () => {
+    // A third of one count, scaled down to 1 of 3 servings, is a 40-digit decimal below 1.
+    const eggs = item("egg", "1 each");
+    const l = only(line("1 each", "egg"), [eggs], 3, 1);
+    const value = l.allocations[0]!.value;
+    expect(value).toMatch(/^(0|[1-9][0-9]{0,11})(\.[0-9]{1,38})?$/);
+    expect(new D(value).lessThanOrEqualTo(new D("1").div(3))).toBe(true);
+    expect(new D("1").div(3).minus(value).lessThan("1e-37")).toBe(true);
+    expect(l.kind).toBe("deduct");
+  });
+});
+
 describe("mergeAllocations and the fingerprint input (T008-A13)", () => {
   const id = (k: number) => `00000000-0000-4000-8000-00000000000${k}`;
   it("sums allocations per item and sorts by item id", () => {
