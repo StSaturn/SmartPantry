@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (Task 008 reopened gates passed; awaiting Portfolio PM approval of migration 0007)
+Last updated: 2026-10-13 (migration 0007 approved as Class A for hosted development; pull request being opened)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 is in progress, not yet released) |
-| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Integrity correction complete on branch `claude/relaxed-bell-igb0db`; tested head `17cb3db`. Migration `0007` is prepared and NOT applied to any hosted project |
-| Gate | Waiting for Portfolio PM approval of migration 0007. Design/Architecture, Implementation, and Independent QA were reopened by the 2026-10-13 audit and passed again at `17cb3db`. Hosted Verification is NOT open |
+| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Branch `claude/relaxed-bell-igb0db`. Migration `0007` is APPROVED for the hosted development project but NOT yet applied |
+| Gate | Hosted Verification preparation (Task 008). Gates 1 to 5 passed; the Portfolio PM approved migration 0007 on 2026-10-13. Hosted Verification has not started: it needs a green CI run on the pull request and the Supabase credentials |
 | Owner | Delivery Lead |
-| Blockers | Portfolio PM approval of migration 0007 (Class A) and acceptance or rejection of residual risks R1 to R3 (see the task file, "Design reopened"). Until it is recorded: no credentials are provisioned, Hosted Verification is not opened, and the migration is not applied. After approval, Hosted Verification still needs Supabase credentials in the environment secret store and a pull request for CI evidence |
+| Blockers | (1) Supabase credentials are not present in the environment (names only: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, `SUPABASE_SECRET_KEY`); the founder must configure them in the environment secret store. (2) CI must be green on the pull request, with the audited lineage hashes unchanged. Not a blocker: the Portfolio PM approval, now recorded |
 | Decisions needed | None open for the founder. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
 | Latest CI | Merge commit `80fe5ba` on `main`: run 38414910283, passed. Pull request 1 run 38414429822 on `4604242` also passed |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
-| Next task | Portfolio PM decision on migration 0007, then Task 008 Hosted Verification. No other Phase 2 task is started |
+| Next task | Task 008 Hosted Verification, then Closure with a final Portfolio PM audit. Task 009 is NOT started and must not start before Closure |
 
 ## Oversight
 
@@ -56,7 +56,42 @@ Manager applies. Class B approvals by the founder are recorded here too.
 
 | Date | Task | Migration | Commit SHA | Class | Approved by | Rollback tested |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-10-13 | 008 | 0007 | `eca74cb` | A (claimed) | Portfolio PM: WITHHELD. Reason: QA-2 integrity gap (direct authenticated writes could forge a cook or an undo); QA reopened after a production-code change | Yes (local) |
+| 2026-10-13 | 008 | 0007 | `eca74cb` | A (claimed, superseded: migration rewritten) | Portfolio PM: WITHHELD. Reason: QA-2 integrity gap (direct authenticated writes could forge a cook or an undo); QA reopened after a production-code change | Yes (local) |
+| 2026-10-13 | 008 | 0007 | `429f651` (tested lineage through `17cb3db`; head `d2cdfea` is tests and docs only) | A | Codex Portfolio PM - Smart Pantry project thread | Yes, locally |
+
+## Migration 0007 approval scope (2026-10-13)
+
+Approved by the Portfolio PM as Class A for the hosted development project only. It does not authorize a production migration, a production release, a destructive change, or closure of any founder-only gate.
+
+Audited lineage (the approval is void if any of these change):
+
+| Item | Git object at `429f651` and at head `d2cdfea` (identical) |
+| --- | --- |
+| `packages/database/migrations/` | tree `7e56c74453623a04513b9e093192bfd24bc1b39c` |
+| `0007_cooking.sql` | blob `273b7b7547d42d9d815d4293d8ee57a1472ecd9b` |
+| `0007_cooking.down.sql` | blob `ebe0a5cccc67d41c52ed3c5a78507d1bf1a820ee` |
+| `packages/domain/src` | tree `c4bf90d37cf6ae522f397dfbe4c6e4dd93d425aa` |
+| `packages/api/src` | tree `fd4f67735210f59c6847477538118317e024dfad` |
+| `packages/database/src` | tree `65400d17ae7861dcf9e2b23dda5a5e041810ecef` |
+| `apps/web/app` | tree `fa057f9e489d89f8ca4c821259f85e3bfc1e42b5` |
+| `apps/web/components` | tree `02fa64d509fcc1bc400598abcf0adee4e62dfb60` |
+| `apps/web/lib` | tree `d377a0f839660db47a8d988b12b6fb67f776aec9` |
+
+Check before Hosted Verification: for each path, `git rev-parse <candidate commit>:<path>` must equal the value above. The approval is void if migration 0007, product code, API code, domain code, client code, authorization behavior, or the database design changes. Documentation-only approval recording and an ordinary merge commit do not void it while those hashes stay identical.
+
+## Accepted residual risks (hosted development, Phase 2)
+
+Accepted by the Portfolio PM on 2026-10-13 as accepted residual risks, not as resolved defects. Details and reproductions are in the task file, "Design reopened: database-enforced cook integrity".
+
+| ID | Risk | Disposition |
+| --- | --- | --- |
+| R1 | A caller who controls a raw SQL transaction can force the deferred commit-time check early (`SET CONSTRAINTS ... IMMEDIATE`) and re-edit the pantry afterward | ACCEPTED for Phase 2 hosted development. Outside the supported product path; crosses no household boundary |
+| R2 | After commit, a member can still edit their own household's pantry rows and insert events directly; a raw-SQL undo does not enforce "latest event" | ACCEPTED. Pre-existing Task 004 architecture, not introduced by 0007 |
+| R3 | Events are caller-written, so cook events can be fabricated, two cooks can claim one transition, and a cook can claim an old consume event | ACCEPTED. Pre-existing own-household limitation; crosses no household boundary |
+
+## HARDENING FOLLOW-UP (required before production or broader release)
+
+R1 to R3 MUST be reconsidered before any production release or any broader multi-member-household release. That review must decide one of: route pantry and event writes through invariant-preserving database functions; add protections to existing tables through a founder-approved Class B migration; or explicitly accept the production risk. This work is NOT part of Task 008 and must not be started inside it. Tracked as `H-R1-3` in `phase-2-plan.md`.
 
 ## Human release gates
 
@@ -94,6 +129,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
   own evidence; Task 008 covers the deduction endpoint only.
 - Manual screen-reader pass never run (required on mobile).
 - Bought items to pantry: backlog Task 017, deferred.
+- HARDENING `H-R1-3`: reconsider R1 to R3 before production or multi-member release (see "HARDENING FOLLOW-UP" above). Not part of Task 008.
 - From Task 008: pantry amounts typed without a unit (for example "6") show as "has no amount" in cooking and matching messages (Task 006 behavior, QA-4). QA-2 (a member forging a cook or an undo by direct writes) was reclassified Medium by the Portfolio PM audit and is resolved for the named cases by database integrity triggers; residual risks R1 to R3 (forcing the commit-time check early with `SET CONSTRAINTS`, direct pantry and event edits after commit, caller-written events) are recorded in the task file for the Portfolio PM to accept or to escalate to a Class B change. True-parallel concurrency, lock timeouts, clock-skew ordering, and the Postgres version needed for `xid8` are Hosted Verification items.
 - Latent defect fixed in Task 008 (T008-IA1): a failed procedure used to commit its partial writes; it now rolls back. No other procedure was found to depend on the old behavior.
 
@@ -116,6 +152,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Design/Architecture (reopened) | Implementation (reopened) | Technical Lead seat (design amendment) | Independent Technical Lead reviewer (fresh session): Design Approve after wording fixes, Implementation Approve; Class A confirmed | Task file "Design reopened" and "Design review 2"; commit `1b9841c` plus doc fixes |
 | 2026-10-13 | 008 | Implementation (reopened) | Independent QA (reopened), passed | Independent QA owner session (reran everything at `429f651`; QA tests at `17cb3db`) | Separate Technical Lead reviewer session: Approve with changes (made); Release Manager completeness check passed (second pass) | Task file "Independent QA" and "Gate 5 sign-off (reopened QA)"; forced rerun: check, test (324, 96, 223, 113), build, Playwright 17 |
 | 2026-10-13 | 008 | Independent QA (reopened), passed | Awaiting Portfolio PM approval | Release Manager seat | Portfolio PM (requested, not yet given) | Request: approve or refuse 0007 as Class A and accept or reject R1 to R3 |
+| 2026-10-13 | 008 | Awaiting Portfolio PM approval | Hosted Verification preparation | Release Manager seat | Portfolio PM: migration 0007 APPROVED as Class A (hosted development only); R1 to R3 accepted for Phase 2 hosted development | "Migration 0007 approval scope" and "Accepted residual risks" above |
 
 ## Latest consolidated report
 
