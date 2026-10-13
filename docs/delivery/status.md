@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (Task 008 pull request 2 open and green; Hosted Verification waiting for credentials)
+Last updated: 2026-10-13 (Task 008 Hosted Verification run: migration 0007 applied, gate FAILED on finding HV-1)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 is in progress, not yet released) |
-| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Branch `claude/relaxed-bell-igb0db`. Migration `0007` is APPROVED for the hosted development project but NOT yet applied |
-| Gate | Hosted Verification, NOT started: waiting for credentials. Gates 1 to 5 passed; migration 0007 approved by the Portfolio PM; CI green on pull request 2 at `39fb9f5`; audited lineage hashes verified unchanged |
+| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Branch `claude/relaxed-bell-igb0db`. Migration `0007` is APPLIED to the hosted development project (2026-10-13, one transaction, tables empty after cleanup) |
+| Gate | Hosted Verification FAILED (finding HV-1: event trail order after an undo that raced a pantry edit; evidence `../tasks/008-hosted-verification-record.md`). Returns to Implementation with a regression test required. Not Done |
 | Owner | Delivery Lead |
-| Blockers | Only one: the four Supabase variables are not present in the session environment (names only: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, `SUPABASE_SECRET_KEY`). The founder must add them in the environment secret store (cloud environment menu, Edit; network secrets or environment variables) and start a new session. Values are never to be pasted into chat or committed |
+| Blockers | HV-1 (High, proposed): `pantry.*` events take the transaction-start clock while cook and undo events take the post-lock clock, so a queued edit sorts before the undo it followed (20 of 20). Needs a Portfolio PM classification and a fix that changes approved product code. Also open: pooled-connection check untested, screen reader not run, HV-2 (Low, favicon 404) |
 | Decisions needed | None open for the founder. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
-| Latest CI | Pull request 2 (draft), run 38438044004 on `39fb9f5`: passed (2026-10-13). Earlier: merge commit `80fe5ba` run 38414910283 passed |
+| Latest CI | Pull request 2 (draft), run 38438782686 on `e6a6613`: passed (2026-10-13). Run 38438044004 on `39fb9f5`: passed |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
-| Next task | Task 008 Hosted Verification, then Closure with a final Portfolio PM audit. Task 009 is NOT started and must not start before Closure |
+| Next task | Task 008 back to Implementation for HV-1, then Independent QA and a Hosted Verification rerun, then Closure. Task 009 is NOT started and must not start before Closure |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-13 (Task 008 pull request 2 open and green; Hosted Verific
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 008 | Waiting for Portfolio PM approval | Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | Task 008 | Implementation (HV-1 fix needed after failed Hosted Verification) | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -106,7 +106,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | No. | Task | Gate | State |
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
-| 008 | Confirmed post-cooking pantry deductions | Awaiting Portfolio PM approval | Active; waiting for Portfolio PM approval (go recorded 2026-10-13) |
+| 008 | Confirmed post-cooking pantry deductions | Hosted Verification failed | Active; migration 0007 applied; returns to Implementation for HV-1 |
 | 009 | Fullness bands and reconciliation | | Proposed |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
@@ -154,6 +154,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Independent QA (reopened), passed | Awaiting Portfolio PM approval | Release Manager seat | Portfolio PM (requested, not yet given) | Request: approve or refuse 0007 as Class A and accept or reject R1 to R3 |
 | 2026-10-13 | 008 | Awaiting Portfolio PM approval | Hosted Verification preparation | Release Manager seat | Portfolio PM: migration 0007 APPROVED as Class A (hosted development only); R1 to R3 accepted for Phase 2 hosted development | "Migration 0007 approval scope" and "Accepted residual risks" above |
 | 2026-10-13 | 008 | Hosted Verification preparation | Hosted Verification (waiting, not started) | Release Manager seat | Not applicable yet | Pull request 2 opened as a draft; CI run 38438044004 green at `39fb9f5`; lineage hashes identical to `429f651`; credentials absent from the environment, so the founder is asked for one setup step |
+| 2026-10-13 | 008 | Hosted Verification preparation | Hosted Verification, FAILED, back to Implementation | Release Manager seat | Independent reviewer session agreed with the failure (Done not supported) | Migration 0007 applied; sections 4, 6, 7, 8 run; HV-1 High, HV-2 Low; cleanup exact; `../tasks/008-hosted-verification-record.md` |
 
 ## Latest consolidated report
 

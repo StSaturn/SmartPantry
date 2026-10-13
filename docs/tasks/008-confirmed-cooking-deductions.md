@@ -1,6 +1,6 @@
 # Task 008: Confirmed post-cooking pantry deductions
 
-- Status: Ready (Specification gate passed 2026-10-13; go recorded in `delivery/status.md`; depends on 002, 003, 004, 005, 006, 007, all Done)
+- Status: In progress. Hosted Verification FAILED 2026-10-13 (finding HV-1); NOT Done. (Specification gate passed 2026-10-13; go recorded in `delivery/status.md`; depends on 002, 003, 004, 005, 006, 007, all Done)
 - Owner:
 - Related decision/docs: `product/roadmap.md` (Phase 2, P0), `product/mvp.md` (automatic deduction without confirmation is excluded), `product/user-stories.md` US-2.1, `architecture/data-model.md` (InventoryEvent, PantryAllocation, invariants), `architecture/security-privacy.md` (high-risk confirmations: decrementing multiple pantry quantities), `delivery/phase-2-plan.md` (Task 008), `delivery/phase-gates.md`, `delivery/quality-strategy.md`, Tasks 004, 006, 007
 
@@ -497,3 +497,19 @@ Ready for approver review at product commit `429f651`, with these stated conditi
 ### Portfolio PM approval (2026-10-13)
 
 Migration 0007 is APPROVED as Class A for the hosted development project, by the Codex Portfolio PM - Smart Pantry project thread. Lineage: implementation `429f651`, QA tested head `17cb3db`, reviewed head `d2cdfea` (tests and docs only). Rollback tested locally. R1, R2, and R3 are ACCEPTED for Phase 2 hosted development as residual risks (not resolved defects). The approval is void if migration 0007, product, API, domain, or client code, authorization behavior, or the database design changes after this lineage; the exact tree hashes are recorded in `delivery/status.md`. Hardening follow-up `H-R1-3` (reconsider R1 to R3 before production or multi-member release) is required and is not part of this task. The approval does not authorize a production migration or release, or closure of a founder-only gate.
+
+## Hosted Verification and consolidated report (2026-10-13)
+
+Full evidence: `008-hosted-verification-record.md`. Result: **Gate 6 FAILED. Task 008 does not qualify as Done.** It returns to Implementation for HV-1, with a regression test required before a rerun (`phase-gates.md`, Gate 6 transitions). Product code was not changed.
+
+1. Gate reached: Hosted Verification, failed. Closure not started.
+2. Work completed: lineage verified (nine audited hashes identical to `429f651`); preflight; migration 0007 applied once in one transaction (success, no retry); post-apply checks; hosted catalog and direct-SQL checks (H2, H8 on direct connections); API workflow on isolated households (6.1 to 6.14); concurrency with real separate connections, N=20 (H1); signed-in Chrome pass with an ephemeral identity (H3); cleanup to exact counts (H5).
+3. Changed files: evidence only (`008-hosted-verification-record.md`, this section, `delivery/status.md`). Migration 0007 is now applied to the hosted development project (tables empty after cleanup).
+4. Acceptance-criterion evidence at hosted level: AC10 to AC12, AC16, AC21, AC23 pass (record steps 4.x, 6.3 to 6.6, 7.7a to 7.7d); AC13 passes (6.7 equivalents 7.1 to 7.4 of the API workflow, concurrency 7.1, 7.4, 7.5, 7.6); AC15a passes on mutual exclusion and no lost update (7.2, 7.3, 7.6) but its trail-replay requirement FAILS (HV-1); AC17 and AC18 pass in Chrome (8.3 to 8.20, axe zero violations) except H4 (screen reader NOT RUN) and the Low console finding HV-2; AC16 cross-household and signed-out denial pass (6.12, 6.13, 8.19). Local criteria rows are in the Independent QA matrix above.
+5. Test results: hosted harness results are in the record; local suites unchanged and not rerun in this step. CI green on `e6a6613`.
+6. Independent QA review of the hosted evidence (a separate reviewer session): agreed with HV-1 root cause and High severity (pre-existing Task 004 behavior), HV-2 Low; required corrections to the record, all made (stale browser server found and the browser phase and log check rerun on a fresh server; 7.3 marked fail; weak-pass gaps G10 and G11 added). Verdict: Gate 6 failed; Done not supported.
+7. Hosted verification and cleanup: BEFORE equals AFTER for every table; `cooking_records` and `cooking_deductions` 0 and migration stays applied; 12 curated recipes and their version checksum unchanged; founder household untouched; ephemeral auth users deleted; no secret or token in outputs.
+8. CI: PR 2, run 38438782686 on `e6a6613`, success; run 38438044004 on `39fb9f5`, success.
+9. Residual risks: HV-1 (open, High); HV-2 (open, Low); G1 pooled connection untested (abort rule A4 pooler clause unverified); H4 screen reader not run; R1 to R3 accepted by the Portfolio PM; weak spots G10. `H-R1-3` hardening follow-up remains outside this task.
+10. Decisions requiring the founder or Portfolio PM: classify HV-1; choose the fix. Giving pantry events explicit post-lock timestamps changes approved product code and voids the lineage approval for those files (migration 0007 itself would not change, so the hosted migration approval need not be repeated unless the Portfolio PM says otherwise). Provide a pooled connection string if the pooler check is required. Both are outside what the Release Manager seat may decide.
+11. Recommended next gate: Implementation (fix HV-1 with a regression test for the queued-edit race, including a confirm-versus-edit case and an edit-first ordering), then Independent QA, then a rerun of Hosted Verification sections 6.14, 7.3, 7.7e and the browser pass. Task 009 is not started.
