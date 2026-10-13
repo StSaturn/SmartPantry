@@ -248,6 +248,19 @@ describe("CookReview", () => {
     expect(api.cooking.confirm.mutate.mock.calls[2]![0].idempotencyKey).not.toBe(first);
   });
 
+  it("does not allow a refresh while a confirmation is saving", async () => {
+    const user = userEvent.setup();
+    let release: (v: unknown) => void = () => undefined;
+    api.cooking.confirm.mutate.mockImplementationOnce(
+      () => new Promise((resolve) => (release = resolve)),
+    );
+    render(<CookReview recipeId="r1" />);
+    await user.click(await screen.findByRole("button", { name: /Confirm and deduct/ }));
+    expect(screen.getByRole("button", { name: "Refresh pantry check" })).toBeDisabled();
+    release({ record: { id: "c", deductions: [] } });
+    await screen.findByText(/Deducted from 0 pantry items/);
+  });
+
   it("explains a pantry that changed, a busy pantry, and disables the button while saving", async () => {
     const user = userEvent.setup();
     let release: (v: unknown) => void = () => undefined;

@@ -95,7 +95,7 @@ Reads and writes private household data (pantry, recipes cooked). The cooking re
 
 ## Delivery record
 
-- Gate: Implementation (Specification passed and Design/Architecture passed 2026-10-13; go recorded)
+- Gate: Independent QA (Specification, Design/Architecture, and Implementation passed 2026-10-13; go recorded)
 - Roles held: Delivery Lead and Product/UX Designer (author session); Technical Lead seat for Specification review (independent reviewer subagent); Independent QA, Release Manager, engineers: not yet assigned
 - Locks (migration number, API contract owner): none yet; reserved at Design/Architecture
 - Migration class and delegation: expected Class A (T008-A11). Delegation line, verbatim: "development migration approval delegated to the Portfolio PM for additive, non-destructive migrations" (approved, T008-D3)
@@ -239,7 +239,7 @@ New page `apps/web/app/(app)/recipes/[id]/cooked` (review) and `apps/web/app/(ap
 
 Implemented 2026-10-13 on branch `claude/relaxed-bell-igb0db` (Implementation gate): migration `0007_cooking.sql` and `.down.sql`; Drizzle schema; `packages/domain/src/cooking.ts` (`proposeDeductions`, `mergeAllocations`, `canonicalCookInput`, `validateCook`, `deductQuantity`, `consume` event type); `packages/api/src/cooking.ts` (`cooking.preview`, `confirm`, `get`, `undo`); the `pantry.undo` guard; web pages `/recipes/[id]/cooked` and `/cooking/[id]` with an "I cooked this" link on the recipe; tests at every layer. `packages/api/src/shopping.ts` has no changes (AC20).
 
-Local results at the Implementation gate: `pnpm check` passes; `pnpm test` passes (domain 303, database 37, API 181, web 103, after the review fixes); `pnpm build` passes; Playwright 17 passed (run with a temporary local config that points at the sandbox's Chromium; the committed config is unchanged and CI installs its own browser).
+Local results at the Implementation gate: `pnpm check` passes; `pnpm test` passes (domain 303, database 37, API 181, web 104, after the review fixes); `pnpm build` passes; Playwright 17 passed (run with a temporary local config that points at the sandbox's Chromium; the committed config is unchanged and CI installs its own browser).
 
 Design amendments made during implementation (all within the approved scope; none weakens a criterion):
 

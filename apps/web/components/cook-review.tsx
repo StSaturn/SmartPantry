@@ -324,7 +324,7 @@ export function CookReview({
       </p>
       {saveError ? <ErrorMessage error={saveError} /> : null}
       <p>
-        <button type="button" onClick={() => void load()}>
+        <button type="button" disabled={saving} onClick={() => void load()}>
           Refresh pantry check
         </button>{" "}
         <span className="hint">Reloading discards the amounts you have changed here.</span>
