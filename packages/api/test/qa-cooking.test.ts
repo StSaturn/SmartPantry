@@ -79,11 +79,10 @@ const eventsOf = (id: string) =>
   rows<{
     id: string;
     event_type: string;
-    cooking_record_id: string | null;
     reverts_event_id: string | null;
     payload: { before?: object; after?: object };
   }>(
-    `select id, event_type, cooking_record_id, reverts_event_id, payload from inventory_events
+    `select id, event_type, reverts_event_id, payload from inventory_events
       where pantry_item_id = '${id}' order by occurred_at, created_at, id`,
   );
 const replayQuantity = async (id: string) => {
@@ -499,7 +498,10 @@ describe("QA: undo edges", () => {
     expect(ev.map((e) => e.event_type)).toEqual(["add", "consume", "correct", "consume"]);
     // The correct event reverts exactly the first consume.
     expect(ev[2]!.reverts_event_id).toBe(ev[1]!.id);
-    expect(ev[2]!.cooking_record_id).toBe(ev[1]!.cooking_record_id);
+    const linked = await rows<{ consume_event_id: string; revert_event_id: string }>(
+      `select consume_event_id, revert_event_id from cooking_deductions where pantry_item_id = '${rice}' and revert_event_id is not null`,
+    );
+    expect(linked).toEqual([{ consume_event_id: ev[1]!.id, revert_event_id: ev[2]!.id }]);
   });
 
   it("undo of a cook to zero and of a multi-item cook restores everything, once", async () => {
@@ -516,7 +518,7 @@ describe("QA: undo edges", () => {
     expect(out.changed).toBe(true);
     expect([await qty(rice), await qty(butter)]).toEqual(["500", "250"]);
     const corrections = await rows<{ n: number }>(
-      `select count(*)::int n from inventory_events where cooking_record_id = '${cook.record.id}' and event_type = 'correct'`,
+      `select count(*)::int n from cooking_deductions where cooking_record_id = '${cook.record.id}' and revert_event_id is not null`,
     );
     expect(corrections[0]!.n).toBe(2);
     expect((await h.w.cooking.undo({ id: cook.record.id })).changed).toBe(false);
@@ -556,7 +558,7 @@ describe("QA: undo edges", () => {
     });
     expect([await qty(rice), await qty(butter)]).toEqual(["1500", "300"]);
     const corr = await rows<{ n: number }>(
-      `select count(*)::int n from inventory_events where cooking_record_id = '${cook.record.id}' and event_type = 'correct'`,
+      `select count(*)::int n from cooking_deductions where cooking_record_id = '${cook.record.id}' and revert_event_id is not null`,
     );
     expect(corr[0]!.n).toBe(0);
   });
@@ -824,7 +826,7 @@ describe("QA: cooking_records and inventory_events under direct SQL", () => {
       "select * from cooking_records",
       `update cooking_records set undone_at = now() where id = '${s.cook}'`,
       `delete from cooking_records where id = '${s.cook}'`,
-      "select cooking_record_id from inventory_events",
+      "select * from cooking_deductions",
     ]) {
       await expect(as_("anon", null, q), q).rejects.toThrow();
     }
@@ -888,25 +890,23 @@ describe("QA: cooking_records and inventory_events under direct SQL", () => {
         `update cooking_records set undone_at = now() where id = '${s.cook}'`,
       ),
     ).rejects.toThrow();
-    await as_(
-      "authenticated",
-      s.a.user,
-      `update cooking_records set undone_at = now(), undone_by = '${pa}' where id = '${s.cook}'`,
-    );
-    // Once set it can neither be cleared nor moved: the row is no longer updatable.
-    const clear = await as_(
-      "authenticated",
-      s.a.user,
-      `update cooking_records set undone_at = null, undone_by = null where id = '${s.cook}' returning id`,
-    ).catch(() => "rejected");
-    expect(clear === "rejected" || (clear as unknown[]).length === 0).toBe(true);
+    // Marked undone by the right user but with no correction events or restored pantry: the
+    // database refuses to commit it (integrity correction, QA-2).
+    await expect(
+      as_(
+        "authenticated",
+        s.a.user,
+        `update cooking_records set undone_at = now(), undone_by = '${pa}' where id = '${s.cook}'`,
+      ),
+    ).rejects.toThrow();
+    // Because the forged mark never committed, the cook is still not undone.
     const row = await rows<{ undone_at: string | null }>(
       `select undone_at from cooking_records where id = '${s.cook}'`,
     );
-    expect(row[0]!.undone_at).not.toBeNull();
+    expect(row[0]!.undone_at).toBeNull();
   });
 
-  it("an event cannot be linked to another household's cook (composite foreign key)", async () => {
+  it("a deduction cannot be attached to another household's cook (composite foreign key and guard)", async () => {
     const s = await seeded();
     const pa = await s.profile(s.a.user);
     const household = (
@@ -914,12 +914,17 @@ describe("QA: cooking_records and inventory_events under direct SQL", () => {
         `select household_id from household_members where user_id = '${pa}'`,
       )
     )[0]!.household_id;
+    const event = (
+      await rows<{ id: string }>(
+        `select id from inventory_events where pantry_item_id = '${s.item}' limit 1`,
+      )
+    )[0]!.id;
     await expect(
       as_(
         "authenticated",
         s.a.user,
-        `insert into inventory_events (household_id, actor_user_id, pantry_item_id, event_type, payload, cooking_record_id)
-         values ('${household}', '${pa}', '${s.item}', 'consume', '{}', '${s.bCook}')`,
+        `insert into cooking_deductions (household_id, cooking_record_id, pantry_item_id, consume_event_id, unit, before_value, after_value)
+         values ('${household}', '${s.bCook}', '${s.item}', '${event}', 'g', '2', '1')`,
       ),
     ).rejects.toThrow();
   });
@@ -968,21 +973,23 @@ describe("QA: cooking_records and inventory_events under direct SQL", () => {
     expect(bAfter[0]!.n).toBe(bBefore[0]!.n);
   });
 
-  // FINDING QA-2 (Low, design residual): a member with direct database access (the Supabase
-  // anon key plus their own JWT) can mark their own cook undone without restoring anything, or
-  // insert a linked event, because RLS only checks household membership. Within one household
-  // this is the member's own data; recorded for the approver, no product code change required
-  // unless the founder wants the mark bound to the restoring events.
-  it("documents that a member can mark their own cook undone directly (QA-2, accepted risk)", async () => {
+  // QA-2 was found here as an accepted risk, reclassified Medium by the Portfolio PM audit, and
+  // resolved by the database integrity triggers (migration 0007, rewritten). This now asserts the fix.
+  it("a member cannot mark their own cook undone directly (QA-2, resolved by the integrity triggers)", async () => {
     const s = await seeded();
     const pa = await s.profile(s.a.user);
-    await as_(
-      "authenticated",
-      s.a.user,
-      `update cooking_records set undone_at = now(), undone_by = '${pa}' where id = '${s.cook}'`,
-    );
-    expect(await qty(s.item)).toBe("900"); // still deducted, but the record claims it was undone
+    await expect(
+      as_(
+        "authenticated",
+        s.a.user,
+        `update cooking_records set undone_at = now(), undone_by = '${pa}' where id = '${s.cook}'`,
+      ),
+    ).rejects.toThrow();
+    expect(await qty(s.item)).toBe("900");
     const got = await s.a.w.cooking.get({ id: s.cook });
-    expect(got.undone).toBe(true);
+    expect(got.undone).toBe(false);
+    // The normal path still works and is the only way to undo.
+    expect((await s.a.w.cooking.undo({ id: s.cook })).changed).toBe(true);
+    expect(await qty(s.item)).toBe("1000");
   });
 });

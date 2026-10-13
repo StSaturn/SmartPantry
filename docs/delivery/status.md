@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (Task 008 Hosted Verification, blocked on preconditions)
+Last updated: 2026-10-13 (Task 008 Design/Architecture reopened after the Portfolio PM integrity audit)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
-| Current phase | Phase 2: loop quality and assistance (governance accepted; no implementation started) |
-| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Local gates passed on branch `claude/relaxed-bell-igb0db`; migration `0007` is prepared and NOT applied to any hosted project |
-| Gate | Hosted Verification (Task 008), BLOCKED. Specification, Design/Architecture, Implementation, and Independent QA passed 2026-10-13 |
+| Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 is in progress, not yet released) |
+| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Integrity correction implemented on branch `claude/relaxed-bell-igb0db`; review and QA must be redone at one final commit. Migration `0007` is prepared and NOT applied to any hosted project |
+| Gate | Design/Architecture reopened (Task 008) by the Portfolio PM audit of 2026-10-13. Implementation and Independent QA are reopened for the changed area; Hosted Verification is not open |
 | Owner | Delivery Lead |
-| Blockers | Hosted Verification preconditions: (1) Supabase credentials (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, `SUPABASE_SECRET_KEY`) must exist in the environment secret store; none are present in the current session. (2) The Portfolio PM must audit and record the Class A approval for migration 0007 (table below). (3) A CI run on the commit under test requires a pull request, which has not been opened |
-| Decisions needed | None open. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
+| Blockers | Portfolio PM approval of migration 0007 is WITHHELD (2026-10-13). To resolve: independent Technical Lead review of the new design and implementation; Independent QA full rerun at one final fixed commit (`pnpm check`, `pnpm test`, `pnpm build`, all Playwright) with direct-SQL, transaction, idempotency, undo, RLS, anonymous, and cross-household probes; a separate approver for any new QA tests; matrix and findings at that exact commit; Release Manager completeness check; then a request for Portfolio PM approval. No credentials are to be provisioned and no migration applied before that approval is recorded |
+| Decisions needed | None open for the founder. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
 | Latest CI | Merge commit `80fe5ba` on `main`: run 38414910283, passed. Pull request 1 run 38414429822 on `4604242` also passed |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
-| Next task | Task 008 Hosted Verification once the three preconditions above are met. No other Phase 2 task is started |
+| Next task | Task 008 Technical Lead review and QA rerun of the integrity correction. No other Phase 2 task is started |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-13 (Task 008 Hosted Verification, blocked on preconditions
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 008 | Hosted Verification (blocked) | Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | Task 008 | Design/Architecture reopened; review and QA to redo | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -56,7 +56,7 @@ Manager applies. Class B approvals by the founder are recorded here too.
 
 | Date | Task | Migration | Commit SHA | Class | Approved by | Rollback tested |
 | --- | --- | --- | --- | --- | --- | --- |
-| None | | | | | | |
+| 2026-10-13 | 008 | 0007 | `eca74cb` | A (claimed) | Portfolio PM: WITHHELD. Reason: QA-2 integrity gap (direct authenticated writes could forge a cook or an undo); QA reopened after a production-code change | Yes (local) |
 
 ## Human release gates
 
@@ -71,7 +71,7 @@ Manager applies. Class B approvals by the founder are recorded here too.
 | No. | Task | Gate | State |
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
-| 008 | Confirmed post-cooking pantry deductions | Hosted Verification | Active, blocked on preconditions (go recorded 2026-10-13) |
+| 008 | Confirmed post-cooking pantry deductions | Design/Architecture (reopened) | Active; Design/Architecture reopened by the Portfolio PM audit (go recorded 2026-10-13) |
 | 009 | Fullness bands and reconciliation | | Proposed |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
@@ -112,6 +112,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Implementation | Implementation (review fixes) | Domain/API Engineer, Client Engineer (author session) | Technical Lead reviewer session (did not write the code): Approve with changes, 8 findings, required ones fixed in commit after `dd6fad4` | Task file "Implementation status"; local `pnpm check`, `pnpm test`, `pnpm build`, Playwright green |
 | 2026-10-13 | 008 | Implementation | Independent QA | Domain/API Engineer, Client Engineer | Technical Lead reviewer session: Approve (re-verified after fixes) | Fresh local run: `pnpm check`, `pnpm test` (303, 37, 181, 104), `pnpm build`, Playwright 17 passed |
 | 2026-10-13 | 008 | Independent QA | Hosted Verification (blocked) | Independent QA owner session | Separate Technical Lead reviewer session: Approve with changes (made); Release Manager completeness check passed | Task file "Independent QA" and "Gate 5 sign-off"; QA found no Critical, High, or Medium findings; hosted items H1 to H7 open |
+| 2026-10-13 | 008 | Hosted Verification (blocked) | Design/Architecture (reopened) | Portfolio PM audit | Portfolio PM: approval of migration 0007 WITHHELD; QA-2 reclassified Medium; QA reopened at the final product commit | Task file "Design reopened: database-enforced cook integrity"; migration 0007 rewritten (additive, never applied) |
 
 ## Latest consolidated report
 

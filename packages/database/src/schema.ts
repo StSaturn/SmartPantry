@@ -1,4 +1,6 @@
+import { sql } from "drizzle-orm";
 import {
+  customType,
   date,
   boolean,
   index,
@@ -163,8 +165,6 @@ export const inventoryEvents = pgTable("inventory_events", {
   pantryItemId: uuid("pantry_item_id"),
   payload: jsonb("payload").$type<{ before?: unknown; after?: unknown }>().notNull().default({}),
   revertsEventId: uuid("reverts_event_id"),
-  /** Set on a cook's consume events and on the correct events written by its undo (migration 0007). */
-  cookingRecordId: uuid("cooking_record_id"),
   eventType: text("event_type", {
     enum: ["add", "adjust", "consume", "move", "expire", "archive", "restore", "correct"],
   }).notNull(),
@@ -283,6 +283,9 @@ export const shoppingListItems = pgTable("shopping_list_items", {
 
 // ---- Cooking records (migration 0007) -----------------------------------
 
+/** Postgres xid8; read as text and never set by the application (the database fills it in). */
+const xid8 = customType<{ data: string }>({ dataType: () => "xid8" });
+
 export const cookingRecords = pgTable("cooking_records", {
   id: uuid("id").primaryKey().defaultRandom(),
   householdId: uuid("household_id").notNull(),
@@ -292,6 +295,22 @@ export const cookingRecords = pgTable("cooking_records", {
   createdBy: uuid("created_by").notNull(),
   idempotencyKey: uuid("idempotency_key").notNull(),
   requestFingerprint: text("request_fingerprint").notNull(),
+  createdTxid: xid8("created_txid")
+    .notNull()
+    .default(sql`pg_current_xact_id()`),
   undoneAt: timestamp("undone_at", { withTimezone: true }),
   undoneBy: uuid("undone_by"),
+});
+
+export const cookingDeductions = pgTable("cooking_deductions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  householdId: uuid("household_id").notNull(),
+  cookingRecordId: uuid("cooking_record_id").notNull(),
+  pantryItemId: uuid("pantry_item_id").notNull(),
+  consumeEventId: uuid("consume_event_id").notNull(),
+  revertEventId: uuid("revert_event_id"),
+  unit: text("unit", { enum: ["g", "ml", "each"] }).notNull(),
+  /** Decimal strings in the item's base unit. Never JS numbers. */
+  beforeValue: numeric("before_value").notNull(),
+  afterValue: numeric("after_value").notNull(),
 });

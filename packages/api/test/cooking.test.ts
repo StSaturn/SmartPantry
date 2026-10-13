@@ -184,14 +184,23 @@ describe("cooking.confirm applies exactly what was approved", () => {
     expect(after.cooks).toBe(before.cooks! + 1);
     expect(after.events).toBe(before.events! + 1);
     const events = await rows<{
+      id: string;
       event_type: string;
-      cooking_record_id: string | null;
       payload: { before?: object; after?: object };
     }>(
-      `select event_type, cooking_record_id, payload from inventory_events where pantry_item_id = '${rice}' order by occurred_at, created_at`,
+      `select id, event_type, payload from inventory_events where pantry_item_id = '${rice}' order by occurred_at, created_at`,
     );
     expect(events.map((e) => e.event_type)).toEqual(["add", "consume"]);
-    expect(events[1]!.cooking_record_id).toBe(out.record.id);
+    const linked = await rows<{
+      consume_event_id: string;
+      before_value: string;
+      after_value: string;
+    }>(
+      `select consume_event_id, before_value::text, after_value::text from cooking_deductions where cooking_record_id = '${out.record.id}'`,
+    );
+    expect(linked).toEqual([
+      { consume_event_id: events[1]!.id, before_value: "3000", after_value: "1000" },
+    ]);
     const state = replayInventoryEvents(
       events.map((e) => ({
         type: e.event_type,
@@ -316,7 +325,7 @@ describe("cooking.confirm applies exactly what was approved", () => {
     expect(split.record.deductions).toHaveLength(1);
     expect(await qty(rice)).toBe("0");
     const consume = await rows<{ n: number }>(
-      `select count(*)::int n from inventory_events where cooking_record_id = '${split.record.id}' and event_type = 'consume'`,
+      `select count(*)::int n from cooking_deductions where cooking_record_id = '${split.record.id}'`,
     );
     expect(consume[0]!.n).toBe(1);
     // The same per-item total split differently is the same request.
@@ -454,16 +463,15 @@ describe("cooking.undo (AC15)", () => {
     expect(await qty(rice)).toBe("2000");
     expect(await qty(butter)).toBe("400");
 
-    const fixes = await rows<{
-      event_type: string;
-      reverts_event_id: string | null;
-      cooking_record_id: string | null;
-      id: string;
-    }>(
-      `select id, event_type, reverts_event_id, cooking_record_id from inventory_events where cooking_record_id = '${cook.record.id}' and event_type = 'correct'`,
+    const fixes = await rows<{ id: string; reverts_event_id: string | null; event_type: string }>(
+      `select e.id, e.reverts_event_id, e.event_type from cooking_deductions d
+         join inventory_events e on e.id = d.revert_event_id
+        where d.cooking_record_id = '${cook.record.id}'`,
     );
     expect(fixes).toHaveLength(2);
-    expect(fixes.every((f) => f.reverts_event_id !== null)).toBe(true);
+    expect(fixes.every((f) => f.reverts_event_id !== null && f.event_type === "correct")).toBe(
+      true,
+    );
     await expect(as(a).pantry.undo({ eventId: fixes[0]!.id })).rejects.toMatchObject({
       message: "USE_COOK_UNDO",
     });

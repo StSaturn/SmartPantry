@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import {
+  cookingDeductions,
   cookingRecords,
   inventoryEvents,
   pantryItems,
@@ -221,22 +222,28 @@ async function latestEventId(tx: Db, householdId: string, itemId: string) {
   return rows[0]?.id ?? null;
 }
 
+/** The consume events a cook wrote, found through its deduction rows, in item id order. */
+async function consumeEventsOf(tx: Db, householdId: string, cookId: string): Promise<EventRow[]> {
+  const rows = await tx
+    .select({ event: inventoryEvents })
+    .from(cookingDeductions)
+    .innerJoin(inventoryEvents, eq(inventoryEvents.id, cookingDeductions.consumeEventId))
+    .where(
+      and(
+        eq(cookingDeductions.cookingRecordId, cookId),
+        eq(cookingDeductions.householdId, householdId),
+      ),
+    )
+    .orderBy(asc(cookingDeductions.pantryItemId));
+  return rows.map((r) => r.event);
+}
+
 type Payload = { before?: Partial<PantryItemState>; after?: Partial<PantryItemState> };
 
 async function toRecordDTO(tx: Db, householdId: string, cook: CookRow): Promise<CookingRecordDTO> {
   const { recipe, version } = await readableVersion(tx, householdId, cook.recipeVersionId);
   const system = await measurementSystemOf(tx, householdId);
-  const events = await tx
-    .select()
-    .from(inventoryEvents)
-    .where(
-      and(
-        eq(inventoryEvents.cookingRecordId, cook.id),
-        eq(inventoryEvents.householdId, householdId),
-        eq(inventoryEvents.eventType, "consume"),
-      ),
-    )
-    .orderBy(asc(inventoryEvents.pantryItemId));
+  const events = await consumeEventsOf(tx, householdId, cook.id);
   const deductions: CookDeductionDTO[] = [];
   let reason: CookingRecordDTO["undoBlockedReason"] = cook.undoneAt ? "undone" : null;
   for (const e of events) {
@@ -472,19 +479,31 @@ export const cookingRouter = router({
           .update(pantryItems)
           .set({ ...quantityColumns(step.after), updatedAt: now })
           .where(and(eq(pantryItems.id, row.id), eq(pantryItems.householdId, access.householdId)));
-        await tx.insert(inventoryEvents).values({
+        const [consume] = await tx
+          .insert(inventoryEvents)
+          .values({
+            householdId: access.householdId,
+            actorUserId: access.profileId,
+            pantryItemId: row.id,
+            eventType: "consume",
+            payload: { before: diff.before, after: diff.after },
+            quantityValue: step.after.value,
+            quantityUnit: step.after.unit,
+            originalText: step.after.originalText,
+            confidence: step.after.confidence,
+            occurredAt: now,
+            createdAt: now,
+          })
+          .returning({ id: inventoryEvents.id });
+        // The database checks, at commit, that these rows match the event and the pantry.
+        await tx.insert(cookingDeductions).values({
           householdId: access.householdId,
-          actorUserId: access.profileId,
-          pantryItemId: row.id,
-          eventType: "consume",
-          payload: { before: diff.before, after: diff.after },
           cookingRecordId: cook.id,
-          quantityValue: step.after.value,
-          quantityUnit: step.after.unit,
-          originalText: step.after.originalText,
-          confidence: step.after.confidence,
-          occurredAt: now,
-          createdAt: now,
+          pantryItemId: row.id,
+          consumeEventId: assertFound(consume).id,
+          unit: step.after.unit as "g" | "ml" | "each",
+          beforeValue: step.before.value as string,
+          afterValue: step.after.value as string,
         });
       }
       return { record: await toRecordDTO(tx, access.householdId, cook), replayed: false };
@@ -536,17 +555,7 @@ export const cookingRouter = router({
         return { record: await toRecordDTO(tx, access.householdId, done), changed: false };
       }
 
-      const events: EventRow[] = await tx
-        .select()
-        .from(inventoryEvents)
-        .where(
-          and(
-            eq(inventoryEvents.cookingRecordId, cook.id),
-            eq(inventoryEvents.householdId, access.householdId),
-            eq(inventoryEvents.eventType, "consume"),
-          ),
-        )
-        .orderBy(asc(inventoryEvents.pantryItemId));
+      const events = await consumeEventsOf(tx, access.householdId, cook.id);
       const itemIds = events.map((e) => e.pantryItemId).filter((id): id is string => id !== null);
       itemIds.sort(compareId);
       const rows = await lockItemsInOrder(tx, access.householdId, itemIds);
@@ -580,21 +589,32 @@ export const cookingRouter = router({
           .update(pantryItems)
           .set({ ...quantityColumns(next.value.quantity), updatedAt: now })
           .where(and(eq(pantryItems.id, row.id), eq(pantryItems.householdId, access.householdId)));
-        await tx.insert(inventoryEvents).values({
-          householdId: access.householdId,
-          actorUserId: access.profileId,
-          pantryItemId: row.id,
-          eventType: inverse.type,
-          payload: { before: inverse.before, after: inverse.after },
-          revertsEventId: e.id,
-          cookingRecordId: cook.id,
-          quantityValue: next.value.quantity.value,
-          quantityUnit: next.value.quantity.unit,
-          originalText: next.value.quantity.originalText,
-          confidence: next.value.quantity.confidence,
-          occurredAt: now,
-          createdAt: now,
-        });
+        const [correction] = await tx
+          .insert(inventoryEvents)
+          .values({
+            householdId: access.householdId,
+            actorUserId: access.profileId,
+            pantryItemId: row.id,
+            eventType: inverse.type,
+            payload: { before: inverse.before, after: inverse.after },
+            revertsEventId: e.id,
+            quantityValue: next.value.quantity.value,
+            quantityUnit: next.value.quantity.unit,
+            originalText: next.value.quantity.originalText,
+            confidence: next.value.quantity.confidence,
+            occurredAt: now,
+            createdAt: now,
+          })
+          .returning({ id: inventoryEvents.id });
+        await tx
+          .update(cookingDeductions)
+          .set({ revertEventId: assertFound(correction).id })
+          .where(
+            and(
+              eq(cookingDeductions.consumeEventId, e.id),
+              eq(cookingDeductions.householdId, access.householdId),
+            ),
+          );
       }
       const [updated] = await tx
         .update(cookingRecords)
