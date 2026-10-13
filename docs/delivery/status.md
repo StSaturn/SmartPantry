@@ -13,13 +13,13 @@ Last updated: 2026-10-13 (Task 008 Hosted Verification run: migration 0007 appli
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 is in progress, not yet released) |
 | Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Branch `claude/relaxed-bell-igb0db`. Migration `0007` is APPLIED to the hosted development project (2026-10-13, one transaction, tables empty after cleanup) |
-| Gate | Hosted Verification FAILED (finding HV-1: event trail order after an undo that raced a pantry edit; evidence `../tasks/008-hosted-verification-record.md`). Returns to Implementation with a regression test required. Not Done |
+| Gate | Hosted Verification rerun CONDITIONAL after the HV-1 fix (`f6f1067`): HV-1 and HV-2 resolved and verified on hosted; session-pooler check 7.7e NOT run and screen reader NOT run. Not Done |
 | Owner | Delivery Lead |
-| Blockers | HV-1 (High, proposed): `pantry.*` events take the transaction-start clock while cook and undo events take the post-lock clock, so a queued edit sorts before the undo it followed (20 of 20). Needs a Portfolio PM classification and a fix that changes approved product code. Also open: pooled-connection check untested, screen reader not run, HV-2 (Low, favicon 404) |
+| Blockers | One: a genuine Supabase session-pooler connection string. `DATABASE_POOLER_URL` in `.env.local` is identical to `DATABASE_URL` (direct, port 5432), so the required direct-versus-pooler comparison (7.7e) cannot run. Also needed: Portfolio PM ruling on the manual screen reader pass (H4) |
 | Decisions needed | None open for the founder. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
 | Latest CI | Pull request 2 (draft), run 38438782686 on `e6a6613`: passed (2026-10-13). Run 38438044004 on `39fb9f5`: passed |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
-| Next task | Task 008 back to Implementation for HV-1, then Independent QA and a Hosted Verification rerun, then Closure. Task 009 is NOT started and must not start before Closure |
+| Next task | Task 008: supply a session-pooler string, rerun 7.7a/b/d through it, then Closure. Task 009 is NOT started and must not start before Closure |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-13 (Task 008 Hosted Verification run: migration 0007 appli
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 008 | Implementation (HV-1 fix needed after failed Hosted Verification) | Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | Task 008 | Hosted Verification (rerun conditional: pooler check outstanding) | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -106,7 +106,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | No. | Task | Gate | State |
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
-| 008 | Confirmed post-cooking pantry deductions | Hosted Verification failed | Active; migration 0007 applied; returns to Implementation for HV-1 |
+| 008 | Confirmed post-cooking pantry deductions | Hosted Verification (conditional) | Active; migration 0007 applied; HV-1 fixed; waiting for a session-pooler string |
 | 009 | Fullness bands and reconciliation | | Proposed |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
@@ -155,6 +155,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Awaiting Portfolio PM approval | Hosted Verification preparation | Release Manager seat | Portfolio PM: migration 0007 APPROVED as Class A (hosted development only); R1 to R3 accepted for Phase 2 hosted development | "Migration 0007 approval scope" and "Accepted residual risks" above |
 | 2026-10-13 | 008 | Hosted Verification preparation | Hosted Verification (waiting, not started) | Release Manager seat | Not applicable yet | Pull request 2 opened as a draft; CI run 38438044004 green at `39fb9f5`; lineage hashes identical to `429f651`; credentials absent from the environment, so the founder is asked for one setup step |
 | 2026-10-13 | 008 | Hosted Verification preparation | Hosted Verification, FAILED, back to Implementation | Release Manager seat | Independent reviewer session agreed with the failure (Done not supported) | Migration 0007 applied; sections 4, 6, 7, 8 run; HV-1 High, HV-2 Low; cleanup exact; `../tasks/008-hosted-verification-record.md` |
+| 2026-10-13 | 008 | Hosted Verification, FAILED, back to Implementation | Implementation, Independent QA, Hosted Verification rerun (conditional) | Domain/API Engineer; Release Manager seat | Portfolio PM decision; Technical Lead reviewer: Approve; Independent QA reviewer: conditional | HV-1 fixed in `f6f1067`; `../tasks/008-hosted-verification-record-rerun.md`; pooler check and screen reader outstanding |
 
 ## Latest consolidated report
 

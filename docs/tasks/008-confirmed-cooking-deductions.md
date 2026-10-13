@@ -1,6 +1,6 @@
 # Task 008: Confirmed post-cooking pantry deductions
 
-- Status: In progress. Hosted Verification FAILED 2026-10-13 (finding HV-1); NOT Done. (Specification gate passed 2026-10-13; go recorded in `delivery/status.md`; depends on 002, 003, 004, 005, 006, 007, all Done)
+- Status: In progress. HV-1 fixed (`f6f1067`) and verified; Hosted Verification rerun CONDITIONAL (session-pooler check 7.7e and screen reader H4 outstanding); NOT Done. (Specification gate passed 2026-10-13; go recorded in `delivery/status.md`; depends on 002, 003, 004, 005, 006, 007, all Done)
 - Owner:
 - Related decision/docs: `product/roadmap.md` (Phase 2, P0), `product/mvp.md` (automatic deduction without confirmation is excluded), `product/user-stories.md` US-2.1, `architecture/data-model.md` (InventoryEvent, PantryAllocation, invariants), `architecture/security-privacy.md` (high-risk confirmations: decrementing multiple pantry quantities), `delivery/phase-2-plan.md` (Task 008), `delivery/phase-gates.md`, `delivery/quality-strategy.md`, Tasks 004, 006, 007
 
@@ -513,3 +513,19 @@ Full evidence: `008-hosted-verification-record.md`. Result: **Gate 6 FAILED. Tas
 9. Residual risks: HV-1 (open, High); HV-2 (open, Low); G1 pooled connection untested (abort rule A4 pooler clause unverified); H4 screen reader not run; R1 to R3 accepted by the Portfolio PM; weak spots G10. `H-R1-3` hardening follow-up remains outside this task.
 10. Decisions requiring the founder or Portfolio PM: classify HV-1; choose the fix. Giving pantry events explicit post-lock timestamps changes approved product code and voids the lineage approval for those files (migration 0007 itself would not change, so the hosted migration approval need not be repeated unless the Portfolio PM says otherwise). Provide a pooled connection string if the pooler check is required. Both are outside what the Release Manager seat may decide.
 11. Recommended next gate: Implementation (fix HV-1 with a regression test for the queued-edit race, including a confirm-versus-edit case and an edit-first ordering), then Independent QA, then a rerun of Hosted Verification sections 6.14, 7.3, 7.7e and the browser pass. Task 009 is not started.
+
+## Hosted Verification rerun after the HV-1 fix (2026-10-13)
+
+Evidence: `008-hosted-verification-record-rerun.md`. Portfolio PM decision recorded: HV-1 confirmed High; fix pantry event timestamps after the item lock; migration 0007 unchanged and not reapplied.
+
+1. Gate reached: Hosted Verification rerun, CONDITIONAL. Closure NOT started. Task 008 does NOT qualify as Done.
+2. Work completed: `packages/api/src/pantry.ts` stamps every pantry event with the post-lock application clock, the same instant as the row's `updated_at` (commit `f6f1067`); 6 deterministic regression tests (4 fail on the old code); missing `apps/web/app/icon.svg` added (HV-2) with a Playwright test. Independent Technical Lead review: Approve, no required changes (follow-ups: a consistent final `id` tiebreak in the pantry orderings; fix the test-header wording about PGlite's clock).
+3. Changed files: `packages/api/src/pantry.ts`, `packages/api/test/event-ordering.test.ts`, `apps/web/app/icon.svg`, `apps/web/e2e/signed-out.spec.ts`, docs. Migration 0007 blob `273b7b75` and the migrations tree unchanged. The prior product-code lineage approval is superseded for `packages/api/src` and `apps/web/app`.
+4. Local results at `f6f1067`: `pnpm check` pass; tests 324 / 96 / 229 / 113 (forced); build pass; Playwright 18 of 18.
+5. Hosted results (direct connection): section 4 incl. strengthened refusing-control probes (composite foreign key, `consume_event_id` and `revert_event_id` unique indexes) pass; section 6 incl. 6.14 and a full-fold replay pass; section 7 N=20, zero `40P01`, no negative quantity: 7.1 to 7.6, 7.7a to 7.7d pass; 7.3a undo-first and 7.3b edit-first pass with full trail fold; 7.8a and 7.8b confirm versus edit pass (7.8a first failed on a harness wait-count error and was rerun, both documented); fresh browser pass passes including axe zero violations, 0 unexpected console errors, icon served, 6.15 on a fresh server.
+6. Independent QA review of the rerun (separate session): record matches raw logs; HV-1 and HV-2 resolved; verdict conditional; six record corrections made.
+7. Cleanup: BEFORE equals AFTER after every phase and for the whole rerun; both cooking tables 0; 12 curated recipes and checksum unchanged; no founder data touched; no secret in outputs; no server process left.
+8. CI: see `delivery/status.md` for the run on the final documentation commit.
+9. Residual risks: 7.7e session-pooler comparison NOT run (A4 pooler clause unverified); H4 screen reader NOT run; R1 to R3 accepted by the Portfolio PM; same-millisecond event ties and multi-instance clock skew (follow-up); `H-R1-3` hardening outside this task.
+10. Decisions needed: (a) supply a genuine Supabase session-pooler connection string. `DATABASE_POOLER_URL` currently equals `DATABASE_URL` (direct, port 5432), so it is not a pooler. (b) Portfolio PM ruling on H4 (accept as residual, or run).
+11. Next: after (a), rerun 7.7a, 7.7b, 7.7d through the pooler and compare with the direct results, then Closure review. Task 009 is not started.
