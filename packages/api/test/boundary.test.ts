@@ -13,6 +13,8 @@ let ids: {
   eventB: string;
   recipeB: string;
   shopB: string;
+  versionB: string;
+  cookB: string;
 };
 
 const as = (authUserId: string) =>
@@ -36,6 +38,8 @@ beforeAll(async () => {
     itemB: made.item.id,
     eventB: made.eventId,
     shopB: (await as(b).shopping.addManual({ name: "B napkins", amount: "1" })).id,
+    versionB: "",
+    cookB: "",
     recipeB: (
       await as(b).recipes.create({
         title: "B secret stew",
@@ -47,6 +51,31 @@ beforeAll(async () => {
   };
 });
 afterAll(() => t.pg.close());
+
+beforeAll(async () => {
+  // B cooks something, so A can be shown unable to read, undo, or reuse it.
+  const rice = await as(b).pantry.create({
+    name: "B rice",
+    amount: "1 kg",
+    locationId: ids.locationB,
+    ingredientId: "white-rice",
+  });
+  const made = await as(b).recipes.create({
+    title: "B rice bowl",
+    baseServings: 4,
+    ingredients: [{ amount: "100 g", name: "rice", ingredientId: "white-rice" }],
+    steps: ["Cook {i1}."],
+  });
+  const preview = await as(b).cooking.preview({ recipeId: made.id });
+  const cook = await as(b).cooking.confirm({
+    idempotencyKey: "00000000-0000-4000-8000-0000000000b1",
+    recipeVersionId: preview.recipeVersionId,
+    servings: 4,
+    allocations: [{ position: 1, pantryItemId: rice.item.id, value: "100", unit: "g" }],
+  });
+  ids.versionB = preview.recipeVersionId;
+  ids.cookB = cook.record.id;
+});
 
 const uuid = "00000000-0000-4000-8000-000000000000";
 
@@ -107,6 +136,16 @@ const calls: Record<string, Call> = {
   "shopping.setChecked": (c, i) => c.shopping.setChecked({ id: i.shopB, checked: true }),
   "shopping.removeItem": (c, i) => c.shopping.removeItem({ id: i.shopB }),
   "shopping.clearChecked": (c) => c.shopping.clearChecked(),
+  "cooking.preview": (c, i) => c.cooking.preview({ recipeId: i.recipeB }),
+  "cooking.confirm": (c, i) =>
+    c.cooking.confirm({
+      idempotencyKey: "00000000-0000-4000-8000-0000000000a1",
+      recipeVersionId: i.versionB,
+      servings: 4,
+      allocations: [{ position: 1, pantryItemId: i.itemB, value: "1", unit: "g" }],
+    }),
+  "cooking.get": (c, i) => c.cooking.get({ id: i.cookB }),
+  "cooking.undo": (c, i) => c.cooking.undo({ id: i.cookB }),
 };
 
 describe("authorization boundary", () => {
@@ -164,6 +203,10 @@ describe("authorization boundary", () => {
       "shopping.updateItem",
       "shopping.setChecked",
       "shopping.removeItem",
+      "cooking.preview",
+      "cooking.confirm",
+      "cooking.get",
+      "cooking.undo",
     ]) {
       await expect(calls[name]!(as(a), ids)).rejects.toMatchObject({ code: "NOT_FOUND" });
     }
@@ -173,6 +216,9 @@ describe("authorization boundary", () => {
     const itemB = (await as(b).pantry.list()).find((i) => i.id === ids.itemB);
     expect(itemB).toMatchObject({ name: "Flour", archived: false });
     expect(await as(b).pantry.events({ id: ids.itemB })).toHaveLength(1);
+    const cookB = await as(b).cooking.get({ id: ids.cookB });
+    expect(cookB).toMatchObject({ undone: false, canUndo: true });
+    expect(cookB.deductions).toHaveLength(1);
     const listB = (await as(b).shopping.get()).items;
     expect(listB.map((i) => i.id)).toContain(ids.shopB);
     expect(listB.find((i) => i.id === ids.shopB)).toMatchObject({

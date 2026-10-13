@@ -342,6 +342,8 @@ export const pantryRouter = router({
       );
     const event = assertFound(found[0]);
     if (event.pantryItemId === null) throw err("NOT_FOUND", "NOT_FOUND");
+    // A cook owns its events: its consume events and the corrections written by its undo.
+    if (event.cookingRecordId !== null) throw err("CONFLICT", "USE_COOK_UNDO");
     const row = await lockItem(ctx.tx, ctx.householdId, event.pantryItemId);
     const latest = await ctx.tx
       .select({ id: inventoryEvents.id })

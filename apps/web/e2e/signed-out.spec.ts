@@ -58,6 +58,38 @@ test.describe("signed-out behavior", () => {
     expect(clear.status()).toBe(401);
   });
 
+  test("cooking pages redirect signed-out visitors, and the cooking API rejects anonymous callers", async ({
+    page,
+    request,
+  }) => {
+    for (const path of [
+      "/recipes/00000000-0000-4000-8000-000000000000/cooked",
+      "/cooking/00000000-0000-4000-8000-000000000000",
+    ]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/sign-in\?reason=signed-out/);
+    }
+    const id = "00000000-0000-4000-8000-000000000000";
+    for (const path of [
+      `cooking.preview?input=${encodeURIComponent(JSON.stringify({ recipeId: id }))}`,
+      `cooking.get?input=${encodeURIComponent(JSON.stringify({ id }))}`,
+    ]) {
+      expect((await request.get(`/api/trpc/${path}`)).status()).toBe(401);
+    }
+    const confirm = await request.post("/api/trpc/cooking.confirm", {
+      data: {
+        idempotencyKey: id,
+        recipeVersionId: id,
+        servings: 4,
+        allocations: [{ position: 1, pantryItemId: id, value: "1", unit: "g" }],
+      },
+    });
+    expect(confirm.status()).toBe(401);
+    expect(await confirm.text()).not.toMatch(/stack|select |postgres/i);
+    const undo = await request.post("/api/trpc/cooking.undo", { data: { id } });
+    expect(undo.status()).toBe(401);
+  });
+
   test("recipe API procedures reject anonymous callers", async ({ request }) => {
     expect((await request.get("/api/trpc/recipes.list?input=%7B%7D")).status()).toBe(401);
     const write = await request.post("/api/trpc/recipes.create", {

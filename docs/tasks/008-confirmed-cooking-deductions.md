@@ -155,7 +155,7 @@ Class A check against T008-A11: new tables plus a nullable column and a new comp
 - `mergeAllocations(list)`: sums by item id (rejecting mixed units for one item) and returns per-item totals sorted by item id. This is the first step of validation (T008-A13).
 - `validateCook(totals, lockedItems)`: for each total, in order: item exists and is not archived, is deductible, unit matches the item's unit, total greater than zero, total not above the item's current value. Returns the per-item next quantity or a typed error (`not_found`, `archived`, `not_deductible`, `unit_mismatch`, `not_positive`, `exceeds_quantity`).
 - `deductQuantity(stored, amount)`: returns the new `StoredQuantity` with value reduced (zero allowed, never negative), `issues` cleared, `originalText` regenerated like `adjustStoredQuantity`.
-- `canonicalCookInput(versionId, servings, totals)`: the canonical string `versionId|servings|itemId:value:unit,...` with items sorted by item id and each value written as a plain decimal with no exponent and no trailing zeros (`1.0` and `1` give `1`; input values must match `^[0-9]{1,12}(\.[0-9]{1,6})?$`, no leading zeros), hashed with SHA-256 in the API layer (domain stays free of Node APIs). The hash uses the final merged per-item totals. Mixed units for one item are rejected as `UNIT_MISMATCH`.
+- `canonicalCookInput(versionId, servings, totals)`: the canonical string `versionId|servings|itemId:value:unit,...` with items sorted by item id and each value written as a plain decimal with no exponent and no trailing zeros (`1.0` and `1` give `1`; input values must match `^(0|[1-9][0-9]{0,11})(\.[0-9]{1,38})?$`, no leading zeros (up to 38 decimal places so an exact proposal such as a third of a cup round-trips)), hashed with SHA-256 in the API layer (domain stays free of Node APIs). The hash uses the final merged per-item totals. Mixed units for one item are rejected as `UNIT_MISMATCH`.
 
 ### 4. API contract (`packages/api/src/cooking.ts`; one owner, see Locks)
 
@@ -170,7 +170,7 @@ All procedures use `householdProcedure` (active session, household membership, o
 
 Also changed (the only edit to `pantry.ts`): `pantry.undo` rejects (CONFLICT `USE_COOK_UNDO`) any event whose `cooking_record_id` is not null, which covers both a cook's `consume` events and the `correct` events written by the cook undo (T008-A9). `cooking.ts` has its own event insert and item lock helpers, so the shared `recordEvent` and `lockItem` in `pantry.ts` stay unexported and unchanged. No other existing procedure changes; `shopping.*` is untouched (AC20).
 
-Validation order (so each token is deterministic and testable): shape and size limits; `DUPLICATE_ALLOCATION` (same position and item twice); `BAD_POSITION`; per-item merge and `UNIT_MISMATCH`; replay or key check; then after the locks, per item in id order: `NOT_FOUND`, `ARCHIVED`, `NOT_DEDUCTIBLE` (including a pair that is not a candidate for that line), `UNIT_MISMATCH` against the item's own unit, `AMOUNT_NOT_POSITIVE`, `EXCEEDS_QUANTITY`. The crafted overdraw of AC22 uses distinct positions, so it reaches `EXCEEDS_QUANTITY`.
+Validation order (so each token is deterministic and testable): shape and size limits; `DUPLICATE_ALLOCATION` (same position and item twice); per-item merge and `UNIT_MISMATCH`; replay or key check (a replay succeeds even if the recipe version has since become unreadable); then the version is checked as readable and `BAD_POSITION` is raised; then after the locks, per item in id order: `NOT_FOUND`, `ARCHIVED`, `NOT_DEDUCTIBLE` (including a pair that is not a candidate for that line), `UNIT_MISMATCH` against the item's own unit, `AMOUNT_NOT_POSITIVE`, `EXCEEDS_QUANTITY`. The crafted overdraw of AC22 uses distinct positions, so it reaches `EXCEEDS_QUANTITY`.
 
 Error tokens: `NOT_FOUND`; `BAD_REQUEST`: `AMOUNT_NOT_POSITIVE`, `UNIT_MISMATCH`, `NOT_DEDUCTIBLE`, `EXCEEDS_QUANTITY`, `BAD_POSITION`, `DUPLICATE_ALLOCATION` (same position and item twice); `CONFLICT`: `ARCHIVED`, `KEY_REUSED`, `NOT_LATEST`, `USE_COOK_UNDO`, `BUSY` (a lock wait timed out; safe to retry with the same key).
 
@@ -233,6 +233,21 @@ New page `apps/web/app/(app)/recipes/[id]/cooked` (review) and `apps/web/app/(ap
 - `occurred_at` ordering uses application time taken after the locks are held; tie-breaking by `created_at` then id keeps the order deterministic. A pre-existing weakness of `pantry.undo` ordering by timestamp is not changed here.
 - Concurrency cannot be exercised on PGlite; hosted verification closes that gap.
 - Hosted Verification depends on credentials being provisioned (section 1).
+
+## Implementation status
+
+Implemented 2026-10-13 on branch `claude/relaxed-bell-igb0db` (Implementation gate): migration `0007_cooking.sql` and `.down.sql`; Drizzle schema; `packages/domain/src/cooking.ts` (`proposeDeductions`, `mergeAllocations`, `canonicalCookInput`, `validateCook`, `deductQuantity`, `consume` event type); `packages/api/src/cooking.ts` (`cooking.preview`, `confirm`, `get`, `undo`); the `pantry.undo` guard; web pages `/recipes/[id]/cooked` and `/cooking/[id]` with an "I cooked this" link on the recipe; tests at every layer. `packages/api/src/shopping.ts` has no changes (AC20).
+
+Local results at the Implementation gate: `pnpm check` passes; `pnpm test` passes (domain 302, database 37, API 180, web 101); `pnpm build` passes; Playwright 17 passed (run with a temporary local config that points at the sandbox's Chromium; the committed config is unchanged and CI installs its own browser).
+
+Design amendments made during implementation (all within the approved scope; none weakens a criterion):
+
+- T008-IA1. **Transaction rollback fix in `packages/api/src/trpc.ts`.** tRPC's `next()` returns a failed result instead of throwing, so `authedProcedure` committed the transaction even when a procedure failed after writing. The design's guarantees (a failed attempt leaves nothing and frees the key, AC10, AC13) depend on rollback, so a failed result now rolls the transaction back and is returned unchanged. This is a shared change and affects every procedure; previously all other procedures validated before writing, so none relied on the old behavior, and the full suite passes. Regression test: `packages/api/test/transaction.test.ts`. Reported to the Portfolio PM as a latent defect.
+- T008-IA2. Decimal input allows up to 38 decimal places (see Design note 3).
+- T008-IA3. Validation order places the replay check before the version-readability check (see Design note 4).
+- T008-IA4. `.env.example` gains a placeholder `SUPABASE_SECRET_KEY` for the Release Manager's hosted verification script.
+
+Known limits: PGlite is single connection, so true parallel contention, deadlock freedom, and lock-wait behavior are Hosted Verification items; the Q-TESTACCT credentials are a Hosted Verification precondition; no manual screen-reader session has been run (axe scans and keyboard tests cover the new pages).
 
 ## Design review
 

@@ -15,10 +15,35 @@ const t = initTRPC.context<Context>().create({
 export const router = t.router;
 export const createCallerFactory = t.createCallerFactory;
 
-/** Signed-in only. Runs the whole procedure in one RLS-scoped transaction. */
+/** Thrown inside the transaction to make it roll back; the failed result travels separately. */
+class Rollback extends Error {
+  constructor() {
+    super("ROLLBACK");
+  }
+}
+
+/**
+ * Signed-in only. Runs the whole procedure in one RLS-scoped transaction.
+ * tRPC's `next()` returns a failed result instead of throwing, so a procedure that
+ * wrote and then failed would otherwise be committed. A failed result is turned into
+ * a rollback here and handed back unchanged, so clients see the same error.
+ */
 export const authedProcedure = t.procedure.use(async ({ ctx, next }) => {
   const authUserId = requireActiveSession(ctx.session);
-  return withUserScope(ctx.db, authUserId, (tx) => next({ ctx: { authUserId, tx } }));
+  const failure: { result?: unknown } = {};
+  try {
+    return await withUserScope(ctx.db, authUserId, async (tx) => {
+      const result = await next({ ctx: { authUserId, tx } });
+      if (!result.ok) {
+        failure.result = result;
+        throw new Rollback();
+      }
+      return result;
+    });
+  } catch (e) {
+    if (e instanceof Rollback) return failure.result as never;
+    throw e;
+  }
 });
 
 /** Signed-in with an active household membership; ctx carries the household. */

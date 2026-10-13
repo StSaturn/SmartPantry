@@ -18,6 +18,8 @@ export type ScreenError =
   | { kind: "amount"; line: number; reason: "ambiguous_unit" | "invalid_amount" | "invalid_range" }
   | { kind: "stale-undo" }
   | { kind: "not-adjustable" }
+  | { kind: "cook-changed" }
+  | { kind: "busy" }
   | { kind: "offline" }
   | { kind: "unknown" };
 
@@ -30,6 +32,9 @@ export function toScreenError(error: unknown): ScreenError {
     }
     if (code === "FORBIDDEN") return { kind: "denied" };
     if (code === "NOT_FOUND") return { kind: "not-found" };
+    if (error.message === "EXCEEDS_QUANTITY" || error.message === "NOT_DEDUCTIBLE")
+      return { kind: "cook-changed" };
+    if (error.message === "BUSY") return { kind: "busy" };
     if (error.message === "ARCHIVED") return { kind: "archived" };
     if (error.message === "CURATED_READ_ONLY") return { kind: "curated" };
     const amount = /^AMOUNT_(AMBIGUOUS_UNIT|INVALID_AMOUNT|INVALID_RANGE):(\d+)$/.exec(
