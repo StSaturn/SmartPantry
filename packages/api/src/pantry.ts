@@ -143,6 +143,7 @@ async function recordEvent(
   change: Pick<InventoryChange, "before" | "after">,
   state: PantryItemState,
   revertsEventId: string | null = null,
+  at: Date,
 ): Promise<string> {
   const touchesQuantity = change.after.quantity !== undefined;
   const [row] = await tx
@@ -154,6 +155,11 @@ async function recordEvent(
       eventType: type,
       payload: { before: change.before, after: change.after },
       revertsEventId,
+      // Explicit, like cooking events: the database default is the transaction START time,
+      // which is taken before a request waits for the item lock and so can sort an edit
+      // before the change it actually followed.
+      occurredAt: at,
+      createdAt: at,
       quantityValue: touchesQuantity ? state.quantity.value : null,
       quantityUnit: touchesQuantity ? state.quantity.unit : null,
       originalText: touchesQuantity ? state.quantity.originalText : null,
@@ -182,12 +188,14 @@ async function commitChange(
   change: Pick<InventoryChange, "before" | "after">,
   revertsEventId: string | null = null,
 ): Promise<{ item: PantryItemDTO; eventId: string }> {
+  // Taken after the caller locked the item, and used for both the row and its event.
+  const now = new Date();
   const [updated] = await tx
     .update(pantryItems)
-    .set(stateColumns(next, new Date()))
+    .set(stateColumns(next, now))
     .where(and(eq(pantryItems.id, row.id), eq(pantryItems.householdId, access.householdId)))
     .returning();
-  const eventId = await recordEvent(tx, access, row.id, type, change, next, revertsEventId);
+  const eventId = await recordEvent(tx, access, row.id, type, change, next, revertsEventId, now);
   return { item: toDTO(assertFound(updated)), eventId };
 }
 
@@ -255,6 +263,8 @@ export const pantryRouter = router({
       "add",
       { before: {}, after: state },
       state,
+      null,
+      now,
     );
     return { item: toDTO(created), eventId };
   }),

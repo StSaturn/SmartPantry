@@ -2,6 +2,24 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test.describe("signed-out behavior", () => {
+  test("the sign-in page has an icon and logs no failed requests or console errors (HV-2)", async ({
+    page,
+  }) => {
+    const bad: string[] = [];
+    page.on("console", (m) => {
+      if (m.type() === "error" || m.type() === "warning") bad.push(m.text());
+    });
+    page.on("response", (r) => {
+      if (r.status() >= 400) bad.push(`${r.status()} ${new URL(r.url()).pathname}`);
+    });
+    await page.goto("/sign-in");
+    const href = await page.locator('link[rel~="icon"]').first().getAttribute("href");
+    expect(href).toBeTruthy();
+    expect((await page.request.get(href!)).status()).toBe(200);
+    await page.waitForLoadState("networkidle");
+    expect(bad).toEqual([]);
+  });
+
   test("a protected page redirects to sign-in with a clear message", async ({ page }) => {
     await page.goto("/preferences");
     await expect(page).toHaveURL(/\/sign-in\?reason=signed-out/);
