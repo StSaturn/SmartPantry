@@ -467,7 +467,7 @@ The script, signed-in browser step list, and cleanup plan are in
 
 ### QA verdict (owner)
 
-Ready for approver review at product commit `429f651`, with these stated conditions. All 25 criteria have passing local evidence; seven of them have hosted items still open by design. No Critical or High finding. QA-2 is Medium and resolved for the named cases; R1 to R3 are real, reproduced bypasses of a narrower guarantee that stays open until the Portfolio PM accepts or rejects them (they cross no household boundary and equal abilities members already have on their own pantry). Product code is frozen at `429f651`. QA's two new test files, this section, and the hosted script are uncommitted and will form the final head commit that the approver reruns; a separate session must review the two new test files before they count as evidence.
+Ready for approver review at product commit `429f651`, with these stated conditions. All 25 criteria have passing local evidence; seven of them have hosted items still open by design. No Critical or High finding. QA-2 is Medium and resolved for the named cases; R1 to R3 are real, reproduced bypasses of a narrower guarantee that stays open until the Portfolio PM accepts or rejects them (they cross no household boundary and equal abilities members already have on their own pantry). Product code is frozen at `429f651`. QA's two new test files, this section, and the hosted script were committed in the head commit `17cb3db`, which the approver reran in full (see "Gate 5 sign-off (reopened QA)"); a separate session must review the two new test files before they count as evidence.
 
 ### Earlier re-verification at b16eacf (history)
 
