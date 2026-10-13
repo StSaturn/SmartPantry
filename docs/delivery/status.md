@@ -34,9 +34,9 @@ Last updated: 2026-10-13 (Task 008 Implementation)
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 008 | Implementation | Domain/API Engineer |
+| Schema-spanning (limit 1) | Task 008 | Implementation done, review fixes made; Independent QA next | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
-| Docs-only (no limit) | Task 008 (schema-spanning) | Implementation, review fixes verified; Independent QA next | Domain/API Engineer, Client Engineer |
+| Docs-only (no limit) | None | | |
 
 ## Locks
 
