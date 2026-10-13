@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (Task 008 Independent QA)
+Last updated: 2026-10-13 (Task 008 Hosted Verification, blocked on preconditions)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; no implementation started) |
-| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Implementation passed; Independent QA in progress on branch `claude/relaxed-bell-igb0db`; migration `0007` is prepared and NOT applied to any hosted project |
-| Gate | Independent QA (Task 008). Specification, Design/Architecture, and Implementation passed 2026-10-13 |
+| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Local gates passed on branch `claude/relaxed-bell-igb0db`; migration `0007` is prepared and NOT applied to any hosted project |
+| Gate | Hosted Verification (Task 008), BLOCKED. Specification, Design/Architecture, Implementation, and Independent QA passed 2026-10-13 |
 | Owner | Delivery Lead |
-| Blockers | None for the local gates. Hosted Verification needs Supabase credentials in the environment secret store (see Q-TESTACCT feasibility in the Task 008 design note), and Portfolio PM approval of the Class A migration after Independent QA |
+| Blockers | Hosted Verification preconditions: (1) Supabase credentials (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, `SUPABASE_SECRET_KEY`) must exist in the environment secret store; none are present in the current session. (2) The Portfolio PM must audit and record the Class A approval for migration 0007 (table below). (3) A CI run on the commit under test requires a pull request, which has not been opened |
 | Decisions needed | None open. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
 | Latest CI | Merge commit `80fe5ba` on `main`: run 38414910283, passed. Pull request 1 run 38414429822 on `4604242` also passed |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
-| Next task | Task 008 Hosted Verification after Independent QA and the Portfolio PM Class A approval. No other Phase 2 task is started |
+| Next task | Task 008 Hosted Verification once the three preconditions above are met. No other Phase 2 task is started |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-13 (Task 008 Independent QA)
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 008 | Independent QA | Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | Task 008 | Hosted Verification (blocked) | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -71,7 +71,7 @@ Manager applies. Class B approvals by the founder are recorded here too.
 | No. | Task | Gate | State |
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
-| 008 | Confirmed post-cooking pantry deductions | Implementation | Active (go recorded 2026-10-13) |
+| 008 | Confirmed post-cooking pantry deductions | Hosted Verification | Active, blocked on preconditions (go recorded 2026-10-13) |
 | 009 | Fullness bands and reconciliation | | Proposed |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
@@ -111,6 +111,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Design/Architecture | Implementation | Technical Lead seat (design note) | Independent QA reviewer (testability): Pass with changes, 10 findings resolved | Task file "Design note" and "Design review"; Q-TESTACCT feasible; migration 0007 and contract owner locked |
 | 2026-10-13 | 008 | Implementation | Implementation (review fixes) | Domain/API Engineer, Client Engineer (author session) | Technical Lead reviewer session (did not write the code): Approve with changes, 8 findings, required ones fixed in commit after `dd6fad4` | Task file "Implementation status"; local `pnpm check`, `pnpm test`, `pnpm build`, Playwright green |
 | 2026-10-13 | 008 | Implementation | Independent QA | Domain/API Engineer, Client Engineer | Technical Lead reviewer session: Approve (re-verified after fixes) | Fresh local run: `pnpm check`, `pnpm test` (303, 37, 181, 104), `pnpm build`, Playwright 17 passed |
+| 2026-10-13 | 008 | Independent QA | Hosted Verification (blocked) | Independent QA owner session | Separate Technical Lead reviewer session: Approve with changes (made); Release Manager completeness check passed | Task file "Independent QA" and "Gate 5 sign-off"; QA found no Critical, High, or Medium findings; hosted items H1 to H7 open |
 
 ## Latest consolidated report
 

@@ -35,6 +35,11 @@ export function toScreenError(error: unknown): ScreenError {
     if (error.message === "EXCEEDS_QUANTITY" || error.message === "NOT_DEDUCTIBLE")
       return { kind: "cook-changed" };
     if (error.message === "BUSY") return { kind: "busy" };
+    if (error.message === "AMOUNT_TOO_PRECISE")
+      return {
+        kind: "validation",
+        message: "Use a larger amount; that one is too small to count.",
+      };
     if (error.message === "ARCHIVED") return { kind: "archived" };
     if (error.message === "CURATED_READ_ONLY") return { kind: "curated" };
     const amount = /^AMOUNT_(AMBIGUOUS_UNIT|INVALID_AMOUNT|INVALID_RANGE):(\d+)$/.exec(

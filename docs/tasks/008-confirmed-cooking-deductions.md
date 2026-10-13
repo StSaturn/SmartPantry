@@ -95,7 +95,7 @@ Reads and writes private household data (pantry, recipes cooked). The cooking re
 
 ## Delivery record
 
-- Gate: Independent QA (Specification, Design/Architecture, and Implementation passed 2026-10-13; go recorded)
+- Gate: Hosted Verification (Specification, Design/Architecture, Implementation, and Independent QA passed 2026-10-13; go recorded). Blocked: see Hosted Verification preconditions in `delivery/status.md`
 - Roles held: Delivery Lead and Product/UX Designer (author session); Technical Lead seat for Specification review (independent reviewer subagent); Independent QA, Release Manager, engineers: not yet assigned
 - Locks (migration number, API contract owner): none yet; reserved at Design/Architecture
 - Migration class and delegation: expected Class A (T008-A11). Delegation line, verbatim: "development migration approval delegated to the Portfolio PM for additive, non-destructive migrations" (approved, T008-D3)
@@ -307,11 +307,11 @@ docs/delivery/phase-gates.md.
 ## Independent QA
 
 Owner: Independent QA Engineer session (did not write the implementation or its
-tests). Approver: a separate Technical Lead or second QA session (not yet
-assigned; the owner does not approve its own gate). Commit under test:
-`36e805c` on `claude/relaxed-bell-igb0db`. QA added four new test files and the
-hosted verification script; no product source, migration, or existing test was
-changed. The Implementation status text above was treated as a claim; every row
+tests). Approver: a separate Technical Lead reviewer session that
+implemented neither the feature nor the QA evidence (the owner does not approve its own gate). Commit under test:
+`36e805c`, re-verified at `b16eacf`, with the approver's reruns at `5b89096`, on `claude/relaxed-bell-igb0db`. QA added three new test files and the
+hosted verification script. QA changed no product source, migration, or existing test; the Delivery Lead
+fixed QA-1 and QA-3 in product code and added one domain test (IA6). The Implementation status text above was treated as a claim; every row
 below was rerun by QA.
 
 ### Check results (fresh, at 36e805c and rerun at b16eacf, forced past the Turborepo cache)
@@ -410,3 +410,11 @@ Ready for approver review. All 24 criteria have passing local evidence, six of t
 - New probes in `packages/domain/test/qa-cooking.test.ts` (5 tests, all pass): 38 magnitudes from 1e-1 to 1e-38 against held quantities 1, 1000, 1000.5, 123456789.123456789 and 999999999999 (never a no-op, never negative, refusals are exactly `too_precise`); the cutoff is monotone; 1e-30 beside 1000; ordinary thirds against 1000 and 999999999999 are accepted; the full quantity is accepted; 200 summed 38-decimal values stay within 1e-36 of the exact sum and keep the same fingerprint when reordered; 12 non-plain strings rejected and 5 plain ones accepted by the domain itself.
 - Observation: the guard refuses only a deduction that changes nothing. Amounts that fit the 40 digit precision are exact (checked 1e-37, 1.5e-37, 5e-37 against 1000: no drift). No new finding.
 - QA-2 (accepted, own household data only, trigger is a candidate for a later migration) and QA-4 (accepted as a follow-up, product decision outside this task, carried to status follow-ups): dispositions are sensible. QA-5 and QA-6 match the specification.
+
+### Gate 5 sign-off
+
+- Approver: a separate Technical Lead reviewer session (reviewed the implementation but did not write it, and did not author the QA evidence). Verdict at `5b89096`: Approve with changes. The approver reran `pnpm check`, `pnpm test` (domain 324, database 37, API 216, web 112), and a targeted sample covering every boundary and high-risk row (API 153, database 13, domain 49, web 8), found the QA-authored tests free of sleeps, skips, order dependence, and tautologies, and ruled they may count as evidence.
+- Changes requested and made after `5b89096`: corrected the QA record wording and commits above; tightened the QA-1 API test so it requires `AMOUNT_TOO_PRECISE` and nothing written; mapped `AMOUNT_TOO_PRECISE` to a clear message in the web client, with a test.
+- Technical Lead dispositions: QA-2 accepted (own household only), QA-4 follow-up (Task 006 behavior), QA-5 and QA-6 as specified.
+- Release Manager completeness check (before Hosted Verification, 2026-10-13): matrix covers all 24 criteria; every finding has a disposition; approver and commit SHAs recorded; QA-authored tests reviewed by a separate session; hosted script and cleanup plan exist (`008-hosted-verification-script.md`). Complete.
+- Gate 5 result: PASSED 2026-10-13. Hosted items H1 to H7 stay open for Gate 6.

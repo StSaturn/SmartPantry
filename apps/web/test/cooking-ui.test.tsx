@@ -294,6 +294,14 @@ describe("CookReview", () => {
     await waitFor(() => expect(api.cooking.preview.query).toHaveBeenCalledTimes(2));
   });
 
+  it("explains an amount too small to count", async () => {
+    const user = userEvent.setup();
+    api.cooking.confirm.mutate.mockRejectedValueOnce(apiError("BAD_REQUEST", "AMOUNT_TOO_PRECISE"));
+    render(<CookReview recipeId="r1" />);
+    await user.click(await screen.findByRole("button", { name: /Confirm and deduct/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/too small to count/);
+  });
+
   it("recomputes for new servings and rejects invalid entries with an announced message", async () => {
     const user = userEvent.setup();
     render(<CookReview recipeId="r1" initialServings={4} />);

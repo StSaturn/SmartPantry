@@ -315,15 +315,12 @@ describe("QA: crafted confirm requests", () => {
     const r = await h.recipe("Tiny", [["100 g", "rice", "white-rice"]]);
     const before = await totals();
     const tiny = "0.00000000000000000000000000000000000001"; // 1e-38 against 1000
-    let applied = true;
-    try {
-      await h.confirm(r.versionId, [alloc(1, rice, tiny)]);
-    } catch {
-      applied = false;
-    }
-    // Correct behavior: either rejected with nothing written, or the quantity really fell by `tiny`.
-    if (!applied) expect(await totals()).toEqual(before);
-    else expect(await qty(rice)).not.toBe("1000");
+    // Tightened after approver review: it must be refused for exactly this reason, with nothing written.
+    await expect(h.confirm(r.versionId, [alloc(1, rice, tiny)])).rejects.toMatchObject({
+      message: "AMOUNT_TOO_PRECISE",
+    });
+    expect(await totals()).toEqual(before);
+    expect(await qty(rice)).toBe("1000");
   });
 });
 
