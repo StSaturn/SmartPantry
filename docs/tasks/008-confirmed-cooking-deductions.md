@@ -1,6 +1,6 @@
 # Task 008: Confirmed post-cooking pantry deductions
 
-- Status: In progress. Hosted Verification PASSED (rerun after the HV-1 fix, pooler comparison and manual VoiceOver pass complete). Closure evidence prepared; Done only after the pull request is merged with green CI on the merge commit and the Portfolio PM final audit is recorded. (Specification gate passed 2026-10-13; go recorded in `delivery/status.md`; depends on 002, 003, 004, 005, 006, 007, all Done)
+- Status: In progress. Hosted Verification NOT complete: everything passed on the rerun (HV-1 fixed, pooler comparison done) except H4 steps 11 to 13, which are not certified (no cooking record appeared in the database in two prepared VoiceOver sessions). Not Done. (Specification gate passed 2026-10-13; go recorded in `delivery/status.md`; depends on 002, 003, 004, 005, 006, 007, all Done)
 - Owner:
 - Related decision/docs: `product/roadmap.md` (Phase 2, P0), `product/mvp.md` (automatic deduction without confirmation is excluded), `product/user-stories.md` US-2.1, `architecture/data-model.md` (InventoryEvent, PantryAllocation, invariants), `architecture/security-privacy.md` (high-risk confirmations: decrementing multiple pantry quantities), `delivery/phase-2-plan.md` (Task 008), `delivery/phase-gates.md`, `delivery/quality-strategy.md`, Tasks 004, 006, 007
 
@@ -95,6 +95,8 @@ Reads and writes private household data (pantry, recipes cooked). The cooking re
 - Design/Architecture gate item: confirm the ephemeral test identity is feasible with supported Supabase administrative tooling without exposing secrets or changing production authentication; if not, stop and present one concise Q-TESTACCT escalation.
 
 ## Delivery record
+
+> HISTORICAL snapshot written at the Specification gate. The "not started" and "Awaiting Portfolio PM approval" lines below are superseded; the current state is in the Status line, `delivery/status.md`, and the last sections of this file.
 
 - Gate: Awaiting Portfolio PM approval before Hosted Verification (Specification passed; Design/Architecture, Implementation, and Independent QA reopened by the 2026-10-13 Portfolio PM audit and passed again at `17cb3db`). Hosted Verification is not open
 - Roles held: Delivery Lead and Product/UX Designer (author session); Technical Lead seat for Specification review (independent reviewer subagent); Independent QA, Release Manager, engineers: not yet assigned
@@ -456,7 +458,7 @@ New findings from this reopening: none. Observation only: two cooks on the same 
 - H1. True parallel concurrency on real separate connections: same-key race, undo vs undo, undo vs pantry edit, rolled-back first request frees the key, lock timeout to `BUSY`, opposed item order; 20 iterations with zero `40P01` (AC13, AC15a). Deferred constraint triggers add commit-time reads of the item rows: the same cases must also show no deadlock and no commit-time failure under contention.
 - H2. Hosted catalog and direct-SQL checks for both new tables, both functions, and all three triggers: RLS, policies, column-level grants (no `created_txid` insert, no delete or truncate), anon denial, composite foreign keys, no `PUBLIC` or `anon` execute on the functions, triggers enabled (`tgenabled = 'O'`) (AC16, AC21, AC23).
 - H3. Signed-in Chrome pass with the Q-TESTACCT ephemeral identity: slow and offline states, double click, keyboard, in-browser axe (AC17, AC18).
-- H4. Manual screen reader session (not run; open residual risk, AC18).
+- H4. Manual screen reader session (AC18). [Historical: not run at QA time. Current: steps 1 to 10 reported passed by the observer; steps 11 to 13 NOT certified, see the last section.]
 - H5. Migration 0007 preflight (neither table, neither function, no `cooking_record_id` column), apply in one transaction, post-checks, and exact cleanup counts for `cooking_records` and `cooking_deductions` (AC21).
 - H6. Database clock versus application clock ordering of event timestamps on the hosted service. Script step 6.14.
 - H7. Class A approval for migration 0007 recorded by the Portfolio PM before apply, including acceptance or rejection of R1 to R3.
@@ -498,7 +500,7 @@ Ready for approver review at product commit `429f651`, with these stated conditi
 
 Migration 0007 is APPROVED as Class A for the hosted development project, by the Codex Portfolio PM - Smart Pantry project thread. Lineage: implementation `429f651`, QA tested head `17cb3db`, reviewed head `d2cdfea` (tests and docs only). Rollback tested locally. R1, R2, and R3 are ACCEPTED for Phase 2 hosted development as residual risks (not resolved defects). The approval is void if migration 0007, product, API, domain, or client code, authorization behavior, or the database design changes after this lineage; the exact tree hashes are recorded in `delivery/status.md`. Hardening follow-up `H-R1-3` (reconsider R1 to R3 before production or multi-member release) is required and is not part of this task. The approval does not authorize a production migration or release, or closure of a founder-only gate.
 
-## Hosted Verification and consolidated report (2026-10-13)
+## Hosted Verification and consolidated report (2026-10-13) (HISTORICAL: first hosted run, Gate 6 failed on HV-1; superseded by the rerun sections below)
 
 Full evidence: `008-hosted-verification-record.md`. Result: **Gate 6 FAILED. Task 008 does not qualify as Done.** It returns to Implementation for HV-1, with a regression test required before a rerun (`phase-gates.md`, Gate 6 transitions). Product code was not changed.
 
@@ -532,7 +534,9 @@ Evidence: `008-hosted-verification-record-rerun.md`. Portfolio PM decision recor
 10. Decisions needed: (a) supply a genuine Supabase session-pooler connection string. `DATABASE_POOLER_URL` currently equals `DATABASE_URL` (direct, port 5432), so it is not a pooler. (b) Portfolio PM ruling on H4 (accept as residual, or run).
 11. Next: after (a), rerun 7.7a, 7.7b, 7.7d through the pooler and compare with the direct results, then Closure review. Task 009 is not started.
 
-## Closure package (2026-10-13)
+## Closure package (2026-10-13) (SUPERSEDED in part: see "Closure package update after the H4 steps 11 to 13 rerun" below)
+
+> HISTORICAL as to Hosted Verification having passed and H4 being complete. The update at the end of this file is current.
 
 Consolidated report, final. Evidence: `008-hosted-verification-record.md` (first run, failed on HV-1), `008-hosted-verification-record-rerun.md` (rerun, pooler comparison, H4), `008-h4-voiceover-checklist.md`.
 
@@ -547,3 +551,11 @@ Consolidated report, final. Evidence: `008-hosted-verification-record.md` (first
 9. Residual risks: R1 to R3 (accepted by the Portfolio PM, `status.md`); R4 same-millisecond event ties and multi-instance clock skew (Low, development-only, approved; hardening required before beta or multi-instance deployment: a per-item sequence or database-assigned monotonic ordering, or a consistent `id` tiebreak is a stop-gap only, since a random id is not a real ordering); H4 provenance observation (empty cooking-record count in the prepared household, see the rerun record); transaction-mode pooler untested; `H-R1-3` hardening stays OUTSIDE Task 008.
 10. Decisions requiring the founder or Portfolio PM: confirm the H4 provenance of steps 11 to 13 (H4 is accepted by PM ruling; provenance unconfirmed) or have those steps rerun with the cooking-record count captured; record the final audit; merge when ready (not done by this session).
 11. Next: Portfolio PM audit and merge; then Task 009 starts at its own Intake. Task 009 was not started.
+
+### Closure package update after the H4 steps 11 to 13 rerun (2026-10-13)
+
+This update SUPERSEDES the Closure package above wherever they differ. The earlier statements that Hosted Verification passed, that H4 was complete (13 of 13), or that it was accepted with unconfirmed provenance are HISTORICAL.
+
+- Gate 6 (Hosted Verification): NOT complete. Reason: H4 steps 11 to 13 (confirm, change link, undo) are not certified. In the dedicated isolated rerun the hosted database showed 0 cooking records after the observer said the steps were done, so the one record, undone mark, linked deductions and correction events, and restored quantities could not be verified. Steps 1 to 10 are reported passed by the observer (not database-dependent).
+- Everything else stands: HV-1 fixed and verified; HV-2 fixed; sections 4 to 8 pass; Session pooler comparison identical to direct; cleanup exact after every session; R4 recorded as a Low development-only residual risk; `H-R1-3` outside this task.
+- Task 008 does NOT qualify as Done. Needed: a database-verified repeat of H4 steps 11 to 13 (or an explicit Portfolio PM acceptance of that risk), then the merge, green CI on the merge commit, and the Portfolio PM audit.

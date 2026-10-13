@@ -4,7 +4,9 @@ Rerun of Gate 6 on 2026-10-13 after the Portfolio PM decision. Earlier record: `
 
 No credential, token, link, session value, user id, household id, or connection string appears here. The harness was kept outside the repository. Migration 0007 was NOT reapplied or modified (blob `273b7b75` unchanged; preflight and post-run snapshots of every pre-existing object are identical to the original BEFORE snapshot). No founder data and no curated recipe was touched.
 
-## Gate 6 verdict: PASSED, pending Independent QA sign-off (updated after the pooler and H4 evidence below)
+## Gate 6 verdict: NOT COMPLETE (H4 steps 11 to 13 not certified; everything else passed)
+
+Current state, after the dedicated rerun of steps 11 to 13 (last section of this record): HV-1, HV-2, sections 4 to 8 and the pooler comparison pass; H4 steps 1 to 10 are reported as passed by the observer; H4 steps 11 to 13 are NOT certified, because the hosted database showed no cooking record after the observer's action in two separately prepared sessions. Everything below this paragraph that says H4 was complete or accepted is HISTORICAL and superseded by the last section.
 
 (The earlier text of this section, kept for history: conditional because 7.7e and H4 were outstanding. Both are now closed by the sections at the end of this record.)
 
@@ -14,7 +16,7 @@ HV-1, HV-2, sections 4, 6, 7 (direct connection) and the browser pass pass. Gate
 
 ## Result in one paragraph
 
-HV-1 is resolved on the hosted database: undo versus pantry edit in both queue orders, and confirm versus pantry edit in both queue orders, give the serial result, the expected event order, and a full fold of the event trail equal to the stored quantity, 20 of 20 each, with zero deadlocks. HV-2 is resolved (icon served; the browser console shows zero unexpected errors, the cross-household 404 is recorded as an explicitly expected denial). The rest of sections 4 to 8 pass again, and cleanup returned to the exact BEFORE counts. **One required check could not be run: the session-pooler comparison (7.7e).** `DATABASE_POOLER_URL` is present in `.env.local` but is identical to `DATABASE_URL` (direct connection, port 5432, no pooler host). Evidence: a one-off shape check run by the Release Manager printed only `set; port 5432; poolerHost false; tenantUser false; sameAsDirect true` (not a harness step, no raw log file; values never displayed). It is not a pooler, so the direct-versus-pooler comparison is not possible, and abort rule A4's pooler clause remains unverified. A real session-pooler connection string is needed. The screen reader pass (H4) is also still not run.
+HV-1 is resolved on the hosted database: undo versus pantry edit in both queue orders, and confirm versus pantry edit in both queue orders, give the serial result, the expected event order, and a full fold of the event trail equal to the stored quantity, 20 of 20 each, with zero deadlocks. HV-2 is resolved (icon served; the browser console shows zero unexpected errors, the cross-household 404 is recorded as an explicitly expected denial). The rest of sections 4 to 8 pass again, and cleanup returned to the exact BEFORE counts. **One required check could not be run: the session-pooler comparison (7.7e).** `DATABASE_POOLER_URL` is present in `.env.local` but is identical to `DATABASE_URL` (direct connection, port 5432, no pooler host). Evidence: a one-off shape check run by the Release Manager printed only `set; port 5432; poolerHost false; tenantUser false; sameAsDirect true` (not a harness step, no raw log file; values never displayed). It is not a pooler, so the direct-versus-pooler comparison was not possible at that time. [Superseded: the pooler comparison was completed later, see the pooler section. The manual screen reader pass was attempted; steps 11 to 13 are NOT certified, see the last section.]
 
 ## Fix evidence (local)
 
@@ -26,8 +28,8 @@ HV-1 is resolved on the hosted database: undo versus pantry edit in both queue o
 
 ## Gaps and notes (not hidden)
 
-- G1 (BLOCKER for Done as the PM defined it). Pooled connection comparison not run, see above.
-- G2. Manual screen reader: not run.
+- G1 [SUPERSEDED: closed by the Session pooler comparison below]. Pooled connection comparison was not run at the time of this first rerun.
+- G2 [SUPERSEDED, partly open]. Manual screen reader: not run at the time. Now: steps 1 to 10 reported passed by the observer; steps 11 to 13 not certified (last section).
 - G3. No pantry history list in the web app (browser step 16); the refusal is checked at API level.
 - G4. Weak refusing-control probes from the first QA review are now strengthened: 4.5e and 4.5g tightened; composite foreign key on `(pantry_item_id, household_id)` shown as the refusing control (4.6b); unique index on `consume_event_id` (4.6c) and on `revert_event_id` (4.6d) shown as the refusing controls. The `(cooking_record_id, household_id)` foreign key is checked in the catalog only: the insert guard validates the same pair first, so it cannot be reached on its own.
 - G5. Step 11 is now a real fold over the API-created items (7 folded; the 9 raw-SQL items from section 4 have no `add` event and are skipped by design).
@@ -209,7 +211,7 @@ The BEFORE record is the original preflight (`auth.users` 1, `households` 1, `us
 | 8.19 | pass | T2 opening H1's /cooking/<id>: not-found state with no data | page text: 'Pantry Cook tonight Recipes Shopping Preferences That item no longer exists. Back to the pantry' |
 | 8.20 | pass | axe-core (wcag2a/aa, 2.1 a/aa): review page 0, confirmation page 0, error state 0 violations |  |
 | 8.21 | pass | console: 0 unexpected errors/warnings (1 explicitly expected cross-household denial 404s, 3 during forced offline/expired steps); requests to hosts other than the app and the Supabase project: 0 |  404s: 8.19 /api/trpc/cooking.get |
-| 8.22 | info | screen reader (VoiceOver/NVDA): NOT RUN, no assistive technology can be driven from this session. Recorded as an open residual risk, not passed |  |
+| 8.22 | info | [This browser-pass row stays as written; the manual VoiceOver attempts are in the H4 sections] screen reader (VoiceOver/NVDA): NOT RUN, no assistive technology can be driven from this session. Recorded as an open residual risk, not passed |  |
 | 6.15 | pass | application server log: hits for run label, item/recipe names, or amounts (expect 0) | 6 lines, run label hits 0, uuid hits 0 |
 | C | info | cleanup start | qa-008-20261013-34ac38 |
 | C.a | pass | households deleted; rows left for run households (records,deductions,items,events) | [0,0,0,0] |
@@ -252,7 +254,7 @@ The BEFORE record is the original preflight (`auth.users` 1, `households` 1, `us
 
 - Not tested: the transaction-mode pooler (port 6543). Only the Session pooler was required and supplied.
 
-## H4: manual VoiceOver pass
+## H4: manual VoiceOver pass (HISTORICAL first attempt; steps 11 to 13 superseded by the last section)
 
 Checklist: `008-h4-voiceover-checklist.md`. Prepared session: headed Chrome on the review page of a temporary run-labelled household (run qa-008-20261013-2ad200) from a local production build against the development project. Result as reported by the human observer through the Portfolio PM on 2026-10-13: macOS 27.0.1 (build 26A434), Google Chrome 155.0.8059.40, VoiceOver 10; **all 13 steps Pass**, no blocking failure, nothing confusing, unlabelled, duplicated, or unexpected was reported. This is a manual observation by a person; it is not an axe or accessibility-tree result and is not counted as one.
 
@@ -269,3 +271,24 @@ Open observation (recorded, not hidden): the harness counted 0 cooking records i
 | C.d | pass | AFTER counts equal BEFORE |  |
 
 Final cleanup: after the VoiceOver session the full counts again equal the BEFORE record (cooking tables 0, 12 curated recipes and checksum `3eac2750...` unchanged, no idle transactions, catalog snapshots of all pre-existing objects identical to the post-apply snapshot); the build output was deleted; no server process remained; secret and token patterns: 0 hits in scratch outputs and the repository.
+
+## H4 steps 11 to 13: dedicated isolated rerun (current, supersedes the first attempt for these steps)
+
+Purpose: obtain database-verified evidence for confirm, the change link, and undo, because the first attempt left 0 cooking records. Setup: a new temporary identity, household, pantry data and review page (run qa-008-20261013-c2fc0b), headed Chrome on a local production build, no cleanup until the observer finished. Step H4b.0 confirmed 0 cooking records and 0 deductions before the human action.
+
+Result: after the observer reported steps 11 to 13 finished and "passed all verify", the verification found **0 cooking records** (H4b.2 failed), so the record, undo mark, deductions, correction events and restored quantities could not be checked: there was nothing to check. The same happened in the first attempt. **H4 steps 11 to 13 are therefore NOT certified.** The observer's verbal "pass" is recorded as an observer statement only; it is not corroborated by the hosted database, and nothing in the evidence shows why. Possible causes that the evidence cannot separate: the observer worked in a different browser window, profile, or machine than the prepared Chrome window; the action did not reach this database; or a failure that left no trace (the production server logs no requests, so its log shows only startup lines).
+
+| Step | Result | What | Detail |
+| --- | --- | --- | --- |
+| H4b.0 | pass | before the human action: zero cooking records and zero deductions in the prepared household | 0/0 |
+| H4b.1 | info | session prepared on the review page (headed Chrome); waiting for the observer to do steps 11 to 13 | qa-008-20261013-c2fc0b |
+| H4b.2 | fail | exactly one cooking record exists | 0 |
+| C | info | cleanup start | qa-008-20261013-c2fc0b |
+| C.a | pass | households deleted; rows left for run households (records,deductions,items,events) | [0,0,0,0] |
+| C.d | pass | AFTER counts equal BEFORE |  |
+
+Cleanup after the rerun: households deleted (0 rows left), counts equal the BEFORE record, catalog snapshots of pre-existing objects identical, 12 curated recipes and checksum `3eac2750...` unchanged, no idle transactions, no server process, build output deleted, 0 secret or token pattern hits in scratch outputs and the repository.
+
+What would close H4: the observer repeats steps 11 to 13 in the Chrome window opened by the harness (the window is controlled by the harness; the prepared page is the one that counts), and the database verification (H4b.2 to H4b.5) passes before cleanup. Alternatively the Portfolio PM accepts steps 11 to 13 as a residual risk; the cook, link and undo behaviour is also covered by the automated hosted Chrome pass (steps 8.8 to 8.14 and 8.15) and the API tests, but that is not a screen-reader pass and is not counted as one.
+
+QA review of this rerun (separate session) found no sign of a harness artifact: the verification queries the run's own household through the owner connection, after the human wait and before cleanup, and the same connection saw 0 records before and after. Limitation: the harness did not capture the page URL, network requests, or a screenshot at the end, so it cannot explain the absence. For any further attempt the harness should capture requests to `/api/trpc/cooking.*`, the final page URL, and a screenshot, and the observer should confirm they are working in the harness-opened Chrome window.

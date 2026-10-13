@@ -35,4 +35,4 @@ roughly), then Pass or Fail.
 Also note anything confusing, unlabelled, or read twice, and the macOS, Chrome, and VoiceOver
 versions you used. Blockers are any "Fail" on 1, 3, 4, 5, 6, 8, 11 or 13.
 
-Result: PASS, all 13 steps, reported by the human observer through the Portfolio PM on 2026-10-13. Environment: macOS 27.0.1 (build 26A434), Google Chrome 155.0.8059.40, VoiceOver 10. No blocking failure; no confusing, unlabelled, duplicated, or unexpected speech reported. See the open observation about the empty cooking-record count in `008-hosted-verification-record-rerun.md`.
+Result: steps 1 to 10 reported as Pass by the human observer through the Portfolio PM on 2026-10-13 (macOS 27.0.1 build 26A434, Google Chrome 155.0.8059.40, VoiceOver 10). Steps 11 to 13: NOT CERTIFIED. The observer reported them as passed in two sessions, but the hosted database showed no cooking record afterwards in either, so there is no database evidence of the cook or the undo. See the last section of `008-hosted-verification-record-rerun.md`. To close: repeat steps 11 to 13 in the harness-opened Chrome window with the database verification passing before cleanup.
