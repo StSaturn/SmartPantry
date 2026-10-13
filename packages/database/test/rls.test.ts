@@ -188,6 +188,7 @@ describe("row-level security", () => {
       "recipe_steps",
       "shopping_lists",
       "shopping_list_items",
+      "cooking_records",
     ]) {
       await expect(
         t.db.transaction(async (tx) => {
@@ -269,8 +270,16 @@ describe("function privileges", () => {
       `select p.oid::regprocedure::text sig from pg_proc p
        join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private' order by 1`,
     );
-    expect(all.rows.map((r) => r.sig).sort()).toEqual([...granted].sort());
+    // Trigger functions are never granted: triggers run without an EXECUTE check, and nobody
+    // should be able to call them directly.
+    const triggerFns = ["private.cooking_deductions_guard()", "private.cooking_integrity()"];
+    const listed = all.rows.map((r) => r.sig).filter((sig) => !triggerFns.includes(sig));
+    expect(listed.sort()).toEqual([...granted].sort());
     for (const fn of granted) expect(await can("authenticated", fn)).toBe(true);
+    for (const fn of triggerFns) {
+      expect(await can("authenticated", fn)).toBe(false);
+      expect(await can("anon", fn)).toBe(false);
+    }
   });
 
   it("has no PUBLIC execute grant on any function in public or private", async () => {

@@ -278,3 +278,34 @@ export const shoppingListItems = pgTable("shopping_list_items", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ---- Cooking records (migration 0007) -----------------------------------
+
+// created_txid (xid8) is filled in by the database and deliberately not mapped here: clients have
+// no insert privilege on it, and Drizzle names every mapped column in an insert.
+
+export const cookingRecords = pgTable("cooking_records", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  householdId: uuid("household_id").notNull(),
+  recipeVersionId: uuid("recipe_version_id").notNull(),
+  servings: integer("servings").notNull(),
+  cookedAt: timestamp("cooked_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by").notNull(),
+  idempotencyKey: uuid("idempotency_key").notNull(),
+  requestFingerprint: text("request_fingerprint").notNull(),
+  undoneAt: timestamp("undone_at", { withTimezone: true }),
+  undoneBy: uuid("undone_by"),
+});
+
+export const cookingDeductions = pgTable("cooking_deductions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  householdId: uuid("household_id").notNull(),
+  cookingRecordId: uuid("cooking_record_id").notNull(),
+  pantryItemId: uuid("pantry_item_id").notNull(),
+  consumeEventId: uuid("consume_event_id").notNull(),
+  revertEventId: uuid("revert_event_id"),
+  unit: text("unit", { enum: ["g", "ml", "each"] }).notNull(),
+  /** Decimal strings in the item's base unit. Never JS numbers. */
+  beforeValue: numeric("before_value").notNull(),
+  afterValue: numeric("after_value").notNull(),
+});

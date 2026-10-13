@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (governance merged; Task 008 at Intake)
+Last updated: 2026-10-13 (Task 008 Hosted Verification passed with the H4 steps 11 to 13 risk accepted; Closure evidence complete, not Done)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
-| Current phase | Phase 2: loop quality and assistance (governance accepted; no implementation started) |
-| Active task | Task 008 (confirmed post-cooking pantry deductions), Intake. Specification is being drafted on branch `claude/relaxed-bell-igb0db`; no code, no migration |
-| Gate | Intake (Task 008) |
+| Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 is in progress, not yet released) |
+| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Branch `claude/relaxed-bell-igb0db`. Migration `0007` is APPLIED to the hosted development project (2026-10-13, one transaction, tables empty after cleanup) |
+| Gate | Closure. Portfolio PM final audit APPROVED for merge readiness (2026-10-13). Hosted Verification passed with accepted residual risks (R5 accepted by the founder). Done is recorded only after the merge and green CI on the merge commit |
 | Owner | Delivery Lead |
-| Blockers | None for governance. Task 008 cannot enter Design/Architecture until its founder decisions (T008-D1 to T008-D3) are approved |
-| Decisions needed | Task 008 batch: T008-D1, T008-D2, T008-D3 (pending). Decided 2026-10-13: Q-PLAN (approved), Q-PM, Q-TESTACCT |
-| Latest CI | Merge commit `80fe5ba` on `main`: run 38414910283, passed. Pull request 1 run 38414429822 on `4604242` also passed |
+| Blockers | None. Remaining before Done: merge commit and green CI on it |
+| Decisions needed | None open for the founder. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
+| Latest CI | Pull request 2 (draft): run 38467747368 on `f6f1067` (the fix) passed; run 38471449839 on `0436f5d` passed; earlier 38438782686 on `e6a6613` passed (all 2026-10-13, verified with `gh`). The run on the final Closure documentation commit is recorded in the task file report and the final message |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
-| Next task | Task 008 Specification approval, then Design/Architecture. No other Phase 2 task is started |
+| Next task | Task 008: Portfolio PM audit, merge, CI on the merge commit, then Done. Task 009 is NOT started and must not start before Closure |
 
 ## Oversight
 
@@ -34,16 +34,16 @@ Last updated: 2026-10-13 (governance merged; Task 008 at Intake)
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | None | | |
+| Schema-spanning (limit 1) | Task 008 | Closure (evidence complete) | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
-| Docs-only (no limit) | Task 008 Specification (draft) | Intake to Specification | Delivery Lead |
+| Docs-only (no limit) | None | | |
 
 ## Locks
 
 | Lock | Holder | Since |
 | --- | --- | --- |
-| Next migration number | 0007 reserved by nobody | |
-| API contract owner | None | |
+| Migration 0007 | Reserved by Task 008 (`0007_cooking.sql` and `.down.sql`); one author at a time | 2026-10-13 |
+| API contract owner | Task 008: the Domain/API Engineer session owns `packages/api/src/cooking.ts`, the `cooking.*` contract, validation additions, and the `pantry.undo` guard. The Client Engineer consumes it only after the contract freeze | 2026-10-13 |
 
 The Technical Lead reserves a migration number and names the contract owner at
 Design/Architecture. Released at Closure.
@@ -56,7 +56,44 @@ Manager applies. Class B approvals by the founder are recorded here too.
 
 | Date | Task | Migration | Commit SHA | Class | Approved by | Rollback tested |
 | --- | --- | --- | --- | --- | --- | --- |
-| None | | | | | | |
+| 2026-10-13 | 008 | 0007 | `eca74cb` | A (claimed, superseded: migration rewritten) | Portfolio PM: WITHHELD. Reason: QA-2 integrity gap (direct authenticated writes could forge a cook or an undo); QA reopened after a production-code change | Yes (local) |
+| 2026-10-13 | 008 | 0007 | `429f651` (tested lineage through `17cb3db`; head `d2cdfea` is tests and docs only) | A | Codex Portfolio PM - Smart Pantry project thread | Yes, locally |
+
+## Migration 0007 approval scope (2026-10-13)
+
+Approved by the Portfolio PM as Class A for the hosted development project only. It does not authorize a production migration, a production release, a destructive change, or closure of any founder-only gate.
+
+Audited lineage (the approval is void if any of these change):
+
+| Item | Git object at `429f651` and at head `d2cdfea` (identical) |
+| --- | --- |
+| `packages/database/migrations/` | tree `7e56c74453623a04513b9e093192bfd24bc1b39c` |
+| `0007_cooking.sql` | blob `273b7b7547d42d9d815d4293d8ee57a1472ecd9b` |
+| `0007_cooking.down.sql` | blob `ebe0a5cccc67d41c52ed3c5a78507d1bf1a820ee` |
+| `packages/domain/src` | tree `c4bf90d37cf6ae522f397dfbe4c6e4dd93d425aa` |
+| `packages/api/src` | tree `fd4f67735210f59c6847477538118317e024dfad` |
+| `packages/database/src` | tree `65400d17ae7861dcf9e2b23dda5a5e041810ecef` |
+| `apps/web/app` | tree `fa057f9e489d89f8ca4c821259f85e3bfc1e42b5` |
+| `apps/web/components` | tree `02fa64d509fcc1bc400598abcf0adee4e62dfb60` |
+| `apps/web/lib` | tree `d377a0f839660db47a8d988b12b6fb67f776aec9` |
+
+Check before Hosted Verification: for each path, `git rev-parse <candidate commit>:<path>` must equal the value above. The approval is void if migration 0007, product code, API code, domain code, client code, authorization behavior, or the database design changes. Documentation-only approval recording and an ordinary merge commit do not void it while those hashes stay identical.
+
+## Accepted residual risks (hosted development, Phase 2)
+
+Accepted by the Portfolio PM on 2026-10-13 as accepted residual risks, not as resolved defects. Details and reproductions are in the task file, "Design reopened: database-enforced cook integrity".
+
+| ID | Risk | Disposition |
+| --- | --- | --- |
+| R1 | A caller who controls a raw SQL transaction can force the deferred commit-time check early (`SET CONSTRAINTS ... IMMEDIATE`) and re-edit the pantry afterward | ACCEPTED for Phase 2 hosted development. Outside the supported product path; crosses no household boundary |
+| R2 | After commit, a member can still edit their own household's pantry rows and insert events directly; a raw-SQL undo does not enforce "latest event" | ACCEPTED. Pre-existing Task 004 architecture, not introduced by 0007 |
+| R3 | Events are caller-written, so cook events can be fabricated, two cooks can claim one transition, and a cook can claim an old consume event | ACCEPTED. Pre-existing own-household limitation; crosses no household boundary |
+| R4 | Pantry and cook events are ordered by the application clock (millisecond resolution) with `created_at` then random `id` as tiebreaks: two events of one item in the same millisecond, or clock skew between several application instances, can order events differently from the real serialization | ACCEPTED as a Low, development-only residual risk (Portfolio PM, 2026-10-13). Hardening REQUIRED before beta or any multi-instance deployment: database-assigned monotonic per-item ordering (a sequence or equivalent). A consistent final `id` tiebreak in the pantry orderings is a stop-gap only, because a random `id` is not a real ordering. Not started inside Task 008 |
+| R5 | H4 steps 11 to 13 (confirm, change-and-undo link, undo) have no database-verified screen-reader evidence; two prepared sessions left no cooking record | ACCEPTED by the founder, 2026-10-13, and preserved by the Portfolio PM final audit as an accepted residual risk, NOT a test pass; no further H4 run is requested. Compensating evidence is automated only (hosted Chrome pass, API tests). A database-verified VoiceOver repeat would close it |
+
+## HARDENING FOLLOW-UP (required before production or broader release)
+
+R1 to R3 MUST be reconsidered before any production release or any broader multi-member-household release. That review must decide one of: route pantry and event writes through invariant-preserving database functions; add protections to existing tables through a founder-approved Class B migration; or explicitly accept the production risk. This work is NOT part of Task 008 and must not be started inside it. Tracked as `H-R1-3` in `phase-2-plan.md`.
 
 ## Human release gates
 
@@ -71,7 +108,7 @@ Manager applies. Class B approvals by the founder are recorded here too.
 | No. | Task | Gate | State |
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
-| 008 | Confirmed post-cooking pantry deductions | Intake | Active (docs only) |
+| 008 | Confirmed post-cooking pantry deductions | Closure (evidence complete) | Active; migration 0007 applied; HV-1 fixed; hosted verification passed with an accepted H4 risk; waiting for Portfolio PM audit and merge |
 | 009 | Fullness bands and reconciliation | | Proposed |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
@@ -94,6 +131,9 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
   own evidence; Task 008 covers the deduction endpoint only.
 - Manual screen-reader pass never run (required on mobile).
 - Bought items to pantry: backlog Task 017, deferred.
+- HARDENING `H-R1-3`: reconsider R1 to R3 before production or multi-member release (see "HARDENING FOLLOW-UP" above). Not part of Task 008.
+- From Task 008: pantry amounts typed without a unit (for example "6") show as "has no amount" in cooking and matching messages (Task 006 behavior, QA-4). QA-2 (a member forging a cook or an undo by direct writes) was reclassified Medium by the Portfolio PM audit and is resolved for the named cases by database integrity triggers; residual risks R1 to R3 (forcing the commit-time check early with `SET CONSTRAINTS`, direct pantry and event edits after commit, caller-written events) are recorded in the task file for the Portfolio PM to accept or to escalate to a Class B change. True-parallel concurrency, lock timeouts, clock-skew ordering, and the Postgres version needed for `xid8` are Hosted Verification items.
+- Latent defect fixed in Task 008 (T008-IA1): a failed procedure used to commit its partial writes; it now rolls back. No other procedure was found to depend on the old behavior.
 
 ## Gate transition log
 
@@ -104,6 +144,24 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | Governance | Corrected | Scoped decision IDs added | Delivery Lead | Founder (instruction) | Commit `4604242`, CI run 38414429822 |
 | 2026-10-13 | Governance | Corrected | Accepted and merged | Delivery Lead | Founder (Q-PLAN approved by instruction), Portfolio PM audit | PR 1 merged as `80fe5ba`, CI run 38414910283 |
 | 2026-10-13 | 008 | n/a | Intake | Delivery Lead | Technical Lead seat (reviewer subagent) | Classified schema-spanning, no external provider; founder triggers: privacy, inventory mutation |
+| 2026-10-13 | 008 | Intake | Specification (drafted) | Product/UX Designer (author session) | Technical Lead seat (independent reviewer subagent): Pass with changes, all 12 findings resolved | `../tasks/008-confirmed-cooking-deductions.md`, "Specification review" |
+| 2026-10-13 | 008 | Specification | Design/Architecture | Product/UX Designer; Delivery Lead records go | Technical Lead seat (review resolved), founder (T008-D1 to T008-D3 approved), Portfolio PM (T008-A11 and T008-A13 corrections incorporated) | Task file, status Ready |
+| 2026-10-13 | 008 | Design/Architecture | Implementation | Technical Lead seat (design note) | Independent QA reviewer (testability): Pass with changes, 10 findings resolved | Task file "Design note" and "Design review"; Q-TESTACCT feasible; migration 0007 and contract owner locked |
+| 2026-10-13 | 008 | Implementation | Implementation (review fixes) | Domain/API Engineer, Client Engineer (author session) | Technical Lead reviewer session (did not write the code): Approve with changes, 8 findings, required ones fixed in commit after `dd6fad4` | Task file "Implementation status"; local `pnpm check`, `pnpm test`, `pnpm build`, Playwright green |
+| 2026-10-13 | 008 | Implementation | Independent QA | Domain/API Engineer, Client Engineer | Technical Lead reviewer session: Approve (re-verified after fixes) | Fresh local run: `pnpm check`, `pnpm test` (303, 37, 181, 104), `pnpm build`, Playwright 17 passed |
+| 2026-10-13 | 008 | Independent QA | Hosted Verification (blocked) | Independent QA owner session | Separate Technical Lead reviewer session: Approve with changes (made); Release Manager completeness check passed | Task file "Independent QA" and "Gate 5 sign-off"; QA found no Critical, High, or Medium findings; hosted items H1 to H7 open |
+| 2026-10-13 | 008 | Hosted Verification (blocked) | Design/Architecture (reopened) | Portfolio PM audit | Portfolio PM: approval of migration 0007 WITHHELD; QA-2 reclassified Medium; QA reopened at the final product commit | Task file "Design reopened: database-enforced cook integrity"; migration 0007 rewritten (additive, never applied) |
+| 2026-10-13 | 008 | Design/Architecture (reopened) | Implementation (reopened) | Technical Lead seat (design amendment) | Independent Technical Lead reviewer (fresh session): Design Approve after wording fixes, Implementation Approve; Class A confirmed | Task file "Design reopened" and "Design review 2"; commit `1b9841c` plus doc fixes |
+| 2026-10-13 | 008 | Implementation (reopened) | Independent QA (reopened), passed | Independent QA owner session (reran everything at `429f651`; QA tests at `17cb3db`) | Separate Technical Lead reviewer session: Approve with changes (made); Release Manager completeness check passed (second pass) | Task file "Independent QA" and "Gate 5 sign-off (reopened QA)"; forced rerun: check, test (324, 96, 223, 113), build, Playwright 17 |
+| 2026-10-13 | 008 | Independent QA (reopened), passed | Awaiting Portfolio PM approval | Release Manager seat | Portfolio PM (requested, not yet given) | Request: approve or refuse 0007 as Class A and accept or reject R1 to R3 |
+| 2026-10-13 | 008 | Awaiting Portfolio PM approval | Hosted Verification preparation | Release Manager seat | Portfolio PM: migration 0007 APPROVED as Class A (hosted development only); R1 to R3 accepted for Phase 2 hosted development | "Migration 0007 approval scope" and "Accepted residual risks" above |
+| 2026-10-13 | 008 | Hosted Verification preparation | Hosted Verification (waiting, not started) | Release Manager seat | Not applicable yet | Pull request 2 opened as a draft; CI run 38438044004 green at `39fb9f5`; lineage hashes identical to `429f651`; credentials absent from the environment, so the founder is asked for one setup step |
+| 2026-10-13 | 008 | Hosted Verification preparation | Hosted Verification, FAILED, back to Implementation | Release Manager seat | Independent reviewer session agreed with the failure (Done not supported) | Migration 0007 applied; sections 4, 6, 7, 8 run; HV-1 High, HV-2 Low; cleanup exact; `../tasks/008-hosted-verification-record.md` |
+| 2026-10-13 | 008 | Hosted Verification, FAILED, back to Implementation | Implementation, Independent QA, Hosted Verification rerun (conditional) | Domain/API Engineer; Release Manager seat | Portfolio PM decision; Technical Lead reviewer: Approve; Independent QA reviewer: conditional | HV-1 fixed in `f6f1067`; `../tasks/008-hosted-verification-record-rerun.md`; pooler check and screen reader outstanding |
+| 2026-10-13 | 008 | Hosted Verification rerun (conditional) | Closure (evidence prepared) [SUPERSEDED by the next row: Closure was not legitimately reached] | Release Manager seat; Delivery Lead | Portfolio PM: pooler credential handling acceptable, H4 supplied; Independent QA review of the closure evidence | Pooler comparison identical on both connections; H4 13 of 13; cleanup exact; `../tasks/008-hosted-verification-record-rerun.md`, `../tasks/008-h4-voiceover-checklist.md` |
+| 2026-10-13 | 008 | Closure (evidence prepared) | Hosted Verification, incomplete | Release Manager seat | Independent QA review of the H4 rerun done: valid finding, no harness artifact; Gate 6 does not pass | The dedicated rerun of H4 steps 11 to 13 found 0 cooking records after the observer's action, twice; steps 11 to 13 not certified; `../tasks/008-hosted-verification-record-rerun.md` |
+| 2026-10-13 | 008 | Hosted Verification, incomplete | Closure (evidence complete), H4 steps 11 to 13 risk accepted | Delivery Lead | User: "I accept the risk" | Records `../tasks/008-hosted-verification-record-rerun.md`, `../tasks/008-h4-voiceover-checklist.md`; not Done until audit, merge, CI on the merge commit |
+| 2026-10-13 | 008 | Closure (evidence complete) | Closure (audit recorded; merge pending) | Delivery Lead | Portfolio PM final audit: APPROVED for merge readiness; founder accepted R5 | Evidence `../tasks/008-hosted-verification-record-rerun.md`; CI green on `d0bf248` (run 38480834744) |
 
 ## Latest consolidated report
 

@@ -220,7 +220,7 @@ export interface PantryItemState {
   archived: boolean;
 }
 
-export type InventoryEventType = "add" | "adjust" | "archive" | "restore" | "correct";
+export type InventoryEventType = "add" | "adjust" | "consume" | "archive" | "restore" | "correct";
 
 /** A change expressed as the fields it touched, before and after. */
 export interface InventoryChange {

@@ -9,6 +9,7 @@ import {
   storageLocations,
 } from "@smartpantry/database";
 import { assertFound } from "./authz";
+import { cookingRouter } from "./cooking";
 import { ingredientsRouter, pantryRouter } from "./pantry";
 import { recipesRouter } from "./recipes";
 import { shoppingRouter } from "./shopping";
@@ -185,6 +186,7 @@ export const appRouter = router({
   recipes: recipesRouter,
   suggestions: suggestionsRouter,
   shopping: shoppingRouter,
+  cooking: cookingRouter,
 });
 export type AppRouter = typeof appRouter;
 export const createCaller = createCallerFactory(appRouter);

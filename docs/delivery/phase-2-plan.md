@@ -196,6 +196,10 @@ changes an API contract or client, so the work-in-progress limit applies.
   and stories updated, residual risks listed.
 - Docs and verification only. Does not mark the curated recipe review complete.
 
+## Required hardening before production (not a Phase 2 task)
+
+`H-R1-3`: reconsider the accepted residual risks R1 to R3 from Task 008 (forcing the commit-time check early, direct pantry and event edits after commit, caller-written events) before any production release or broader multi-member-household release. The review decides between invariant-preserving database functions for pantry and event writes, a founder-approved Class B migration that protects the existing tables, or an explicit production risk acceptance. It is not started inside Task 008 and is recorded in `status.md`.
+
 ## Backlog candidates (outside approved Phase 2 scope)
 
 ### 017 Bought items to pantry

@@ -229,3 +229,39 @@ export const updateShoppingItemInput = z.object({
 });
 
 export const setCheckedInput = z.object({ id: idSchema, checked: z.boolean() });
+
+// ---- Cooking (task 008) ------------------------------------------------------
+
+export const MAX_COOK_ALLOCATIONS = 200;
+
+/**
+ * A plain decimal: no sign, no exponent, no leading zeros. Up to 38 decimal places so an
+ * exact proposal (for example a third of a cup, held to 40 significant digits) round-trips.
+ */
+const decimalAmount = z
+  .string()
+  .regex(/^(0|[1-9][0-9]{0,11})(\.[0-9]{1,38})?$/, "Enter an amount as a plain number.");
+
+export const cookingPreviewInput = z.object({
+  recipeId: idSchema,
+  servings: servingsField.optional(),
+});
+
+export const cookAllocationInput = z.object({
+  position: z.number().int().min(1).max(60),
+  pantryItemId: idSchema,
+  /** In the item's own base unit (g, ml, or each). */
+  value: decimalAmount,
+  unit: z.enum(["g", "ml", "each"]),
+});
+
+export const confirmCookInput = z.object({
+  /** Created when the review page opens and reused for retries. */
+  idempotencyKey: idSchema,
+  recipeVersionId: idSchema,
+  servings: servingsField,
+  allocations: z
+    .array(cookAllocationInput)
+    .min(1, "Choose at least one item.")
+    .max(MAX_COOK_ALLOCATIONS),
+});

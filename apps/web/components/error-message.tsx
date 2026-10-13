@@ -82,6 +82,19 @@ export function ErrorMessage({ error }: { error: ScreenError }) {
           This item has no amount to adjust. Edit it to add one.
         </p>
       );
+    case "cook-changed":
+      return (
+        <p role="alert" className="error">
+          Your pantry has changed, or an amount is more than you have. Refresh and review again;
+          nothing was deducted.
+        </p>
+      );
+    case "busy":
+      return (
+        <p role="alert" className="error">
+          Your pantry is being updated. Wait a moment and try again; nothing was deducted.
+        </p>
+      );
     default:
       return (
         <p role="alert" className="error">
