@@ -13,13 +13,13 @@ Last updated: 2026-10-13 (Task 009 started at Intake; Task 008 Done)
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 Done; Task 009 at Intake) |
 | Active task | Task 009 (fullness bands in calculations, and pantry reconciliation): `../tasks/009-fullness-bands-and-reconciliation.md`. Intake only: no migration number reserved, no code changed. Task 008 is Done (migration 0007 applied to hosted development) |
-| Gate | Task 009 Specification drafted; Intake passed with changes. Waiting for founder approval of T009-D1 to T009-D5 before Design/Architecture |
+| Gate | Task 009 Design/Architecture: design note written; independent Technical Lead design review and Independent QA testability review pending. Split trigger checked: does not fire. Class A expected |
 | Owner | Delivery Lead |
 | Blockers | None |
-| Decisions needed | Founder: Task 009 decision package T009-D1 (Q-FULL), T009-D2 (Q-RECON), T009-D3 (one task or two), T009-D4 (band over exact amount), T009-D5 (migration delegation), each with a recommended default in `../tasks/009-fullness-bands-and-reconciliation.md`. Decided earlier: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3 |
-| Latest CI | Merge commit `f870a5a` of pull request 2 on `main`: run 38483085151 passed (2026-10-13). Pull request head `144d296`: run passed. The Done documentation commit is checked by its own pull request |
+| Decisions needed | None open for the founder. Decided 2026-10-13: T009-D1 to T009-D5 (see below), and earlier Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3 |
+| Latest CI | `main` at merge commit `fbbec12` (PR #3, Task 008 final documentation): run 38484635256 passed (2026-10-13). Earlier: PR #2 merge commit `f870a5a`, run 38483085151 passed. Task 009 branch `task-009-intake`: docs only, not yet merged |
 | Hosted verification | Task 008 (2026-10-13): migration 0007 applied to the development Supabase project; hosted checks, concurrency (direct and Session pooler), signed-in Chrome pass, and exact cleanup complete; accepted residual risks R1 to R5. Migrations 0001 to 0007 are applied there |
-| Next task | Task 009 Design/Architecture, only after the founder approves the decision package and the Delivery Lead records go. Nothing beyond Specification is started |
+| Next task | Task 009 Implementation, only after the design reviews pass. Hosted application of 0008 only after the Portfolio PM sees the exact migration lineage and rollback evidence |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-13 (Task 009 started at Intake; Task 008 Done)
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 009 | Specification (awaiting founder decisions) | Delivery Lead |
+| Schema-spanning (limit 1) | Task 009 | Design/Architecture | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -42,11 +42,24 @@ Last updated: 2026-10-13 (Task 009 started at Intake; Task 008 Done)
 
 | Lock | Holder | Since |
 | --- | --- | --- |
-| Migration 0007 | RELEASED at Closure (2026-10-13). Next free migration number: 0008 | |
-| API contract owner | RELEASED at Closure (2026-10-13). None held | |
+| Migration 0007 | RELEASED at Closure (2026-10-13) | |
+| Migration 0008 | Reserved by Task 009 (`0008_package_size.sql` and `.down.sql`); one author at a time | 2026-10-13 |
+| API contract owner | Task 009: the Domain/API Engineer session owns the `pantry.reconcile` and `pantry.reviewList` contract, package-size validation, and the `packages/api/src/pantry.ts` and `validation.ts` changes. The Client Engineer consumes it only after the contract freeze | 2026-10-13 |
 
 The Technical Lead reserves a migration number and names the contract owner at
 Design/Architecture. Released at Closure.
+
+## Task 009 approved decisions (founder, 2026-10-13)
+
+| ID | Decision (approved exactly as recommended) |
+| --- | --- |
+| T009-D1 (Q-FULL) | Fullness-derived amounts are labelled `estimated`; package size is OPTIONAL everywhere and never required to save an item |
+| T009-D2 (Q-RECON) | Never prompt for reconciliation. The Review pantry page is reachable only from a normal link the user chooses; no banner, badge, count, notification, or schedule |
+| T009-D3 | One task, with the binding split trigger enforced exactly as written (new table, new event type, or a Class B change stops work and splits into 009a and 009b for the founder) |
+| T009-D4 | An explicit fullness band on an item with an exact amount and a known package size replaces the amount with the estimate, after the form says so plainly, recorded and undoable |
+| T009-D5 | Development migration approval delegated to the Portfolio PM for additive, non-destructive migrations, LIMITED to hosted development: it does not authorize production migration or release, destructive changes, backfills, or changes to existing policies, grants, constraints, or household boundaries. Any such change is Class B and must stop for the founder |
+
+Go decision: recorded by the Delivery Lead 2026-10-13; Task 009 proceeds to Design/Architecture. Stop and escalate if the split trigger fires, the migration becomes Class B, or a new founder-level decision appears.
 
 ## Recorded approvals
 
@@ -109,7 +122,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
-| 009 | Fullness bands and reconciliation | Specification | Active; waiting for founder decisions |
+| 009 | Fullness bands and reconciliation | Design/Architecture | Active; design reviews pending |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
 | 012 | Mobile client foundation | | Proposed |
@@ -165,6 +178,8 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Closure (audit recorded; merge pending) | Done | Delivery Lead | Release Manager completeness; Portfolio PM final audit approved | Pull request 2 merged as `f870a5a`; CI run 38483085151 green on the merge commit; locks released; Task 009 not started |
 | 2026-10-13 | 009 | n/a | Intake | Delivery Lead | Technical Lead seat (independent review pending) | Classified schema-spanning, no external provider; founder triggers: uncertainty and safety, private-beta inventory accuracy; depends on Task 008 (Done); no migration reserved; `../tasks/009-fullness-bands-and-reconciliation.md` |
 | 2026-10-13 | 009 | Intake | Specification (drafted) | Delivery Lead | Technical Lead seat: Pass with changes (independent review), four changes made | Binding split trigger added; Class A/B and revertibility notes; D7 and no-provider guards; Q-FULL and Q-RECON defaults restated; `../tasks/009-fullness-bands-and-reconciliation.md` |
+| 2026-10-13 | 009 | Specification (drafted) | Design/Architecture | Delivery Lead (records go) | Founder: T009-D1 to T009-D5 approved exactly as recommended | Decisions below; delegation limited as stated; split trigger enforced as written |
+| 2026-10-13 | 009 | Design/Architecture | Design/Architecture (design note written; reviews pending) | Technical Lead seat (design note author session) | Pending: independent Technical Lead design review; Independent QA testability review | Split trigger does not fire; migration 0008 and the contract owner reserved; Class A expected |
 
 ## Latest consolidated report
 

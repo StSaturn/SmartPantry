@@ -1,6 +1,6 @@
 # Task 009: Fullness bands in calculations, and pantry reconciliation
 
-- Status: Draft (Specification drafted 2026-10-13; waiting for founder approval of the decision package)
+- Status: Ready (Specification passed 2026-10-13; founder approved T009-D1 to T009-D5 exactly as recommended; go recorded in `delivery/status.md`). Design/Architecture design note written 2026-10-13; waiting for the Technical Lead design review and the Independent QA testability review.
 - Owner:
 - Related decision/docs: `product/roadmap.md` (Phase 2, P0; D5, D7), `product/user-stories.md` US-2.2 and US-2.9, `product/open-questions.md` (question 1, inventory accuracy), `product/mvp.md` (fullness converts to an amount only when package size is known), `architecture/data-model.md` (InventoryEvent, quantity and confidence), `architecture/security-privacy.md` (confirmation before inventory changes), `delivery/phase-2-plan.md` (Task 009, Q-FULL, Q-RECON), `tasks/008-confirmed-cooking-deductions.md` (deductions create the uncertainty reconciliation resolves)
 
@@ -82,6 +82,8 @@ Each criterion is observable by someone who did not write it. States listed appl
 
 ## Decisions
 
+APPROVED by the founder on 2026-10-13, exactly as recommended (T009-D1 to T009-D5). T009-D5 limit: the delegation covers additive, non-destructive migrations on hosted development only; it does not authorize production migration or release, destructive changes, backfills, or changes to existing policies, grants, constraints, or household boundaries. Any such change is Class B and stops for the founder.
+
 Founder decisions (batched once; approval records them as approved defaults or amendments):
 
 - T009-D1 (plan label Q-FULL). Confidence and package-size entry for fullness. Recommended: a fullness-derived amount is labelled `estimated`; package size is OPTIONAL everywhere (never required to save an item); items without a size stay uncertain exactly as today. Alternatives: label them `inferred`; require a package size whenever a fullness band is chosen.
@@ -111,11 +113,11 @@ Ordinary choices with documented defaults (reversible, recorded as assumptions):
 ## Delivery record
 
 ```text
-- Gate: Specification (drafted 2026-10-13), waiting for founder approval of T009-D1 to T009-D5
+- Gate: Design/Architecture (go recorded 2026-10-13 after founder approval of T009-D1 to T009-D5); design note written, independent Technical Lead design review and Independent QA testability review pending
 - Roles held: Delivery Lead and Product/UX Designer (author session); Technical Lead seat for the Intake review (independent reviewer session)
-- Locks (migration number, API contract owner): none; migration 0008 and the contract owner are reserved at Design/Architecture
+- Locks (migration number, API contract owner): migration `0008_package_size` reserved; contract owner: the Domain/API Engineer session (owns `packages/api/src/pantry.ts` and `validation.ts` changes, the `pantry.reconcile` and `pantry.reviewList` contract); the Client Engineer consumes it only after the contract freeze. Both recorded in `delivery/status.md`, 2026-10-13
 - Migration class (A or B) and delegation: expected Class A (additive nullable columns on an existing table). Delegation line recommended in T009-D5; not yet approved
-- Decisions: T009-D1 (Q-FULL), T009-D2 (Q-RECON), T009-D3, T009-D4, T009-D5 pending founder approval; ordinary defaults listed above
+- Decisions: T009-D1 to T009-D5 APPROVED by the founder 2026-10-13 exactly as recommended (delegation limited as above); ordinary defaults listed above
 - Gate log: Intake drafted and passed with changes (independent Technical Lead review, four changes made) 2026-10-13; Specification drafted 2026-10-13
 - Traceability (AC -> evidence): not started
 - Findings: none yet
@@ -124,6 +126,80 @@ Ordinary choices with documented defaults (reversible, recorded as assumptions):
 - CI: n/a (docs only at this gate)
 - Follow-ups and residual risks: carried in status.md (R1 to R5 accepted; R4 ordering hardening before beta; H-R1-3 outside this task)
 ```
+
+## Design note (Design/Architecture gate, 2026-10-13)
+
+Read first: this file, `delivery/status.md`, `architecture/data-model.md`, and the code listed under "Surfaces touched". Locks reserved here and not earlier: migration `0008` and the API contract owner (see `delivery/status.md`, "Locks").
+
+### 1. Split-trigger check (binding, done first)
+
+Result: the trigger does NOT fire. Reconciliation needs no new table (it reuses `inventory_events`), no new event type (`correct` exists; `InventoryEventType` already contains it), and nothing Class B. To keep it that way the migration carries no `CHECK` (even on its own new columns, because the trigger as written forbids any `CHECK` on an existing table), no default, no `NOT NULL`, no backfill, no rewrite, no index change, and no change to any existing policy, grant, constraint, or row. If implementation finds any of these needed, work stops and the task splits (009a package size and fullness, 009b reconciliation) for the founder.
+
+### 2. Migration `0008_package_size.sql` (reserved; Class A, expected)
+
+One transaction (`begin; ... commit;`), exactly four nullable columns on `public.pantry_items`:
+
+```text
+package_size_value         numeric   (normalized to the base unit g, ml, or each; exact; null = unknown)
+package_size_unit          text      (g | ml | each; validated by the API and domain, no CHECK)
+package_size_display_unit  text      (the unit the user typed, so it is shown back in familiar terms)
+package_size_text          text      (the user's original text; null when unset)
+```
+
+- Grants: `pantry_items` grants `select, insert` at table level, so inserts of the new columns need nothing. Updates are column-level, so the migration adds ONE new grant: `grant update (package_size_value, package_size_unit, package_size_display_unit, package_size_text) on public.pantry_items to authenticated;`. This grants only the new columns; no existing grant is modified. RLS policies are table-level and cover the new columns unchanged (member-scoped select, insert with `created_by`, update with household membership). No new policy.
+- No change to any existing row: new columns are null for every existing item (AC12, AC16). Postgres adds nullable columns without rewriting the table.
+- `0008_package_size.down.sql`: drops the four columns (their column grants go with them). It loses only data written after 0008; this is the rollback and it is tested locally forward, down, forward, and with an injected mid-migration failure leaving nothing behind (same pattern as `0007`).
+- The Task 008 objects (`cooking_records`, `cooking_deductions`, the three triggers, the two `private` functions) are not touched. The commit-time integrity check reads `quantity_value`, `quantity_unit`, `archived_at` only, so the new columns cannot affect it; a test pins this.
+- Residual (own household only, like R2): the database does not constrain package-size values, so a member writing SQL directly could store a nonsense size for their own items. The API and domain validate every supported write path. Recorded as a Low residual risk; adding column `CHECK`s is a later, separately approved hardening.
+- Class A boundary evidence for the Portfolio PM before any hosted apply: the exact file blobs, a statement-by-statement summary, the local forward/down/forward and failure-injection results, and a catalog diff showing only the four new columns and the one new column grant.
+
+### 3. Domain (`packages/domain`, pure, exact decimals)
+
+- New `PackageSize` `{ value: string, unit: UnitId, displayUnit: UnitId, originalText: string }`; `parsePackageSize(text)` reuses `parseQuantity` and accepts only an exact, positive number with a mass, volume, or count unit. It rejects blank-as-error separately (blank clears), approximate ("about"), ranges, fractions-of-nothing, zero, negative, exponent forms, unit-less numbers, and unparseable text, each with a stable token (`PACKAGE_SIZE_INVALID` family).
+- `PantryItemState` gains an OPTIONAL `packageSize?: PackageSize | null`. It is optional so Task 008 code that builds states without it (`cooking.ts` `stateOf`) is unchanged and `diffItemState` sees both sides undefined. `STATE_KEYS` for diff and apply gains `packageSize`; the `add` completeness check keeps requiring only the original keys, so every existing `add` event still replays. Replay and comparison treat `undefined` and `null` as the same "no package size".
+- `fullness.ts`: `quantityFromFullness` is reused; new `estimateFromFullness(band, size)` returns the stored estimate (value = size x D5 fraction in exact decimals, base unit, display unit from the package size, confidence `estimated`, no issues). `band = unknown` or no size returns today's uncertain quantity (AC3). `isFullnessDerived(q)` is true only when the band is not unknown, confidence is `estimated`, the value is a number, and issues are empty, so a user-typed "about 500 g" is never recomputed.
+- Transitions (all pure, return `Result`):
+  - `withPackageSize(state, size | null)`: validates same dimension against a numeric amount that is NOT fullness-derived (AC5, D7: `PACKAGE_SIZE_UNIT_MISMATCH`); if the current amount is fullness-derived it is recomputed from the band; an exact amount is never touched.
+  - `withFullnessBand(state, band)`: size known gives the estimate and replaces an exact amount (T009-D4, AC4; the API requires an explicit acknowledgement flag from the client, see 4); no size and no number keeps today's rule; no size with an exact amount keeps the exact amount (today's rule).
+  - `reconcile(state, action)` for `confirm` (numeric amount only: confidence `confirmed`, band `unknown`, issues cleared; `NOT_CONFIRMABLE` otherwise), `adjust` (exact amount through the existing parser, or a fullness band through `withFullnessBand`; band with an exact amount and no size is `PACKAGE_SIZE_REQUIRED`), `empty` (sets amount 0 in the item's unit when it has one, otherwise band `empty`, confidence `confirmed`; band `empty` with confidence `confirmed` is a known zero).
+- Calculations: matching, shortfall, and suggestions need no new branch for estimated amounts (they already sum `estimated` separately and say "probably"/available-estimated). One new rule: an item whose band is `empty` and confidence `confirmed` contributes zero and is not counted as an "unknown amount" (so "Mark empty" on a number-less item cannot leave it looking possibly available). Pinned by tests. Cooking: no change; estimated amounts are already `NOT_DEDUCTIBLE` (AC7), pinned by a test through the real `cooking.confirm`.
+
+### 4. API contract (`packages/api/src/pantry.ts`, `validation.ts`; one owner, see Locks)
+
+- `pantry.create` and `pantry.update` accept optional `packageSize` (text; empty string clears on update) and update accepts optional `acknowledgeReplaceExact: true` (T009-D4: required only when a fullness band would replace an exact amount; without it the call is refused `REPLACE_EXACT_ACK_REQUIRED` and nothing changes). Every write goes through the existing `lockItem`, one `now` after the lock, `diffItemState`, `classifyEdit`, `commitChange` (HV-1 rule, so row `updated_at`, `occurred_at`, and `created_at` are one instant).
+- New `pantry.reconcile` mutation: input `{ id, expectedUpdatedAt, action }` with `action` one of `confirm`, `adjust { amount | fullness [, ounceKind] }`, `empty`. Lock the item; refuse archived (`ARCHIVED`); compare `expectedUpdatedAt` (milliseconds) with the locked row's `updated_at`, refuse `CONFLICT STALE` with nothing written when different (AC14; a double press fails the second call this way); apply the domain `reconcile`; no change means no event and returns the item (`eventId: null`); otherwise write exactly one event typed `correct` through `commitChange`. Errors carry the tokens named above; failures roll back (the transaction wrapper already does).
+- New `pantry.reviewList` query: active items with the DTO plus `lastCorrectedAt` (latest `add` or `correct` event time, one grouped query, no N+1), ordered approximate, estimated, unknown first, then confirmed, then location and name, capped at `MAX_PANTRY_ITEMS`. Reads only; writes nothing (AC12).
+- `PantryItemDTO` gains `packageSize: { value, unit, displayUnit, originalText } | null`; existing fields unchanged (compatible for old clients).
+- Authorization: all through `householdProcedure`; household-scoped queries; foreign ids `NOT_FOUND`; signed-out, expired, and no-household tokens unchanged. No new database role or RLS change. Logging: stable codes only, never names, amounts, or ids.
+- `cooking.*` and `packages/api/src/cooking.ts` are NOT modified (AC13). `pantry.undo` is not modified: a reconcile event is a normal `correct` event, and its inverse swaps before and after (including `packageSize`).
+
+### 5. Client (`apps/web`)
+
+- Pantry add and edit form: a "Package size" field with help text (what it is, "needed to estimate an amount from fullness") and the exact-number rule; a plain notice before a fullness band replaces an exact amount (sets `acknowledgeReplaceExact`); items with a band and no size show "Add a package size to estimate an amount".
+- `Review pantry` page at `/pantry/review`, reached by an ordinary link on the pantry page (T009-D2: no badge, count, banner, or prompt anywhere). A real list grouped by location; per row amount with uncertainty in words, last corrected time, and buttons Confirm (hidden without a numeric amount), Adjust (inline form), Mark empty, Skip (client-only, per row, not stored). Row-level busy state; a polite status announces each result; stale or error messages are alerts with a refresh; loading, empty ("Nothing to review"), error with retry, offline retry, and permission-denied states reuse the existing screen error component. Keyboard and labels per AC18.
+
+### 6. Transactions, concurrency, and ordering
+
+- Each reconcile or edit is one transaction on one item row lock; no cross-item lock order issue; lock timeout 5 s maps to `BUSY` as in Task 008 (reuse the same `busy` mapping).
+- One timestamp after the lock for row and event (HV-1). Fold of an item's events equals the stored quantity and package size (AC11); the R4 same-millisecond limit is unchanged and recorded, not widened.
+- Task 008 interaction: a reconcile after a cook makes that cook's undo `NOT_LATEST` (already designed); a cook after a reconcile sees the reconciled amount. The deferred integrity triggers never read the new columns.
+
+### 7. Test seams and the plan per criterion
+
+- Pure domain tests need no database. API tests use PGlite and the existing `createTestDb`; stale and double-press are sequential calls with the same `expectedUpdatedAt` (deterministic). Ordering tests reuse the fake-clock plus `queued()` pattern from `event-ordering.test.ts` (no sleeps) and fold with `replayInventoryEvents`. Migration tests follow the `migration 0007` group (additive catalog diff, `.down.sql` round trip, injected mid-failure, existing rows unchanged, Task 008 triggers still refuse forged cooks with 0008 applied). Web tests follow the `CookReview` group (states, keyboard, axe).
+- Hosted (Gate 6): preflight (0008 absent, 0001 to 0007 present), apply in one transaction, post-checks (four columns, one new column grant, nothing else changed: snapshot compare as for 0007), anonymous and cross-household denial, concurrency on real connections for reconcile versus edit (both orders, fold equals stored) and double press on the direct and Session pooler connections, signed-in Chrome pass, manual VoiceOver pass with the database verification BEFORE cleanup (R5 lesson), exact cleanup counts.
+
+### 8. Failure modes
+
+Invalid package size (specific token, nothing written); size/amount dimension mismatch; band with an exact amount and no size; stale row; archived item; foreign or unknown id; lock timeout (`BUSY`, retryable); offline; expired session (edits kept on screen). Migration failure leaves nothing behind (single transaction). The apply on hosted stops on any unexpected result (no retry, no repair), as for 0007.
+
+### 9. Surfaces touched and approved-lineage impact
+
+Changed: `packages/domain/src/pantry.ts`, `fullness.ts`, `matching.ts` (known-empty rule), `index.ts` exports; `packages/database/src/schema.ts` (four columns) and `migrations/0008_*`; `packages/api/src/pantry.ts`, `validation.ts`; `apps/web` pantry form, new review page and link. Unchanged and pinned: `packages/api/src/cooking.ts`, `packages/database/migrations/0001` to `0007` (tree hashes recorded at Implementation), the cooking UI. The Task 008 audited hashes apply only to the unchanged files.
+
+### 10. Residual risks and notes
+
+R1 to R5 unchanged (status.md). New Low: unvalidated package-size values via direct own-household SQL (section 2). Mistaken package sizes skew estimates; mitigated by showing the size, easy edit, undo, and labels in words. A manual screen-reader pass is planned with database-verified evidence.
 
 ## Claude implementation prompt
 
