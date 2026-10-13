@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (Task 008 Done: merged as f870a5a, CI green on the merge commit; locks released)
+Last updated: 2026-10-13 (Task 009 started at Intake; Task 008 Done)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
-| Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 Done) |
-| Active task | None. Task 008 (confirmed post-cooking pantry deductions) is Done: `../tasks/008-confirmed-cooking-deductions.md`. Migration `0007` is applied to the hosted development project (2026-10-13). The next task is not started |
-| Gate | None active. Task 008 passed Closure and is Done |
+| Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 Done; Task 009 at Intake) |
+| Active task | Task 009 (fullness bands in calculations, and pantry reconciliation): `../tasks/009-fullness-bands-and-reconciliation.md`. Intake only: no migration number reserved, no code changed. Task 008 is Done (migration 0007 applied to hosted development) |
+| Gate | Task 009 Intake (awaiting independent Technical Lead Intake review) |
 | Owner | Delivery Lead |
 | Blockers | None |
-| Decisions needed | None open for the founder. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
+| Decisions needed | None yet. Q-FULL and Q-RECON are batched for the founder at Task 009 Specification. Decided earlier: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
 | Latest CI | Merge commit `f870a5a` of pull request 2 on `main`: run 38483085151 passed (2026-10-13). Pull request head `144d296`: run passed. The Done documentation commit is checked by its own pull request |
 | Hosted verification | Task 008 (2026-10-13): migration 0007 applied to the development Supabase project; hosted checks, concurrency (direct and Session pooler), signed-in Chrome pass, and exact cleanup complete; accepted residual risks R1 to R5. Migrations 0001 to 0007 are applied there |
-| Next task | Task 009 (fullness bands and reconciliation) is named next. It is NOT started and begins at Intake with its own approvals |
+| Next task | Task 009 Specification (after the Intake review). Design/Architecture and implementation are NOT started |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-13 (Task 008 Done: merged as f870a5a, CI green on the merg
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | None | | |
+| Schema-spanning (limit 1) | Task 009 | Intake | Delivery Lead |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -109,7 +109,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
-| 009 | Fullness bands and reconciliation | | Proposed |
+| 009 | Fullness bands and reconciliation | Intake | Active (Intake) |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
 | 012 | Mobile client foundation | | Proposed |
@@ -163,6 +163,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Hosted Verification, incomplete | Closure (evidence complete), H4 steps 11 to 13 risk accepted | Delivery Lead | User: "I accept the risk" | Records `../tasks/008-hosted-verification-record-rerun.md`, `../tasks/008-h4-voiceover-checklist.md`; not Done until audit, merge, CI on the merge commit |
 | 2026-10-13 | 008 | Closure (evidence complete) | Closure (audit recorded; merge pending) | Delivery Lead | Portfolio PM final audit: APPROVED for merge readiness; founder accepted R5 | Evidence `../tasks/008-hosted-verification-record-rerun.md`; CI green on `d0bf248` (run 38480834744) |
 | 2026-10-13 | 008 | Closure (audit recorded; merge pending) | Done | Delivery Lead | Release Manager completeness; Portfolio PM final audit approved | Pull request 2 merged as `f870a5a`; CI run 38483085151 green on the merge commit; locks released; Task 009 not started |
+| 2026-10-13 | 009 | n/a | Intake | Delivery Lead | Technical Lead seat (independent review pending) | Classified schema-spanning, no external provider; founder triggers: uncertainty and safety, private-beta inventory accuracy; depends on Task 008 (Done); no migration reserved; `../tasks/009-fullness-bands-and-reconciliation.md` |
 
 ## Latest consolidated report
 
