@@ -108,6 +108,124 @@ Reads and writes private household data (pantry, recipes cooked). The cooking re
 - CI: n/a (docs only at this gate)
 - Follow-ups and residual risks: Task 019 (shopping idempotency) remains open; no manual screen-reader session yet
 
+## Design note (Design/Architecture gate)
+
+Owner: Technical Lead seat (author session). Written 2026-10-13. Everything here is subject to the QA testability review recorded below.
+
+### 1. Q-TESTACCT feasibility check (done first)
+
+Question: can the Release Manager sign in to hosted development without the founder's mailbox, without an auth bypass, and without persisting secrets?
+
+Findings, from the code and the installed client libraries (no hosted call was made, because this session has no Supabase credentials; see "Precondition"):
+
+- The app authenticates only through `@supabase/ssr` cookies named `sb-*`, read by `apps/web/proxy.ts` and `apps/web/lib/auth/server.ts`. Its only login route is the PKCE magic-link callback `/auth/callback?code=...`. No app change is needed or allowed.
+- `@supabase/supabase-js` 2.117.3 (`@supabase/auth-js` 2.117.3) ships the supported administrative calls `auth.admin.createUser`, `auth.admin.generateLink({ type: "magiclink" })` (returns `hashed_token`), `auth.verifyOtp({ token_hash, type })`, and `auth.admin.deleteUser`.
+- Supported procedure (in memory only, in one verification script): create a uniquely labeled user on the reserved test domain; generate a magic link and read only `hashed_token` (the `action_link` is discarded unread); call `verifyOtp` on an `@supabase/ssr` server client whose cookie adapter captures `setAll` in memory; hand those cookies to the Chrome context (Playwright `addCookies`) for the app origin; drive the normal app, which provisions the household through its own `account.bootstrap`; at the end delete the labeled data and `auth.admin.deleteUser`. Nothing is written to disk, logs, screenshots, or the repository. No route, flag, or code path in the app changes, so production authentication behavior is unchanged.
+- Verdict: feasible with supported development authentication. The Task 008 gate does not need a Q-TESTACCT escalation.
+
+Precondition (not a design blocker, a provisioning fact): this session's environment contains no Supabase variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, and a server-only Supabase secret key for the admin calls). They must exist in the environment's secret store when the Hosted Verification gate starts. `.env.example` says not to use the legacy `service_role` key; the admin script will read a new server-only variable named `SUPABASE_SECRET_KEY` (to be added to `.env.example` as a placeholder). If the credentials are still absent at that gate, the work stops there and presents one concise escalation. All local gates are unaffected.
+
+### 2. Migration 0007 (reserved; recorded in `delivery/status.md`)
+
+File pair: `packages/database/migrations/0007_cooking.sql` and `0007_cooking.down.sql`. Each is one transaction.
+
+Up:
+- `public.cooking_records`: `id uuid pk default gen_random_uuid()`, `household_id uuid not null references households(id) on delete cascade`, `recipe_id uuid not null references recipes(id)`, `recipe_version_id uuid not null references recipe_versions(id)`, `servings int not null check (servings between 1 and 100)`, `cooked_at timestamptz not null default now()`, `created_by uuid not null references user_profiles(id)`, `idempotency_key uuid not null`, `request_fingerprint text not null check (char_length(request_fingerprint) = 64)`, `undone_at timestamptz`, `undone_by uuid references user_profiles(id)`, `unique (household_id, idempotency_key)`, `unique (id, household_id)`, `check ((undone_at is null) = (undone_by is null))`.
+- `alter table public.inventory_events add column cooking_record_id uuid;` (nullable, no default: metadata only, no rewrite, no backfill) and `add constraint inventory_events_cooking_household_fkey foreign key (cooking_record_id, household_id) references public.cooking_records (id, household_id);` plus a partial index on `(cooking_record_id) where cooking_record_id is not null`. The foreign key validates existing rows by a scan; every existing row is null, so it passes without rewriting anything. A reviewer who prefers `not valid` then `validate constraint` may make that change; behavior is the same.
+- Row-level security on `cooking_records`; `revoke all ... from public, anon, authenticated`; `grant select, insert` and `grant update (undone_at, undone_by)` to `authenticated` (no delete); policies: select for household members; insert `with check (private.is_household_member(household_id) and created_by = private.current_profile_id())`; update `using`/`with check` household member.
+- No policy, grant, or constraint on any existing object is changed. The existing `inventory_events` select/insert grants and policies already cover the new column.
+
+Down: drop the foreign key, the index, and the column on `inventory_events`; drop `cooking_records`. The `consume` and `correct` events written by cooks stay in the trail (history remains valid); the link to the cook is lost. This rollback data loss is documented in the migration header.
+
+Class A check against T008-A11: new tables plus a nullable column and a new composite foreign key only; no rewrite or backfill; no new `NOT NULL` on an existing table; no change to an existing policy, grant, or constraint; no household-boundary change; no destructive operation in the forward path; rollback tested locally. Classified Class A. If implementation finds any need to deviate, reclassify Class B and stop for the founder.
+
+### 3. Domain (`packages/domain/src/cooking.ts`, pure, exact decimals)
+
+- `InventoryEventType` gains `"consume"` in `pantry.ts`; `applyInventoryEvent` and replay already fold any non-`add` change, so replay equals the projection. `invertChange` already maps a consume to a `correct` inverse.
+- `proposeDeductions(lines, items, baseServings, targetServings, system)` where `items` are `DeductionItem` (`PantryEntry` plus `expiryDate: string | null`, `createdAt: string`). Per line, in recipe order, with a running `remaining` per item so two lines for the same ingredient never over-allocate in the preview:
+  - text lines: kind `none`.
+  - candidates by linked ingredient id; name-only matches and archived items: listed with kind `not_selectable` (name-only) or excluded (archived).
+  - deductible = linked, not archived, `confidence !== "estimated"`, numeric value greater than zero, convertible to the line's base unit.
+  - requirement: scaled high end (T008-A6). Allocation order: earliest expiry, then oldest `createdAt`, then item id, no expiry last. Greedy: each item gives `min(remaining need, item remaining)`; exact decimals, so parts sum exactly to the line amount.
+  - status: `deduct` (held covers the need; pre-selected), `short` (held is less; proposal is the amount held; not pre-selected), `uncertain` (candidates exist but none deductible; no proposal; not selectable), `none`.
+- `mergeAllocations(list)`: sums by item id (rejecting mixed units for one item) and returns per-item totals sorted by item id. This is the first step of validation (T008-A13).
+- `validateCook(totals, lockedItems)`: for each total, in order: item exists and is not archived, is deductible, unit matches the item's unit, total greater than zero, total not above the item's current value. Returns the per-item next quantity or a typed error (`not_found`, `archived`, `not_deductible`, `unit_mismatch`, `not_positive`, `exceeds_quantity`).
+- `deductQuantity(stored, amount)`: returns the new `StoredQuantity` with value reduced (zero allowed, never negative), `issues` cleared, `originalText` regenerated like `adjustStoredQuantity`.
+- `canonicalCookInput(versionId, servings, totals)`: the canonical string (version id, servings, `itemId:value:unit` sorted by item id) hashed with SHA-256 in the API layer (domain stays free of Node APIs). The hash uses the final merged per-item totals.
+
+### 4. API contract (`packages/api/src/cooking.ts`; one owner, see Locks)
+
+All procedures use `householdProcedure` (active session, household membership, one RLS-scoped transaction). Error messages are the existing token style; none carries data.
+
+| Procedure | Input | Output | Notes |
+| --- | --- | --- | --- |
+| `cooking.preview` (query) | `{ recipeId, servings? }` | recipe title, `recipeVersionId`, servings, measurement system, `lines[]` (position, name, required text, kind, note, `allocations[]` with item id/name/display/base value+unit/expiry), `items[]` (current value/unit/display for referenced items), summary | Writes nothing. Recipe must be curated or the household's (else `NOT_FOUND`). |
+| `cooking.confirm` (mutation) | `{ idempotencyKey: uuid, recipeId, recipeVersionId, servings: int 1..100, allocations: [{ position 1..60, pantryItemId: uuid, value: decimal string, unit: g|ml|each }] (1..200) }` | `{ record, replayed }` | Single transaction; see 5. |
+| `cooking.get` (query) | `{ id }` | record with deductions (item, before, after, amount display), `undone`, `canUndo`, `undoBlockedReason` | Powers the confirmation and undo screen only. |
+| `cooking.undo` (mutation) | `{ id }` | `{ record, changed }` | All or nothing; repeated undo returns `changed: false`. |
+
+Also changed: `pantry.undo` rejects (CONFLICT `USE_COOK_UNDO`) an event of type `consume` that has a `cooking_record_id` (T008-A9). No other existing procedure changes; `shopping.*` is untouched (AC20).
+
+Error tokens: `NOT_FOUND`; `BAD_REQUEST`: `AMOUNT_NOT_POSITIVE`, `UNIT_MISMATCH`, `NOT_DEDUCTIBLE`, `EXCEEDS_QUANTITY`, `BAD_POSITION`, `DUPLICATE_ALLOCATION` (same position and item twice); `CONFLICT`: `ARCHIVED`, `KEY_REUSED`, `NOT_LATEST`, `USE_COOK_UNDO`.
+
+### 5. Transaction, locking, and idempotency model
+
+`cooking.confirm`, inside the procedure's single transaction:
+
+1. Parse input; verify the recipe version belongs to the recipe and is readable (curated or the household's) else `NOT_FOUND`; verify each position exists in that version.
+2. Merge allocations per item (domain `mergeAllocations`), compute the fingerprint from the final per-item totals.
+3. `insert into cooking_records ... on conflict (household_id, idempotency_key) do nothing returning *`. If a row comes back this request owns the key. If none: select the existing record; same fingerprint returns it with `replayed: true` (including after an undo, never deducting again); different fingerprint is `CONFLICT KEY_REUSED`. A concurrent request with the same key blocks on the unique index until the first commits, then takes this branch, so the loser returns the original result and never a 500.
+4. Lock every referenced pantry item `for update`, in ascending item id order, scoped by `household_id` (a missing or foreign id is `NOT_FOUND`).
+5. On the locked rows: for each position and item pair verify the item is a deductible candidate for that line (linked ingredient match, deductible per the domain definition); then `validateCook` on the merged totals against the locked current quantities. Any failure throws, rolling back the cooking record insert, so a failed attempt leaves nothing and the key stays reusable.
+6. For each item in id order: update the row (new quantity), insert one `consume` event with `cooking_record_id`, before and after (from `diffItemState`), `occurred_at` and `created_at` set after the locks are held.
+7. Return the record DTO.
+
+`cooking.undo`: select the record `for update` (household-scoped, else `NOT_FOUND`); if `undone_at` is set return `changed: false`; load its `consume` events; lock the items ascending; require per item: not archived, the item's most recent event (by `occurred_at`, `created_at`, then id, descending) is this cook's consume event, and the current stored quantity equals that event's after value; otherwise throw (`NOT_LATEST` or `ARCHIVED`) and nothing changes. Then per item write a `correct` event (inverse of the consume, `reverts_event_id` set) and restore the exact before quantity; set `undone_at` and `undone_by`.
+
+Lock order is always: cooking record (own or target) first, then items in ascending id. Two confirms with different keys touching the same items serialize on the item locks; undo and confirm use the same item order, so no deadlock cycle exists.
+
+### 6. Authorization model
+
+- Procedures: `householdProcedure` only; anonymous and expired sessions fail in `requireActiveSession`; users without a household get `FORBIDDEN` from `resolveHouseholdAccess`.
+- Every query is scoped by the caller's `household_id` and RLS applies on top. Cross-household record, item, or version ids give `NOT_FOUND` with no data.
+- `cooking_records` has RLS, no `anon` or `PUBLIC` grants, no delete grant, and an update grant limited to `undone_at` and `undone_by`. `inventory_events.cooking_record_id` is protected by a composite foreign key so an event cannot point at another household's cook.
+- Household deletion cascades to `cooking_records` (and `inventory_events`) through the existing household foreign keys.
+- No new network call, no logging of pantry or recipe contents; failures log codes only.
+
+### 7. Client (web)
+
+New page `apps/web/app/(app)/recipes/[id]/cooked` (review) and `apps/web/app/(app)/cooking/[id]` (confirmation and undo), modeled on the existing `/recipes/[id]/shop`; paths are finalized against the existing route layout in the implementation. A new idempotency key is generated when the review page opens and reused for retries. The confirm button is disabled while saving; the selection and edits are kept on any failure; amounts are shown in the user's measurement system and sent in base units. "I cooked this" links are added to the recipe detail and suggestion views. Rules stay in `packages/domain`; the client only renders the server's proposal and sends selections.
+
+### 8. Test seams
+
+- Domain: pure functions with table-driven tests and property tests (proposals never exceed what is held; merged totals equal the sum of parts; fingerprint stable across different line splits with equal totals).
+- API and database: `createTestDb()` (PGlite) with `createCaller`, as in `shopping.test.ts`, covering AC1 to AC22 including row-count proofs, cross-household denial for every procedure, a `boundary.test.ts` entry for each new procedure, RLS and grants assertions, migration forward, rollback, and mid-failure tests, and the replay equals projection invariant.
+- PGlite limitation: it has one connection and serializes transactions, so local tests prove serial semantics (second identical request returns the original; unique conflict path; lock-order code paths) but cannot show true parallel contention. True concurrent evidence (two separate connections confirming with one key, concurrent undo against undo or an edit) is a Hosted Verification item.
+- Component tests (Vitest and Testing Library, as for the shop review) and Playwright signed-out checks; axe on the new pages.
+- Hosted: the Q-TESTACCT procedure above, plus a script that drives two real connections for the concurrency checks, with exact before and after counts.
+
+### 9. Failure modes
+
+| Failure | Behavior |
+| --- | --- |
+| Preview request fails or is slow | Loading then error with retry; nothing saved |
+| Confirm fails (network or server) | Selection and edits kept; button re-enabled; retry reuses the same key |
+| Confirm response lost after success | Retry with the same key returns the original record, no second deduction |
+| Pantry changed since preview | `EXCEEDS_QUANTITY` or `ARCHIVED`, whole confirm rejected, message to refresh and review again |
+| Crafted overdraw across lines | Merged per-item total checked against the locked quantity; rejected (AC22) |
+| Same key, different payload | `KEY_REUSED`; nothing applied |
+| Undo after later edits or archive | Refused with explanation; nothing changes |
+| Item-level undo on a cook's event | `USE_COOK_UNDO` pointing to the cook undo |
+| Household deleted | Cooking rows cascade away |
+| Migration fails midway | One transaction: nothing remains |
+
+### 10. Residual risks and notes
+
+- Idempotency keys are never expired in Phase 2 (small unbounded growth).
+- `occurred_at` ordering uses application time taken after the locks are held; tie-breaking by `created_at` then id keeps the order deterministic. A pre-existing weakness of `pantry.undo` ordering by timestamp is not changed here.
+- Concurrency cannot be exercised on PGlite; hosted verification closes that gap.
+- Hosted Verification depends on credentials being provisioned (section 1).
+
 ## Specification review
 
 Independent reviewer (fresh context, did not write the spec). Verdict: Pass with changes. All findings resolved in this file.

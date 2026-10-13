@@ -42,8 +42,8 @@ Last updated: 2026-10-13 (Task 008 Ready, go recorded; Design/Architecture in pr
 
 | Lock | Holder | Since |
 | --- | --- | --- |
-| Next migration number | 0007 reserved by nobody | |
-| API contract owner | None | |
+| Migration 0007 | Reserved by Task 008 (`0007_cooking.sql` and `.down.sql`); one author at a time | 2026-10-13 |
+| API contract owner | Task 008: the Domain/API Engineer session owns `packages/api/src/cooking.ts`, the `cooking.*` contract, validation additions, and the `pantry.undo` guard. The Client Engineer consumes it only after the contract freeze | 2026-10-13 |
 
 The Technical Lead reserves a migration number and names the contract owner at
 Design/Architecture. Released at Closure.
