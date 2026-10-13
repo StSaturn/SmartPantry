@@ -5,7 +5,7 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (Task 008 Hosted Verification incomplete: H4 steps 11 to 13 not certified)
+Last updated: 2026-10-13 (Task 008 Hosted Verification passed with the H4 steps 11 to 13 risk accepted; Closure evidence complete, not Done)
 
 ## Dashboard
 
@@ -13,13 +13,13 @@ Last updated: 2026-10-13 (Task 008 Hosted Verification incomplete: H4 steps 11 t
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 is in progress, not yet released) |
 | Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Branch `claude/relaxed-bell-igb0db`. Migration `0007` is APPLIED to the hosted development project (2026-10-13, one transaction, tables empty after cleanup) |
-| Gate | Hosted Verification NOT complete. Rerun after the HV-1 fix passed (direct and Session pooler identical, cleanup exact) EXCEPT H4 steps 11 to 13, which are not certified: no cooking record appeared in the database in two prepared VoiceOver sessions. Closure not started. Not Done |
+| Gate | Closure (evidence complete). Hosted Verification PASSED with one accepted residual risk: H4 steps 11 to 13 uncertified, accepted by the user on 2026-10-13. NOT Done: needs the Portfolio PM audit, the merge, and green CI on the merge commit |
 | Owner | Delivery Lead |
-| Blockers | One: H4 steps 11 to 13 (confirm, change link, undo) need database-verified evidence. The observer repeats them in the harness-opened Chrome window and the verification (one record, undone, deductions and corrections complete, pantry restored) must pass before cleanup, or the Portfolio PM accepts the risk explicitly |
+| Blockers | None for evidence. Remaining before Done: Portfolio PM audit and merge (not done by this session) |
 | Decisions needed | None open for the founder. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
 | Latest CI | Pull request 2 (draft): run 38467747368 on `f6f1067` (the fix) passed; run 38471449839 on `0436f5d` passed; earlier 38438782686 on `e6a6613` passed (all 2026-10-13, verified with `gh`). The run on the final Closure documentation commit is recorded in the task file report and the final message |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
-| Next task | Task 008: database-verified H4 steps 11 to 13, then Closure (audit, merge, CI on the merge commit). Task 009 is NOT started and must not start before Closure |
+| Next task | Task 008: Portfolio PM audit, merge, CI on the merge commit, then Done. Task 009 is NOT started and must not start before Closure |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-13 (Task 008 Hosted Verification incomplete: H4 steps 11 t
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 008 | Hosted Verification (H4 steps 11 to 13 outstanding) | Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | Task 008 | Closure (evidence complete) | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -89,6 +89,7 @@ Accepted by the Portfolio PM on 2026-10-13 as accepted residual risks, not as re
 | R2 | After commit, a member can still edit their own household's pantry rows and insert events directly; a raw-SQL undo does not enforce "latest event" | ACCEPTED. Pre-existing Task 004 architecture, not introduced by 0007 |
 | R3 | Events are caller-written, so cook events can be fabricated, two cooks can claim one transition, and a cook can claim an old consume event | ACCEPTED. Pre-existing own-household limitation; crosses no household boundary |
 | R4 | Pantry and cook events are ordered by the application clock (millisecond resolution) with `created_at` then random `id` as tiebreaks: two events of one item in the same millisecond, or clock skew between several application instances, can order events differently from the real serialization | ACCEPTED as a Low, development-only residual risk (Portfolio PM, 2026-10-13). Hardening REQUIRED before beta or any multi-instance deployment: database-assigned monotonic per-item ordering (a sequence or equivalent). A consistent final `id` tiebreak in the pantry orderings is a stop-gap only, because a random `id` is not a real ordering. Not started inside Task 008 |
+| R5 | H4 steps 11 to 13 (confirm, change-and-undo link, undo) have no database-verified screen-reader evidence; two prepared sessions left no cooking record | ACCEPTED by the user, 2026-10-13. Compensating evidence is automated only (hosted Chrome pass, API tests). A database-verified VoiceOver repeat would close it |
 
 ## HARDENING FOLLOW-UP (required before production or broader release)
 
@@ -107,7 +108,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | No. | Task | Gate | State |
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
-| 008 | Confirmed post-cooking pantry deductions | Hosted Verification (incomplete: H4 steps 11 to 13) | Active; migration 0007 applied; HV-1 fixed; waiting for a database-verified VoiceOver repeat of steps 11 to 13 |
+| 008 | Confirmed post-cooking pantry deductions | Closure (evidence complete) | Active; migration 0007 applied; HV-1 fixed; hosted verification passed with an accepted H4 risk; waiting for Portfolio PM audit and merge |
 | 009 | Fullness bands and reconciliation | | Proposed |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
@@ -159,6 +160,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Hosted Verification, FAILED, back to Implementation | Implementation, Independent QA, Hosted Verification rerun (conditional) | Domain/API Engineer; Release Manager seat | Portfolio PM decision; Technical Lead reviewer: Approve; Independent QA reviewer: conditional | HV-1 fixed in `f6f1067`; `../tasks/008-hosted-verification-record-rerun.md`; pooler check and screen reader outstanding |
 | 2026-10-13 | 008 | Hosted Verification rerun (conditional) | Closure (evidence prepared) [SUPERSEDED by the next row: Closure was not legitimately reached] | Release Manager seat; Delivery Lead | Portfolio PM: pooler credential handling acceptable, H4 supplied; Independent QA review of the closure evidence | Pooler comparison identical on both connections; H4 13 of 13; cleanup exact; `../tasks/008-hosted-verification-record-rerun.md`, `../tasks/008-h4-voiceover-checklist.md` |
 | 2026-10-13 | 008 | Closure (evidence prepared) | Hosted Verification, incomplete | Release Manager seat | Independent QA review of the H4 rerun done: valid finding, no harness artifact; Gate 6 does not pass | The dedicated rerun of H4 steps 11 to 13 found 0 cooking records after the observer's action, twice; steps 11 to 13 not certified; `../tasks/008-hosted-verification-record-rerun.md` |
+| 2026-10-13 | 008 | Hosted Verification, incomplete | Closure (evidence complete), H4 steps 11 to 13 risk accepted | Delivery Lead | User: "I accept the risk" | Records `../tasks/008-hosted-verification-record-rerun.md`, `../tasks/008-h4-voiceover-checklist.md`; not Done until audit, merge, CI on the merge commit |
 
 ## Latest consolidated report
 

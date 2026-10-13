@@ -1,6 +1,6 @@
 # Task 008: Confirmed post-cooking pantry deductions
 
-- Status: In progress. Hosted Verification NOT complete: everything passed on the rerun (HV-1 fixed, pooler comparison done) except H4 steps 11 to 13, which are not certified (no cooking record appeared in the database in two prepared VoiceOver sessions). Not Done. (Specification gate passed 2026-10-13; go recorded in `delivery/status.md`; depends on 002, 003, 004, 005, 006, 007, all Done)
+- Status: In progress. Hosted Verification PASSED with one accepted residual risk: H4 steps 11 to 13 remain uncertified (no cooking record appeared in the database in two prepared VoiceOver sessions) and the user accepted that risk on 2026-10-13. Closure evidence complete; NOT Done until the Portfolio PM audit, the merge, and green CI on the merge commit. (Specification gate passed 2026-10-13; go recorded in `delivery/status.md`; depends on 002, 003, 004, 005, 006, 007, all Done)
 - Owner:
 - Related decision/docs: `product/roadmap.md` (Phase 2, P0), `product/mvp.md` (automatic deduction without confirmation is excluded), `product/user-stories.md` US-2.1, `architecture/data-model.md` (InventoryEvent, PantryAllocation, invariants), `architecture/security-privacy.md` (high-risk confirmations: decrementing multiple pantry quantities), `delivery/phase-2-plan.md` (Task 008), `delivery/phase-gates.md`, `delivery/quality-strategy.md`, Tasks 004, 006, 007
 
@@ -559,3 +559,11 @@ This update SUPERSEDES the Closure package above wherever they differ. The earli
 - Gate 6 (Hosted Verification): NOT complete. Reason: H4 steps 11 to 13 (confirm, change link, undo) are not certified. In the dedicated isolated rerun the hosted database showed 0 cooking records after the observer said the steps were done, so the one record, undone mark, linked deductions and correction events, and restored quantities could not be verified. Steps 1 to 10 are reported passed by the observer (not database-dependent).
 - Everything else stands: HV-1 fixed and verified; HV-2 fixed; sections 4 to 8 pass; Session pooler comparison identical to direct; cleanup exact after every session; R4 recorded as a Low development-only residual risk; `H-R1-3` outside this task.
 - Task 008 does NOT qualify as Done. Needed: a database-verified repeat of H4 steps 11 to 13 (or an explicit Portfolio PM acceptance of that risk), then the merge, green CI on the merge commit, and the Portfolio PM audit.
+
+### Risk acceptance and current state (2026-10-13, latest)
+
+ACCEPTED as a residual risk by the user on 2026-10-13 ("I accept the risk"): H4 steps 11 to 13 (confirm, change-and-undo link, undo) have no database-verified screen-reader evidence. This is an acceptance of the risk, not a pass: the steps remain uncertified. Compensating evidence, which is not a screen-reader pass: the automated hosted Chrome pass (8.8 to 8.15, axe zero violations) and the API tests cover the same behaviour. Steps 1 to 10 are the observer's report.
+
+- Gate 6 (Hosted Verification): PASSED with this accepted residual risk. The earlier "NOT complete" statements in the update above are HISTORICAL.
+- Residual risks now open and accepted: R1 to R3 (Portfolio PM), R4 (Low, development-only; hardening before beta or multi-instance), H4 steps 11 to 13 (user), transaction-mode pooler untested. `H-R1-3` stays outside Task 008.
+- Remaining before Done (Gate 7): Portfolio PM audit recorded in `status.md`, the pull request merged (not done by this session), green CI on the merge commit. Task 009 not started.

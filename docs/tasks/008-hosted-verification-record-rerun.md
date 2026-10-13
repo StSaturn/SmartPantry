@@ -4,7 +4,11 @@ Rerun of Gate 6 on 2026-10-13 after the Portfolio PM decision. Earlier record: `
 
 No credential, token, link, session value, user id, household id, or connection string appears here. The harness was kept outside the repository. Migration 0007 was NOT reapplied or modified (blob `273b7b75` unchanged; preflight and post-run snapshots of every pre-existing object are identical to the original BEFORE snapshot). No founder data and no curated recipe was touched.
 
-## Gate 6 verdict: NOT COMPLETE (H4 steps 11 to 13 not certified; everything else passed)
+## Gate 6 verdict: PASSED with one accepted residual risk (H4 steps 11 to 13 uncertified; updated after the user's acceptance)
+
+Acceptance: ACCEPTED as a residual risk by the user on 2026-10-13 ("I accept the risk"): H4 steps 11 to 13 (confirm, change-and-undo link, undo) have no database-verified screen-reader evidence. This is an acceptance of the risk, not a pass: the steps remain uncertified. Compensating evidence, which is not a screen-reader pass: the automated hosted Chrome pass (8.8 to 8.15, axe zero violations) and the API tests cover the same behaviour. Steps 1 to 10 are the observer's report. The remainder of this section describes the state before the acceptance and is kept for history.
+
+### Verdict before the acceptance (HISTORICAL)
 
 Current state, after the dedicated rerun of steps 11 to 13 (last section of this record): HV-1, HV-2, sections 4 to 8 and the pooler comparison pass; H4 steps 1 to 10 are reported as passed by the observer; H4 steps 11 to 13 are NOT certified, because the hosted database showed no cooking record after the observer's action in two separately prepared sessions. Everything below this paragraph that says H4 was complete or accepted is HISTORICAL and superseded by the last section.
 
@@ -292,3 +296,7 @@ Cleanup after the rerun: households deleted (0 rows left), counts equal the BEFO
 What would close H4: the observer repeats steps 11 to 13 in the Chrome window opened by the harness (the window is controlled by the harness; the prepared page is the one that counts), and the database verification (H4b.2 to H4b.5) passes before cleanup. Alternatively the Portfolio PM accepts steps 11 to 13 as a residual risk; the cook, link and undo behaviour is also covered by the automated hosted Chrome pass (steps 8.8 to 8.14 and 8.15) and the API tests, but that is not a screen-reader pass and is not counted as one.
 
 QA review of this rerun (separate session) found no sign of a harness artifact: the verification queries the run's own household through the owner connection, after the human wait and before cleanup, and the same connection saw 0 records before and after. Limitation: the harness did not capture the page URL, network requests, or a screenshot at the end, so it cannot explain the absence. For any further attempt the harness should capture requests to `/api/trpc/cooking.*`, the final page URL, and a screenshot, and the observer should confirm they are working in the harness-opened Chrome window.
+
+## Acceptance of the H4 steps 11 to 13 risk
+
+ACCEPTED as a residual risk by the user on 2026-10-13 ("I accept the risk"): H4 steps 11 to 13 (confirm, change-and-undo link, undo) have no database-verified screen-reader evidence. This is an acceptance of the risk, not a pass: the steps remain uncertified. Compensating evidence, which is not a screen-reader pass: the automated hosted Chrome pass (8.8 to 8.15, axe zero violations) and the API tests cover the same behaviour. Steps 1 to 10 are the observer's report. Closing it later would take a database-verified repeat (harness-opened Chrome window, request/URL/screenshot capture, verification before cleanup).
