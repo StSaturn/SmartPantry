@@ -566,7 +566,7 @@ ACCEPTED as a residual risk by the user on 2026-10-13 ("I accept the risk"): H4 
 
 - Gate 6 (Hosted Verification): PASSED with this accepted residual risk. The earlier "NOT complete" statements in the update above are HISTORICAL.
 - Residual risks now open and accepted: R1 to R3 (Portfolio PM), R4 (Low, development-only; hardening before beta or multi-instance), H4 steps 11 to 13 (user), transaction-mode pooler untested. `H-R1-3` stays outside Task 008.
-- Remaining before Done (Gate 7): Portfolio PM audit recorded in `status.md`, the pull request merged (not done by this session), green CI on the merge commit. Task 009 not started.
+- HISTORICAL: the Gate 7 requirements listed here when written (Portfolio PM audit recorded in `status.md`, pull request merged, green CI on the merge commit) were subsequently satisfied: the Portfolio PM final audit was approved and recorded, pull request 2 was merged as `f870a5a`, and CI on the merge commit passed (run 38483085151). See "Done (2026-10-13)" below. Task 009 not started.
 
 ### Done (2026-10-13)
 
