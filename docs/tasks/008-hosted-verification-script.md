@@ -2,7 +2,7 @@
 
 Written by the Independent QA Engineer (gate owner) for the Release Manager. It is
 the hosted verification script, the signed-in browser script, and the cleanup plan
-required by Gate 5. Commit under test: the final head commit recorded in the task file
+required by Gate 5. Commit under test: the head commit recorded in the task file (tested head `17cb3db`; later commits are documentation only)
 "Independent QA" section (product code frozen at `429f651`; the head adds QA files only). The
 migration was REWRITTEN at the design reopening and has never been applied anywhere. Task: `008-confirmed-cooking-deductions.md`.
 

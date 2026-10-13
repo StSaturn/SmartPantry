@@ -96,7 +96,7 @@ Reads and writes private household data (pantry, recipes cooked). The cooking re
 
 ## Delivery record
 
-- Gate: Hosted Verification (Specification, Design/Architecture, Implementation, and Independent QA passed 2026-10-13; go recorded). Blocked: see Hosted Verification preconditions in `delivery/status.md`
+- Gate: Awaiting Portfolio PM approval before Hosted Verification (Specification passed; Design/Architecture, Implementation, and Independent QA reopened by the 2026-10-13 Portfolio PM audit and passed again at `17cb3db`). Hosted Verification is not open
 - Roles held: Delivery Lead and Product/UX Designer (author session); Technical Lead seat for Specification review (independent reviewer subagent); Independent QA, Release Manager, engineers: not yet assigned
 - Locks (migration number, API contract owner): none yet; reserved at Design/Architecture
 - Migration class and delegation: expected Class A (T008-A11). Delegation line, verbatim: "development migration approval delegated to the Portfolio PM for additive, non-destructive migrations" (approved, T008-D3)
@@ -365,7 +365,7 @@ approval of migration 0007 (QA-2 reclassified Medium, migration rewritten, `apps
 changed). The evidence below is for the FINAL PRODUCT COMMIT `429f651` on `claude/relaxed-bell-igb0db`.
 Product code is frozen at `429f651`. QA changed no product source, migration, or existing test. The
 QA files added since `429f651` (two new test files, this section, and the hosted script) are
-uncommitted and will form the final head commit that the approver reruns. Earlier history: `36e805c`,
+committed at `17cb3db`, the head commit the approver reran. Earlier history: `36e805c`,
 re-verified at `b16eacf`, approver reruns at `5b89096`. The Implementation status text above was
 treated as a claim; every row below was rerun by QA.
 
@@ -389,7 +389,7 @@ treated as a claim; every row below was rerun by QA.
 
 ### Traceability matrix
 
-Commit for every row: `429f651` (all rows rerun by QA at this commit; QA files added since are uncommitted until the head commit). A separate session reviewed the earlier QA files at `5b89096`; the two new files need the same review. "Own" means a QA-authored test in `packages/api/test/qa-cooking.test.ts` (API), `packages/domain/test/qa-cooking.test.ts` (Dom), `packages/api/test/qa-cooking-integrity.test.ts` (Int API), `packages/database/test/qa-cooking-integrity.test.ts` (Int DB) or `apps/web/test/qa-cooking-ui.test.tsx` (Web). Implementer tests are named by file: `cooking.test.ts` in the api, domain, database, or web package as stated.
+Commit for every row: `429f651` (all rows rerun by QA at this commit; QA-authored tests and docs were added in the head commit `17cb3db`, which the approver reran in full). A separate session reviewed the earlier QA files at `5b89096`; the two new files need the same review. "Own" means a QA-authored test in `packages/api/test/qa-cooking.test.ts` (API), `packages/domain/test/qa-cooking.test.ts` (Dom), `packages/api/test/qa-cooking-integrity.test.ts` (Int API), `packages/database/test/qa-cooking-integrity.test.ts` (Int DB) or `apps/web/test/qa-cooking-ui.test.tsx` (Web). Implementer tests are named by file: `cooking.test.ts` in the api, domain, database, or web package as stated.
 
 | AC | Statement (short) | Evidence (rerun by QA) | Commit | Result |
 | --- | --- | --- | --- | --- |
@@ -483,3 +483,13 @@ Ready for approver review at product commit `429f651`, with these stated conditi
 - Technical Lead dispositions: QA-2 accepted (own household only), QA-4 follow-up (Task 006 behavior), QA-5 and QA-6 as specified.
 - Release Manager completeness check (before Hosted Verification, 2026-10-13): matrix covers all 24 criteria; every finding has a disposition; approver and commit SHAs recorded; QA-authored tests reviewed by a separate session; hosted script and cleanup plan exist (`008-hosted-verification-script.md`). Complete.
 - Gate 5 result: PASSED 2026-10-13. Hosted items H1 to H7 stay open for Gate 6.
+
+### Gate 5 sign-off (reopened QA, 2026-10-13)
+
+- Tested head: `17cb3db`. Product code is frozen at `429f651` and unchanged since (`git diff --stat 429f651..17cb3db -- packages/*/src apps` is empty); `17cb3db` adds only QA-authored tests and documents. Commits after `17cb3db` are documentation only.
+- Approver: the independent Technical Lead reviewer session that reviewed the redesign (it wrote none of the code and none of the QA evidence). Verdict: Approve with changes. Its own forced run at `17cb3db`: `pnpm check` passes; `pnpm turbo run test --force` passes (domain 324, database 96, API 223, web 113); `pnpm build` passes; Playwright 17 of 17 passed (temporary sandbox config, deleted).
+- QA-authored tests may count as evidence. The approver ran 17 scratch mutants of the commit-time check against the QA integrity file: 13 killed for the intended reasons; with the implementer's own database tests added, all but three survive-nothing-critical ones are killed. The three survivors are recorded and none is a bypass: the event payload `before` value is not compared in a test (Low), the insert policy's `undone_at is null` is equivalent to the trigger and guard (equivalent), and replacing an existing revert link with a second valid correction is not tested (Low). Optional follow-up: add those two tests.
+- Changes requested and made: the "uncommitted" wording above and the tested head recorded here. Optional and not made: the two tests above and an explicit R3 step in the hosted script.
+- Release Manager completeness check, second pass (2026-10-13): matrix covers all 25 criteria at the tested commits; every finding has a disposition; approver and SHAs recorded; QA-authored tests reviewed by a separate session; hosted script rewritten for the redesign with preflight, AC23 on separate connections, R1 and R2 steps, version and `xid8` check, and exact cleanup counts. Complete.
+- Gate 5 result: PASSED at `17cb3db` (reopened gate). Hosted items H1 to H8 stay open and Hosted Verification is NOT open.
+- Request to the Portfolio PM: approve or refuse migration 0007 as Class A, and explicitly accept or reject residual risks R1 to R3 in "Design reopened" (rejecting R1 means a Class B change with a deferred trigger on `pantry_items`, which needs the founder).

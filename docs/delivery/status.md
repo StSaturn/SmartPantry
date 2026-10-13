@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (Task 008 Design/Architecture reopened after the Portfolio PM integrity audit)
+Last updated: 2026-10-13 (Task 008 reopened gates passed; awaiting Portfolio PM approval of migration 0007)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 is in progress, not yet released) |
-| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Integrity correction implemented on branch `claude/relaxed-bell-igb0db`; review and QA must be redone at one final commit. Migration `0007` is prepared and NOT applied to any hosted project |
-| Gate | Design/Architecture reopened (Task 008) by the Portfolio PM audit of 2026-10-13. Implementation and Independent QA are reopened for the changed area; Hosted Verification is not open |
+| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Integrity correction complete on branch `claude/relaxed-bell-igb0db`; tested head `17cb3db`. Migration `0007` is prepared and NOT applied to any hosted project |
+| Gate | Waiting for Portfolio PM approval of migration 0007. Design/Architecture, Implementation, and Independent QA were reopened by the 2026-10-13 audit and passed again at `17cb3db`. Hosted Verification is NOT open |
 | Owner | Delivery Lead |
-| Blockers | Portfolio PM approval of migration 0007 is WITHHELD (2026-10-13). To resolve: independent Technical Lead review of the new design and implementation; Independent QA full rerun at one final fixed commit (`pnpm check`, `pnpm test`, `pnpm build`, all Playwright) with direct-SQL, transaction, idempotency, undo, RLS, anonymous, and cross-household probes; a separate approver for any new QA tests; matrix and findings at that exact commit; Release Manager completeness check; then a request for Portfolio PM approval. No credentials are to be provisioned and no migration applied before that approval is recorded |
+| Blockers | Portfolio PM approval of migration 0007 (Class A) and acceptance or rejection of residual risks R1 to R3 (see the task file, "Design reopened"). Until it is recorded: no credentials are provisioned, Hosted Verification is not opened, and the migration is not applied. After approval, Hosted Verification still needs Supabase credentials in the environment secret store and a pull request for CI evidence |
 | Decisions needed | None open for the founder. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
 | Latest CI | Merge commit `80fe5ba` on `main`: run 38414910283, passed. Pull request 1 run 38414429822 on `4604242` also passed |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
-| Next task | Task 008 Technical Lead review and QA rerun of the integrity correction. No other Phase 2 task is started |
+| Next task | Portfolio PM decision on migration 0007, then Task 008 Hosted Verification. No other Phase 2 task is started |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-13 (Task 008 Design/Architecture reopened after the Portfo
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 008 | Design/Architecture reopened; review and QA to redo | Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | Task 008 | Waiting for Portfolio PM approval | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -71,7 +71,7 @@ Manager applies. Class B approvals by the founder are recorded here too.
 | No. | Task | Gate | State |
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
-| 008 | Confirmed post-cooking pantry deductions | Design/Architecture (reopened) | Active; Design/Architecture reopened by the Portfolio PM audit (go recorded 2026-10-13) |
+| 008 | Confirmed post-cooking pantry deductions | Awaiting Portfolio PM approval | Active; waiting for Portfolio PM approval (go recorded 2026-10-13) |
 | 009 | Fullness bands and reconciliation | | Proposed |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
@@ -114,6 +114,8 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Independent QA | Hosted Verification (blocked) | Independent QA owner session | Separate Technical Lead reviewer session: Approve with changes (made); Release Manager completeness check passed | Task file "Independent QA" and "Gate 5 sign-off"; QA found no Critical, High, or Medium findings; hosted items H1 to H7 open |
 | 2026-10-13 | 008 | Hosted Verification (blocked) | Design/Architecture (reopened) | Portfolio PM audit | Portfolio PM: approval of migration 0007 WITHHELD; QA-2 reclassified Medium; QA reopened at the final product commit | Task file "Design reopened: database-enforced cook integrity"; migration 0007 rewritten (additive, never applied) |
 | 2026-10-13 | 008 | Design/Architecture (reopened) | Implementation (reopened) | Technical Lead seat (design amendment) | Independent Technical Lead reviewer (fresh session): Design Approve after wording fixes, Implementation Approve; Class A confirmed | Task file "Design reopened" and "Design review 2"; commit `1b9841c` plus doc fixes |
+| 2026-10-13 | 008 | Implementation (reopened) | Independent QA (reopened), passed | Independent QA owner session (reran everything at `429f651`; QA tests at `17cb3db`) | Separate Technical Lead reviewer session: Approve with changes (made); Release Manager completeness check passed (second pass) | Task file "Independent QA" and "Gate 5 sign-off (reopened QA)"; forced rerun: check, test (324, 96, 223, 113), build, Playwright 17 |
+| 2026-10-13 | 008 | Independent QA (reopened), passed | Awaiting Portfolio PM approval | Release Manager seat | Portfolio PM (requested, not yet given) | Request: approve or refuse 0007 as Class A and accept or reject R1 to R3 |
 
 ## Latest consolidated report
 
