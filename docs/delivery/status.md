@@ -94,7 +94,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
   own evidence; Task 008 covers the deduction endpoint only.
 - Manual screen-reader pass never run (required on mobile).
 - Bought items to pantry: backlog Task 017, deferred.
-- From Task 008 QA: pantry amounts typed without a unit (for example "6") show as "has no amount" in cooking and matching messages (Task 006 behavior, QA-4); a database trigger could bind a cook's undone mark to its restoring events (QA-2, accepted low risk); true-parallel concurrency, lock timeouts, and clock-skew ordering are Hosted Verification items.
+- From Task 008: pantry amounts typed without a unit (for example "6") show as "has no amount" in cooking and matching messages (Task 006 behavior, QA-4). QA-2 (a member forging a cook or an undo by direct writes) was reclassified Medium by the Portfolio PM audit and is resolved for the named cases by database integrity triggers; residual risks R1 to R3 (forcing the commit-time check early with `SET CONSTRAINTS`, direct pantry and event edits after commit, caller-written events) are recorded in the task file for the Portfolio PM to accept or to escalate to a Class B change. True-parallel concurrency, lock timeouts, clock-skew ordering, and the Postgres version needed for `xid8` are Hosted Verification items.
 - Latent defect fixed in Task 008 (T008-IA1): a failed procedure used to commit its partial writes; it now rolls back. No other procedure was found to depend on the old behavior.
 
 ## Gate transition log
@@ -113,6 +113,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Implementation | Independent QA | Domain/API Engineer, Client Engineer | Technical Lead reviewer session: Approve (re-verified after fixes) | Fresh local run: `pnpm check`, `pnpm test` (303, 37, 181, 104), `pnpm build`, Playwright 17 passed |
 | 2026-10-13 | 008 | Independent QA | Hosted Verification (blocked) | Independent QA owner session | Separate Technical Lead reviewer session: Approve with changes (made); Release Manager completeness check passed | Task file "Independent QA" and "Gate 5 sign-off"; QA found no Critical, High, or Medium findings; hosted items H1 to H7 open |
 | 2026-10-13 | 008 | Hosted Verification (blocked) | Design/Architecture (reopened) | Portfolio PM audit | Portfolio PM: approval of migration 0007 WITHHELD; QA-2 reclassified Medium; QA reopened at the final product commit | Task file "Design reopened: database-enforced cook integrity"; migration 0007 rewritten (additive, never applied) |
+| 2026-10-13 | 008 | Design/Architecture (reopened) | Implementation (reopened) | Technical Lead seat (design amendment) | Independent Technical Lead reviewer (fresh session): Design Approve after wording fixes, Implementation Approve; Class A confirmed | Task file "Design reopened" and "Design review 2"; commit `1b9841c` plus doc fixes |
 
 ## Latest consolidated report
 

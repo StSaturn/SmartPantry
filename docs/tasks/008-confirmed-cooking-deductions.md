@@ -226,7 +226,7 @@ Lock order is always: the cooking record (own insert or the target of undo) firs
 
 - Procedures: `householdProcedure` only; anonymous and expired sessions fail in `requireActiveSession`; users without a household get `FORBIDDEN` from `resolveHouseholdAccess`.
 - Every query is scoped by the caller's `household_id` and RLS applies on top. Cross-household record, item, or version ids give `NOT_FOUND` with no data.
-- `cooking_records` and `cooking_deductions` have RLS, no `anon` or `PUBLIC` grants, no delete grant, and update grants limited to the undo columns. Composite foreign keys keep deductions in their cook's household and on that household's items, the `cooking_records` insert policy requires a readable recipe version, and the deferred integrity triggers make a direct write that does not match the real pantry and event trail impossible to commit (AC23).
+- `cooking_records` and `cooking_deductions` have RLS, no `anon` or `PUBLIC` grants, no delete grant, and update grants limited to the undo columns. Composite foreign keys keep deductions in their cook's household and on that household's items, the `cooking_records` insert policy requires a readable recipe version, and the deferred integrity triggers make a direct write that does not match the real pantry and event trail impossible to commit, subject to the residual risks R1 to R3 in "Design reopened" (AC23).
 - Household deletion cascades to `cooking_records` and `cooking_deductions` (and `inventory_events`) through the household foreign keys.
 - No new network call, no logging of pantry or recipe contents; failures log codes only.
 
@@ -301,6 +301,23 @@ Independent QA testability review of the Design/Architecture gate (fresh read-on
 | 8 | Low | Update policy could clear or re-attribute the undone mark; replay after version becomes unreadable | Update policy constrained; replay check runs before version readability |
 | 9 | Medium | Concurrency has no local evidence; hosted plan thin | Deterministic hosted interleavings with `pg_locks`, N = 20, zero deadlocks, four named cases |
 | 10 | Low | Network, log, and mid-migration failure mechanisms unnamed | Stubbed `fetch` and socket spy, logger spy, failing-statement technique in AC19 and AC21 |
+
+## Design review 2 (reopened gates, 2026-10-13)
+
+Independent Technical Lead review of the integrity redesign, from a fresh reviewer session that wrote none of it. It attacked the invariants with scratch PGlite scripts. Verdict at `1b9841c`: Design/Architecture Approve (after two wording fixes, made), Implementation Approve. Class A confirmed.
+
+| # | Severity | Finding | Resolution |
+| --- | --- | --- | --- |
+| 1 | High | `SET CONSTRAINTS ALL IMMEDIATE` lets a caller force the check early and then re-edit the pantry in the same transaction | Claim narrowed (AC23 scope, R1); a trigger on `pantry_items` would be Class B; pinned by a test; for the Portfolio PM to accept |
+| 2 | Medium | After commit, the pantry and ordinary events can still be edited directly; raw-SQL undo does not enforce "latest event" | Recorded as R2 (pre-existing Task 004 architecture); pinned by a test |
+| 3 | Medium | Events are caller-written: two cooks can claim one transition; an earlier ordinary consume event can be claimed | Recorded as R3 |
+| 4 | Medium | Six mutants of the check survived the tests | Tests added; five now killed, the sixth (`e.household_id` match) is redundant with RLS and the composite keys, and the revert-link clause is covered by the guard and update policy |
+| 5 | Low | `created_txid` insertable by clients | Column-level insert grant excludes it; not in the Drizzle schema; permission test |
+| 6 | Low | Malformed payload gives a raw cast error | Safe (the transaction aborts); a test pins the rejection |
+| 7 | Low | Cascade choices, rollback with cooks present, xid8 availability | Safe; tested with cooks present; Postgres 13 or later is required and must be confirmed on the hosted project (hosted item) |
+| 8 | Docs | Two statements claimed more than R1 to R3 allow | Corrected |
+
+Technical Lead dispositions: QA-2 is resolved for the named cases (a cook without matching events, an undo without restore, a cleared or partial undo, deductions added to an existing cook), with R1 to R3 as accepted-pending-Portfolio-PM residual risks.
 
 ## Specification review
 
