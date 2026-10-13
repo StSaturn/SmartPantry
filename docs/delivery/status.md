@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (Task 008 Hosted Verification passed with the H4 steps 11 to 13 risk accepted; Closure evidence complete, not Done)
+Last updated: 2026-10-13 (Task 008 Done: merged as f870a5a, CI green on the merge commit; locks released)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
-| Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 is in progress, not yet released) |
-| Active task | Task 008 (confirmed post-cooking pantry deductions): `../tasks/008-confirmed-cooking-deductions.md`. Branch `claude/relaxed-bell-igb0db`. Migration `0007` is APPLIED to the hosted development project (2026-10-13, one transaction, tables empty after cleanup) |
-| Gate | Closure. Portfolio PM final audit APPROVED for merge readiness (2026-10-13). Hosted Verification passed with accepted residual risks (R5 accepted by the founder). Done is recorded only after the merge and green CI on the merge commit |
+| Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 Done) |
+| Active task | None. Task 008 (confirmed post-cooking pantry deductions) is Done: `../tasks/008-confirmed-cooking-deductions.md`. Migration `0007` is applied to the hosted development project (2026-10-13). The next task is not started |
+| Gate | None active. Task 008 passed Closure and is Done |
 | Owner | Delivery Lead |
-| Blockers | None. Remaining before Done: merge commit and green CI on it |
+| Blockers | None |
 | Decisions needed | None open for the founder. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
-| Latest CI | Pull request 2 (draft): run 38467747368 on `f6f1067` (the fix) passed; run 38471449839 on `0436f5d` passed; earlier 38438782686 on `e6a6613` passed (all 2026-10-13, verified with `gh`). The run on the final Closure documentation commit is recorded in the task file report and the final message |
-| Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
-| Next task | Task 008: Portfolio PM audit, merge, CI on the merge commit, then Done. Task 009 is NOT started and must not start before Closure |
+| Latest CI | Merge commit `f870a5a` of pull request 2 on `main`: run 38483085151 passed (2026-10-13). Pull request head `144d296`: run passed. The Done documentation commit is checked by its own pull request |
+| Hosted verification | Task 008 (2026-10-13): migration 0007 applied to the development Supabase project; hosted checks, concurrency (direct and Session pooler), signed-in Chrome pass, and exact cleanup complete; accepted residual risks R1 to R5. Migrations 0001 to 0007 are applied there |
+| Next task | Task 009 (fullness bands and reconciliation) is named next. It is NOT started and begins at Intake with its own approvals |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-13 (Task 008 Hosted Verification passed with the H4 steps 
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 008 | Closure (evidence complete) | Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | None | | |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -42,8 +42,8 @@ Last updated: 2026-10-13 (Task 008 Hosted Verification passed with the H4 steps 
 
 | Lock | Holder | Since |
 | --- | --- | --- |
-| Migration 0007 | Reserved by Task 008 (`0007_cooking.sql` and `.down.sql`); one author at a time | 2026-10-13 |
-| API contract owner | Task 008: the Domain/API Engineer session owns `packages/api/src/cooking.ts`, the `cooking.*` contract, validation additions, and the `pantry.undo` guard. The Client Engineer consumes it only after the contract freeze | 2026-10-13 |
+| Migration 0007 | RELEASED at Closure (2026-10-13). Next free migration number: 0008 | |
+| API contract owner | RELEASED at Closure (2026-10-13). None held | |
 
 The Technical Lead reserves a migration number and names the contract owner at
 Design/Architecture. Released at Closure.
@@ -108,7 +108,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | No. | Task | Gate | State |
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
-| 008 | Confirmed post-cooking pantry deductions | Closure (evidence complete) | Active; migration 0007 applied; HV-1 fixed; hosted verification passed with an accepted H4 risk; waiting for Portfolio PM audit and merge |
+| 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
 | 009 | Fullness bands and reconciliation | | Proposed |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
@@ -162,6 +162,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Closure (evidence prepared) | Hosted Verification, incomplete | Release Manager seat | Independent QA review of the H4 rerun done: valid finding, no harness artifact; Gate 6 does not pass | The dedicated rerun of H4 steps 11 to 13 found 0 cooking records after the observer's action, twice; steps 11 to 13 not certified; `../tasks/008-hosted-verification-record-rerun.md` |
 | 2026-10-13 | 008 | Hosted Verification, incomplete | Closure (evidence complete), H4 steps 11 to 13 risk accepted | Delivery Lead | User: "I accept the risk" | Records `../tasks/008-hosted-verification-record-rerun.md`, `../tasks/008-h4-voiceover-checklist.md`; not Done until audit, merge, CI on the merge commit |
 | 2026-10-13 | 008 | Closure (evidence complete) | Closure (audit recorded; merge pending) | Delivery Lead | Portfolio PM final audit: APPROVED for merge readiness; founder accepted R5 | Evidence `../tasks/008-hosted-verification-record-rerun.md`; CI green on `d0bf248` (run 38480834744) |
+| 2026-10-13 | 008 | Closure (audit recorded; merge pending) | Done | Delivery Lead | Release Manager completeness; Portfolio PM final audit approved | Pull request 2 merged as `f870a5a`; CI run 38483085151 green on the merge commit; locks released; Task 009 not started |
 
 ## Latest consolidated report
 

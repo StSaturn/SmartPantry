@@ -1,6 +1,6 @@
 # Task 008: Confirmed post-cooking pantry deductions
 
-- Status: In progress. Hosted Verification PASSED with one accepted residual risk: H4 steps 11 to 13 remain uncertified (no cooking record appeared in the database in two prepared VoiceOver sessions) and the user accepted that risk on 2026-10-13. Closure evidence complete; NOT Done until the Portfolio PM audit, the merge, and green CI on the merge commit. (Specification gate passed 2026-10-13; go recorded in `delivery/status.md`; depends on 002, 003, 004, 005, 006, 007, all Done)
+- Status: Done (2026-10-13). Merged as `f870a5a` (pull request 2); CI green on the merge commit (run 38483085151); Portfolio PM final audit approved. Accepted residual risks R1 to R5 (see `delivery/status.md`); `H-R1-3` hardening stays outside this task.
 - Owner:
 - Related decision/docs: `product/roadmap.md` (Phase 2, P0), `product/mvp.md` (automatic deduction without confirmation is excluded), `product/user-stories.md` US-2.1, `architecture/data-model.md` (InventoryEvent, PantryAllocation, invariants), `architecture/security-privacy.md` (high-risk confirmations: decrementing multiple pantry quantities), `delivery/phase-2-plan.md` (Task 008), `delivery/phase-gates.md`, `delivery/quality-strategy.md`, Tasks 004, 006, 007
 
@@ -566,4 +566,8 @@ ACCEPTED as a residual risk by the user on 2026-10-13 ("I accept the risk"): H4 
 
 - Gate 6 (Hosted Verification): PASSED with this accepted residual risk. The earlier "NOT complete" statements in the update above are HISTORICAL.
 - Residual risks now open and accepted: R1 to R3 (Portfolio PM), R4 (Low, development-only; hardening before beta or multi-instance), H4 steps 11 to 13 (user), transaction-mode pooler untested. `H-R1-3` stays outside Task 008.
-- Remaining before Done (Gate 7): Portfolio PM audit recorded in `status.md`, the pull request merged (not done by this session), green CI on the merge commit. Task 009 not started.
+- HISTORICAL: the Gate 7 requirements listed here when written (Portfolio PM audit recorded in `status.md`, pull request merged, green CI on the merge commit) were subsequently satisfied: the Portfolio PM final audit was approved and recorded, pull request 2 was merged as `f870a5a`, and CI on the merge commit passed (run 38483085151). See "Done (2026-10-13)" below. Task 009 not started.
+
+### Done (2026-10-13)
+
+Gate 7 satisfied: consolidated report complete (sections above, current state in "Risk acceptance and current state"); Portfolio PM final audit APPROVED and recorded in `delivery/status.md`; pull request 2 merged with a merge commit `f870a5a`; CI on the merge commit passed (run 38483085151); the migration number 0007 and the API contract owner locks are released; the human release gates remain open as listed in `delivery/status.md`. R5 (H4 steps 11 to 13) is an accepted residual risk by the founder, not a test pass. Task 009 is not started.
