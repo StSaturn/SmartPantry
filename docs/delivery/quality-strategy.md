@@ -38,7 +38,7 @@ A task includes a layer when it changes behavior at that layer. QA records
 | Accessibility | Labels, roles, real lists, text not color for state, keyboard operation, polite announcements, axe scan without violations | Component tests with axe; Playwright |
 | Playwright | Signed-out behavior, error and expired-session paths, keyboard path, the task's primary journey on a seeded local household | `pnpm --filter @smartpantry/web e2e` |
 | Hosted database | Schema, RLS, grants, anonymous denial, constraints, and the real workflow through the real API code on isolated temporary households | Release Manager script run against development Supabase |
-| Signed-in browser | Release Manager runs QA's script in Chrome against hosted development with a dedicated test account or connected development browser session; recorded step log and artifacts; QA reviews the record | Chrome, once per schema-spanning or user-facing task |
+| Signed-in browser | Release Manager runs QA's script in Chrome against hosted development with an ephemeral test identity or connected development browser session; recorded step log and artifacts; QA reviews the record | Chrome, once per schema-spanning or user-facing task |
 | Regression | All prior suites pass unchanged; new defects add a test; prior hosted checks re-run when shared tables change | CI plus Release Manager |
 | Static checks | Lint, typecheck, format, build | `pnpm check`, `pnpm build` |
 
@@ -128,15 +128,27 @@ regression test.
 
 ### Signed-in browser verification
 
-1. The Release Manager runs it, not the founder. It uses either a dedicated
-   non-personal development test account (reserved test domain, its own
-   household) or an explicitly connected development browser session.
-2. Credentials or session access are held in the environment's secret store,
-   never in source, fixtures, logs, prompts, screenshots, or analytics. If
-   neither can be provisioned or authentication cannot be delegated, the step
-   escalates to the founder, who provisions access once. That is the only routine
-   founder involvement, along with genuine product decisions, production
-   releases, and destructive or high-risk approvals.
+1. The Release Manager runs it, not the founder (decision Q-TESTACCT, 2026-10-13).
+   Whenever technically possible it uses an ephemeral non-personal
+   hosted-development test identity: a uniquely labeled temporary auth user and
+   household, created with supported Supabase administrative test tooling.
+2. The Release Manager obtains a legitimate one-time authenticated development
+   session without needing the founder's mailbox, then drives Chrome through the
+   normal application. It never adds an authentication bypass or a production
+   backdoor, never changes production authentication behavior, and never creates
+   a persistent mailbox automatically. It never prints or persists action links,
+   tokens, passwords, service-role credentials, or session material (including in
+   logs, prompts, screenshots, fixtures, analytics, or the step log); privileged
+   credentials stay in the environment's secret store. After verification it
+   deletes the temporary household data and the auth user and records exact
+   before-and-after counts.
+   If this cannot be done with supported authentication mechanisms without
+   exposing secrets or changing production authentication behavior, the work stops
+   at the Design/Architecture gate of the first task that needs it (Task 008) and
+   presents one concise Q-TESTACCT escalation to the founder. An explicitly
+   connected development browser session is the fallback only if the founder
+   provides it. The founder is otherwise involved only for genuine product
+   decisions, production releases, and destructive or high-risk approvals.
 3. Everything created carries a unique run label (for example
    `qa-<task>-<date>-<random>`) in names and notes so it can be found and removed
    exactly.
@@ -156,8 +168,8 @@ Cleanup is part of the evidence, not an afterthought.
 - Create temporary data under the run label.
 - After: remove everything created, including events, items, lists, and
   households created for the test, and temporary auth users where applicable.
-  Keep the dedicated test account only if it is meant to persist, and return its
-  household to the baseline.
+  Delete the ephemeral auth user and its household. A persistent test account is
+  not kept unless the founder explicitly provides one.
 - Verify: counts match the "before" record exactly. Record the ids or label-based
   query used, what was removed, and that the founder's household, real user data,
   and the 12 curated recipes were untouched.

@@ -17,8 +17,11 @@ Rules that apply to every prompt below when you work as part of the team:
 
 - Hold one role per task. The implementer never holds either Independent QA seat
   (owner or approver), and QA-authored tests are reviewed by a separate session.
-- The Release Manager runs signed-in browser verification with a dedicated test
-  account, never the founder's household.
+- The Release Manager runs signed-in browser verification with an ephemeral test
+  identity, never the founder's household, and never prints or persists links,
+  tokens, or credentials.
+- Number task decisions `T<task>-D<n>` (for example `T008-D1`). Do not reuse or
+  renumber D1-D23.
 - Work only inside the approved task. Do not start the next task because the
   current one is complete.
 - Update `docs/delivery/status.md` at every gate transition.

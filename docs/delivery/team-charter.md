@@ -106,8 +106,8 @@ autonomously inside an approved task.
 
 - Owns: the Hosted Verification gate: verifying the QA package is complete before
   hosted work starts, the migration apply package, executing hosted verification
-  and cleanup, running the signed-in Chrome verification with a dedicated test
-  account or connected development browser session, recording the CI run,
+  and cleanup, running the signed-in Chrome verification with an ephemeral test
+  identity (or a connected development browser session), recording the CI run,
   tracking human release gates, and the Closure checklist.
 - Must not: apply a hosted migration without the approval recorded in
   `status.md` under `phase-gates.md`, use the founder's real household data for

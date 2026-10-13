@@ -271,24 +271,22 @@ decisions and validated domain checks.
 | Mobile and web diverge in behavior | Medium | Rules only in `packages/domain`, one typed API |
 | Offline conflicts corrupt quantities | High | Read-only cache first; conflict review before any queued writes |
 | Parallel work collides on migrations or contracts | Medium | Locks table, one schema task, worktrees |
-| Autonomous verification depends on a delegated test account or browser session | Medium | One-time provisioning decision (Q-TESTACCT); escalate if authentication cannot be delegated |
-| Portfolio PM seat unfilled or not independent | Medium | Name the holder in `status.md` before Task 008 Specification (Q-PM) |
+| Autonomous verification depends on an ephemeral test identity that supported authentication may not allow | Medium | Q-TESTACCT decided; verify feasibility at Task 008 Design/Architecture; one concise escalation if not possible; never an auth bypass |
+| Portfolio PM seat not independent of the work audited | Medium | Seat held by a separate project thread that implements no product code and holds no QA seat; recorded in `status.md` |
 | Accessibility on mobile unverified | Medium | Required VoiceOver and TalkBack pass before mobile closure |
 | Scope creep from the "small extras" | Medium | Out-of-scope lists enforced at QA, new ideas return to Intake |
 
 ## Decision gates
 
-Founder decisions are batched at each task's Specification gate. Labels below are
-working labels. Roadmap decisions stay D1-D13. When approved, a task's decisions
-are recorded in its task file as task-local decisions, numbered from D24 to avoid
-colliding with D14-D23, and are not promoted into the roadmap unless the founder
-separately decides to.
+Founder decisions are batched at each task's Specification gate. The labels in the
+table below (Q-...) are plan-level labels. When a task is specified, its decisions
+are recorded in its task file with task-scoped IDs. Decision IDs are task-scoped: `T<task number>-D<n>` (for example `T008-D1`, `T009-D1`). Roadmap decisions D1-D13 and the historical Task 006 and 007 decisions D14-D23 keep their identifiers unchanged. Task-scoped IDs are never renumbered or promoted to roadmap decisions unless the founder explicitly decides to.
 
 | Label | Decision | Task | Needed by | Recommended default |
 | --- | --- | --- | --- | --- |
 | Q-PLAN | Approve this plan, the charter, and the gates | all | before 008 Specification | Approve |
-| Q-PM | Who fills the Portfolio PM / release-auditor role | all | before 008 Specification | Founder names a person or an independent reviewer session |
-| Q-TESTACCT | Provision a dedicated development test account or connected development browser session for hosted verification | all | before the first Hosted Verification | Dedicated non-personal test account, credentials in the environment secret store |
+| Q-PM | Decided 2026-10-13: seat held by "Codex Portfolio PM - Smart Pantry project thread" | all | before 008 Specification | Decided |
+| Q-TESTACCT | Decided 2026-10-13: ephemeral non-personal hosted-development test identity for autonomous signed-in verification (see `quality-strategy.md`). If it cannot be done with supported authentication, stop at Task 008 Design/Architecture and escalate once | all | Task 008 Design/Architecture | Decided: ephemeral identity, no persistent mailbox |
 | Q-DEDUCT | Deduction defaults: scaled amounts, earliest expiry first, uncertain lines unselected | 008 | 008 Specification | As stated above |
 | Q-FULL | Confidence labeling and package-size entry for fullness | 009 | 009 Specification | `estimated`, size optional |
 | Q-RECON | How often to prompt reconciliation | 009 | 009 Specification | Never prompt unprompted; user-opened |
@@ -309,7 +307,7 @@ Not decision gates, and not on any task's critical path: founder review of the
 
 An extension of the MVP journey in `../product/mvp.md`. It runs as an automated
 Playwright journey on a seeded local household, then once signed in by the
-Release Manager against hosted development using the dedicated test account (QA
+Release Manager against hosted development using an ephemeral test identity (QA
 reviews the record), and is the Task 018 exit evidence.
 
 1. A user signs in on the web and has six pantry items, one hard exclusion

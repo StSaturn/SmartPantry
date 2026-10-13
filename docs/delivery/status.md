@@ -16,8 +16,8 @@ Last updated: 2026-10-13 (governance corrections)
 | Gate | Not applicable. Docs-only change; no product code |
 | Owner | Delivery Lead |
 | Blockers | Founder approval of this operating system and `phase-2-plan.md` (Q-PLAN) |
-| Decisions needed | Q-PLAN (approve charter, gates, quality strategy, plan); Q-PM (name the Portfolio PM); Q-TESTACCT (provision the development test account or connected browser session). Task decisions are batched later at each Specification gate |
-| Latest CI | Run 38299635129 on `main`, commit `89f1fff`, passed (2026-10-12). The governance pull request has its own run; see the PR checks |
+| Decisions needed | Q-PLAN (approve charter, gates, quality strategy, plan). Decided 2026-10-13: Q-PM, Q-TESTACCT. Task decisions are batched at each Specification gate |
+| Latest CI | Run 38299635129 on `main`, commit `89f1fff`, passed (2026-10-12). Pull request 1, run 38407848670 on `117fdf1`, passed (check, test, build, Playwright) |
 | Hosted verification | Task 007 (2026-10-12): migration 0006 applied to the development Supabase project; hosted checks and signed-in pass complete; test data removed. Migrations 0001 to 0006 are applied there |
 | Next task | Task 008 (confirmed post-cooking pantry deductions), at Intake. Not started; needs Q-PLAN and its own Specification approval |
 
@@ -25,9 +25,10 @@ Last updated: 2026-10-13 (governance corrections)
 
 | Seat | Holder |
 | --- | --- |
-| Portfolio PM / release auditor | Not yet designated (Q-PM). Until named, every approval the Portfolio PM could give goes to the founder |
+| Portfolio PM / release auditor | "Codex Portfolio PM - Smart Pantry project thread" (Q-PM, 2026-10-13). Performs independent plan, gate-evidence, residual-risk, development-migration, and release-readiness audits. Implements no product code and holds neither QA seat |
 | Claude Delivery Lead | Claude session running daily execution |
-| Delegations from the founder | None recorded |
+| Delegations from the founder | None recorded beyond the Portfolio PM limits in `team-charter.md` |
+| Q-TESTACCT (2026-10-13) | Ephemeral non-personal hosted-development test identity for autonomous signed-in verification; see `quality-strategy.md`. Feasibility is checked at Task 008 Design/Architecture; if not possible with supported authentication, one concise escalation. No persistent mailbox is created automatically |
 
 ## Work in progress
 
@@ -99,7 +100,8 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | Date | Task | From | To | Owner | Approver | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-10-13 | Governance | n/a | Drafted | Delivery Lead | Founder (pending) | `docs/delivery/` files, commit `42877e0` |
-| 2026-10-13 | Governance | Drafted | Corrected | Delivery Lead | Founder (pending) | Correction commit on the governance pull request |
+| 2026-10-13 | Governance | Drafted | Corrected | Delivery Lead | Portfolio PM audit passed | Commit `117fdf1`, CI run 38407848670 |
+| 2026-10-13 | Governance | Corrected | Scoped decision IDs added | Delivery Lead | Founder (instruction) | Correction commit on the governance pull request |
 
 ## Latest consolidated report
 

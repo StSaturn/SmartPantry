@@ -75,8 +75,10 @@ Task files use the statuses in `../tasks/TEMPLATE.md`.
     including empty, loading, error, offline, and permission-denied behavior
     and accessibility expectations
   - data and API impact, privacy and safety, test plan
-  - a decisions list: each founder decision with a recommended default, and each
-    ordinary choice with its documented default
+  - a decisions list with task-scoped IDs (`T<task>-D<n>`, for example `T008-D1`):
+    each founder decision with a recommended default, and each ordinary choice
+    with its documented default. Roadmap D1-D13 and historical D14-D23 are
+    unchanged and never reused
   - the delivery record section (format below)
   - a development migration delegation line, stating either "development
     migration approval delegated to the Portfolio PM for additive,
@@ -190,8 +192,9 @@ Task files use the statuses in `../tasks/TEMPLATE.md`.
   - the full workflow through the real API code against the hosted database, on
     isolated temporary households, including cross-household denial
   - signed-in Chrome verification run by the Release Manager against hosted
-    development, following QA's script, using a dedicated non-personal development
-    test account or an explicitly connected development browser session (see
+    development, following QA's script, using an ephemeral non-personal
+    development test identity by default, or an explicitly connected development
+    browser session (see
     `quality-strategy.md`). Recorded as a step log with timestamps and evidence
     artifacts that contain no personal data; QA reviews the record
   - cleanup record: the unique run label, what temporary data was created and
@@ -311,7 +314,7 @@ requirements; the policy changes only who may approve a hosted apply.
 - Locks: migration <number or none>; API contract owner <role or none>
 - Migration class and delegation: <A or B>; development migration approval
   <delegated to Portfolio PM | not delegated>; approval recorded in `status.md`
-- Decisions: <ID, default, approved date>
+- Decisions: <T<task>-D<n>, default, approved date>
 - Gate log: <gate, date, owner, approver, result, evidence link, commit SHA>
 - Traceability: <AC id -> evidence>
 - Findings: <id, severity, resolution, commit>

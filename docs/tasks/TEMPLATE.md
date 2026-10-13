@@ -33,8 +33,10 @@ Data collected, authorization boundary, confirmations, retention, and risks.
 ## Decisions
 
 Founder decisions, each with a recommended default, and ordinary choices with
-their documented defaults. Task-local decisions are numbered from D24 in this file
-and are not roadmap decisions unless the founder promotes them.
+their documented defaults. Number them with task-scoped IDs, `T<task number>-D<n>`
+(for example `T008-D1`). Roadmap decisions D1-D13 and the historical Task 006 and
+007 decisions D14-D23 keep their identifiers; task-scoped IDs are never promoted
+to roadmap decisions unless the founder explicitly decides to.
 
 ## Test plan
 
