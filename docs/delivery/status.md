@@ -5,15 +5,15 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-14 (Task 010 at Design/Architecture; decisions T010-D1 to T010-D4 approved)
+Last updated: 2026-10-14 (Task 010 at Implementation; decisions T010-D1 to T010-D4 approved)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
-| Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008 and 009 Done; Task 010 at Design/Architecture) |
+| Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008 and 009 Done; Task 010 at Implementation) |
 | Active task | Task 010 (equipment inventory and recipe filtering): `../tasks/010-equipment-inventory-and-recipe-filtering.md`. Intake only: no migration number reserved, no code changed. Task 009 is Done |
-| Gate | Task 010 Design/Architecture: design note written; independent Technical Lead design review and Independent QA testability review pending. Split trigger checked: does not fire. Class A expected |
+| Gate | Task 010 Implementation (slice A first). Design/Architecture passed: independent Technical Lead and QA testability reviews both Approve with changes, all changes made (design amendments A1 to A15). Split trigger does not fire; Class A expected |
 | Owner | Delivery Lead |
 | Blockers | None |
 | Decisions needed | None open. Decided 2026-10-14 by the Portfolio PM: T010-D1 to T010-D4 (see below). Earlier: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3, T009-D1 to T009-D5 |
@@ -34,7 +34,7 @@ Last updated: 2026-10-14 (Task 010 at Design/Architecture; decisions T010-D1 to 
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 010 | Design/Architecture | Technical Lead seat, Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | Task 010 | Implementation | Technical Lead seat, Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -170,7 +170,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
 | 009 | Fullness bands and reconciliation | Closure | Done (2026-10-14, merged as `6b47ec2`) |
-| 010 | Equipment inventory and recipe filtering | Design/Architecture | Active; design reviews pending |
+| 010 | Equipment inventory and recipe filtering | Implementation | Active; slice A first, authoring slice B only within triggers S1 to S6 |
 | 011 | Barcode-assisted entry | | Proposed |
 | 012 | Mobile client foundation | | Proposed |
 | 013 | Mobile offline read cache | | Proposed |
@@ -240,6 +240,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-14 | 010 | Intake | Specification (drafted) | Delivery Lead | Technical Lead seat: Pass with changes (independent review), six changes made | Stop conditions for recipe_versions and curated rows, curated tag provenance, any-of question answered, unset distinct from lacking, pre-ranking exclusion leaving D17 unchanged, not a safety claim; `../tasks/010-equipment-inventory-and-recipe-filtering.md` |
 | 2026-10-14 | 010 | Specification (drafted) | Specification (reviewed; awaiting founder decisions) | Delivery Lead | Technical Lead seat: Pass with changes (independent Specification review), six changes made | Tags corrected for X-or-Y notes, measurable criteria, independent filters with new response fields, copy provenance, policy and grant sketch, D4 reframed as the standard delegation line |
 | 2026-10-14 | 010 | Specification (reviewed) | Design/Architecture (design note written; reviews pending) | Technical Lead seat (design note author session) | Portfolio PM: T010-D1 to T010-D4 approved with clarifications. Pending: independent Technical Lead design review; Independent QA testability review | Split trigger does not fire; objective authoring trigger S1 to S6 defined; migration 0009 and the contract owner reserved; Class A expected |
+| 2026-10-14 | 010 | Design/Architecture (design note written; reviews pending) | Implementation | Technical Lead seat (design note); Domain/API Engineer, Client Engineer | Independent Technical Lead design review: Approve with changes (no Critical or High); Independent QA testability review: Approve with changes (no Critical); all changes made as amendments A1 to A15 | Split trigger does not fire; Class A boundary confirmed; objective authoring trigger S1 to S6 tightened; no founder decision reopened |
 
 ## Latest consolidated report
 
