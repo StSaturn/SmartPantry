@@ -70,3 +70,130 @@ Unverified, stated plainly: browsers other than desktop Chrome; offline, expired
 
 - No VoiceOver pass (R6, founder-accepted; none requested). Transaction-mode pooling not tested or used (R7). The founder's D6 review of the curated recipes and their equipment tags remains OPEN; the UI and this record call the tags project-authored and unreviewed.
 - No rollback was run on hosted.
+
+## Appendix: step results of the final runs (id, result, what the step checks)
+
+Generated from the preserved step logs (kept outside the repository with the harness); only the step description and result are reproduced, never the per-step detail. The counts in sections 4, 5, and 5b include the two cleanup checks (`C.a`, `C.d`) of each run.
+
+### Phase A, direct connection: 57 pass, 0 fail, 2 info
+
+- `0` info: connection under test: DATABASE_URL; client address same as the direct control connection's: true
+- `1` pass: ephemeral identities A and B (households) and N (no household) created
+- `E1` pass: control: a signed-in caller reads the 24 types
+- `E2.types` pass: signed-out SIGNED_OUT, expired SESSION_EXPIRED, no household NO_HOUSEHOLD
+- `E2.list` pass: signed-out SIGNED_OUT, expired SESSION_EXPIRED, no household NO_HOUSEHOLD
+- `E2.set` pass: signed-out SIGNED_OUT, expired SESSION_EXPIRED, no household NO_HOUSEHOLD
+- `E2.d` pass: the refused anonymous set wrote nothing
+- `E3` pass: equipment.types equals the domain catalog (id, name, group, order)
+- `E3b` pass: the seeded type rows equal the domain constants exactly
+- `E4` pass: a fresh household has every type Not sure and stores no row
+- `E5` pass: Have, then Have and preferred, are stored
+- `E6` pass: Don't have clears the preferred mark
+- `E7` pass: preferred without Have, an unknown type, a bad state, and an oversized id are refused with stable codes and no equipment name in the message
+- `E7b` pass: the refused calls changed nothing (oven still Don't have, 1 row)
+- `E8` pass: setting the value it already has changes no row and not updated_at (hosted clock); a real change moves updated_at
+- `E9` pass: Not sure deletes the row (0 rows)
+- `E10` pass: two households set the same type differently and each sees only its own
+- `E10b` pass: B clearing its answer leaves A's untouched
+- `R1` pass: control: A reads only its own household_equipment rows via row security
+- `R2` pass: control: A inserts for its own household
+- `R3` pass: A cannot insert for B's household
+- `R4` pass: A's update and delete of B's row affect 0 rows, and B's row is unchanged
+- `R5` pass: A cannot move its row to another household or type (column grants)
+- `R6` pass: preferred with Don't have is refused by the database check (as authenticated and as owner)
+- `R7` pass: control: authenticated reads 24 types; insert, update, delete of types are refused
+- `R8` pass: the anonymous role is refused on all three tables
+- `E11` pass: 12 parallel sets for 12 types all succeed
+- `E12` pass: 8 parallel sets of one type: no error, exactly one row (last write wins)
+- `E13` pass: list reflects the 11 types set above that E12 did not overwrite (toaster is the E12 type)
+- `S1` pass: a household with no equipment records: 12 curated recipes, nothing hidden for equipment, every curated recipe labelled project-tagged and unreviewed
+- `S2` pass: two households with the same pantry and no records get identical lists (apart from nothing)
+- `S3` pass: AC17 on real data: records that never block give the SAME items, scores, order, counts, and hidden fields as no records (only the four new fields differ)
+- `S4` pass: Oven = Don't have hides exactly the oven recipes, lists them with the missing type, and leaves the order and scores of the rest unchanged
+- `S5` pass: without includeHidden the list stays closed but the count is returned
+- `S6` pass: optional equipment the household lacks (both blenders) hides nothing; the soup stays with 'works without' notes
+- `S7` pass: a recipe hidden by both filters is counted under each; hidden/hiddenCount stay exclusions-only
+- `S8` pass: recipes the time limit already dropped are in neither hidden count
+- `S9` pass: explain returns the blocked verdict with the unreviewed flag
+- `S9b` pass: the other household's explain for the same recipe is not affected by A's answers
+- `R9` pass: a curated recipe lists its requirements (catalog order, source curated_unreviewed) and keeps its tools note
+- `R10` pass: copying copies the requirements as the household's own data (source user, no curated provenance)
+- `R11` pass: the copy is offered without the unreviewed flag
+- `R12` pass: an edit without equipment creates version 2 carrying the requirements; version 1 keeps its own
+- `R13` pass: re-saving identical content creates no version
+- `R14` pass: a requirements-only edit creates version 3 (required wins on a duplicate); versions 1 and 2 are unchanged
+- `R15` pass: with Oven = Don't have, the household's own recipe that requires an oven is hidden by equipment
+- `R16` pass: an explicit empty list clears requirements in a new version (version 4)
+- `R17` pass: create with an unknown type or 21 types is refused with a stable code and saves nothing
+- `R18` pass: create with equipment records the requirements as source user
+- `R19` pass: a curated recipe cannot be edited (CURATED_READ_ONLY); another household gets NOT_FOUND for get, explain, and update; the 32 curated tag rows are unchanged
+- `R20` pass: B never sees A's recipe or its requirements in suggestions or hidden lists
+- `Q1` pass: control: A inserts a 'user' requirement for its own version
+- `Q2` pass: forged curated provenance, a write to a curated version, and a write to another household's version are all refused
+- `Q3` pass: no update and no delete of any requirement (own or curated), as authenticated
+- `Q4` pass: everyone reads the 32 curated rows; private rows are visible only to their household
+- `Q5` pass: the 24 type rows and the 32 curated tag rows are unchanged by this phase (counts and fingerprints equal the pre-phase record)
+- `C` info: cleanup start
+- `C.a` pass: households deleted; rows left for run households (records,deductions,items,events)
+- `C.d` pass: AFTER counts equal BEFORE
+
+### Phase A, Session pooler (identical steps; step 0 differs): 57 pass, 0 fail, 2 info
+
+- `0` info: connection under test: DATABASE_POOLER_URL; client address same as the direct control connection's: false
+
+### Phase B, signed-in Chrome: 29 pass, 0 fail, 3 info
+
+- `B0` info: fresh app server (production build, directory .next-hosted) started; harness time 2026-10-14T16:01:43.333Z
+- `K1` pass: keyboard only: Tab reaches the Oven group's checked radio (Not sure) after 12 Tab presses
+- `K2` pass: visible focus ring on the focused radio (focus-visible matches; outline drawn)
+- `K3` pass: ArrowUp changes Not sure to Don't have, announces it in the polite status, and keyboard focus STAYS on the changed radio
+- `K3b` pass: the status region is a role=status live region (polite)
+- `K4` pass: database verification (before cleanup): Oven = unavailable, not preferred
+- `K5` pass: two arrow presses in a row each save and focus stays on the Stovetop radio (now Have)
+- `K6` pass: Tab from the radio group reaches the enabled Preferred checkbox for Stovetop
+- `K7` pass: database verification: Stovetop = have and preferred
+- `K8` pass: the Preferred checkbox of a Not sure type is disabled
+- `K9` pass: after a reload the saved answers are shown (Oven Don't have, Stovetop Have and preferred)
+- `K10` pass: axe-core in real Chrome with ALL rules including color-contrast: no violations
+- `K11` pass: the equipment section makes no safety, allergen, or founder-review claim outside the disclaimer, and shows the disclaimer
+- `C1` pass: the page says "Show: 3 recipes hidden by your equipment" for the 3 oven recipes, and the visible list excludes them
+- `C2` pass: keyboard: Tab reaches the hidden-by-equipment toggle (9 presses) with a visible focus ring
+- `C3` pass: Enter opens the list inline, the toggle keeps focus (aria-expanded true), and every hidden recipe names the missing Oven
+- `C4` pass: the page shows the disclaimer and the unreviewed-tags note, never claims the tags were founder-reviewed, and labels recipes (e.g. 'works without' or 'needs')
+- `C5` pass: axe-core in real Chrome with ALL rules including color-contrast: no violations
+- `D1` pass: Enter on "Baked Apple Oatmeal" opens the recipe; its Equipment section lists the Oven as required with the household's answer in words (Don't have), the unreviewed note, and the disclaimer
+- `D2` pass: axe-core in real Chrome with ALL rules including color-contrast: no violations
+- `F1` pass: keyboard: Tab reaches the collapsed "Equipment (optional)" summary (12 presses) with a visible focus ring
+- `F2` pass: Enter opens the equipment area
+- `F3` pass: typing R on the focused Oven select (labelled 'Oven for this recipe') changes Not needed to Required
+- `F4` pass: axe-core in real Chrome with ALL rules including color-contrast: no violations
+- `F5` pass: submitting by keyboard saved the recipe; database verification: one requirement, oven required, source user
+- `F6` pass: the new recipe's detail shows Oven required with the household's answer and NO unreviewed note (user data)
+- `F7` pass: the 32 curated tag rows and the 24 types are unchanged (counts and fingerprints)
+- `F8` pass: no console errors, no 4xx/5xx responses, and no failed requests during the whole signed-in pass (browser-cancelled Next.js link prefetches, net::ERR_ABORTED on _rsc URLs, are counted separately)
+- `F9` info: the browser's API requests as seen by the harness (names only)
+- `C` info: cleanup start
+- `C.a` pass: households deleted; rows left for run households (records,deductions,items,events)
+- `C.d` pass: AFTER counts equal BEFORE
+
+### Phase C, dark, mobile, anonymous denial: 18 pass, 0 fail, 1 info
+
+- `A1` pass: anonymous role: insert into recipe_equipment for a curated version and select on equipment_types are refused with SQLSTATE 42501 (permission denied); an authenticated insert for the same curated version is refu
+- `A1b` pass: the refused inserts wrote nothing (still 32 curated tag rows, 0 user rows on curated versions)
+- `X.dark-desktop.preferences` pass: dark-desktop (dark scheme, 1100px wide): axe all rules incl. color-contrast: no violations; no horizontal page scroll
+- `X.dark-desktop.cook` pass: dark-desktop (dark scheme, 1100px wide): axe all rules incl. color-contrast: no violations; no horizontal page scroll
+- `X.dark-desktop.recipe-detail` pass: dark-desktop (dark scheme, 1100px wide): axe all rules incl. color-contrast: no violations; no horizontal page scroll
+- `X.dark-desktop.recipe-form` pass: dark-desktop (dark scheme, 1100px wide): axe all rules incl. color-contrast: no violations; no horizontal page scroll
+- `X.light-mobile.preferences` pass: light-mobile (light scheme, 390px wide): axe all rules incl. color-contrast: no violations; no horizontal page scroll
+- `X.light-mobile.cook` pass: light-mobile (light scheme, 390px wide): axe all rules incl. color-contrast: no violations; no horizontal page scroll
+- `X.light-mobile.recipe-detail` pass: light-mobile (light scheme, 390px wide): axe all rules incl. color-contrast: no violations; no horizontal page scroll
+- `X.light-mobile.recipe-form` pass: light-mobile (light scheme, 390px wide): axe all rules incl. color-contrast: no violations; no horizontal page scroll
+- `X.dark-mobile.preferences` pass: dark-mobile (dark scheme, 390px wide): axe all rules incl. color-contrast: no violations; no horizontal page scroll
+- `X.dark-mobile.cook` pass: dark-mobile (dark scheme, 390px wide): axe all rules incl. color-contrast: no violations; no horizontal page scroll
+- `X.dark-mobile.recipe-detail` pass: dark-mobile (dark scheme, 390px wide): axe all rules incl. color-contrast: no violations; no horizontal page scroll
+- `X.dark-mobile.recipe-form` pass: dark-mobile (dark scheme, 390px wide): axe all rules incl. color-contrast: no violations; no horizontal page scroll
+- `X.err` pass: no console errors, no 4xx/5xx or failed requests across the three configurations (browser-cancelled _rsc prefetches counted separately)
+- `X.tags` pass: the 32 curated tag rows and 24 types are unchanged
+- `C` info: cleanup start
+- `C.a` pass: households deleted; rows left for run households (records,deductions,items,events)
+- `C.d` pass: AFTER counts equal BEFORE

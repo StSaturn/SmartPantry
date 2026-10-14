@@ -1,6 +1,6 @@
 # Task 010: migration 0009 approval package (for the Portfolio PM)
 
-Status: PREPARED and independently reviewed (Technical Lead code review: Approve with changes; Independent QA Gate 5: Pass with changes; changes made, none above Medium), awaiting the Portfolio PM's decision. NOTHING has been applied to hosted development. This package requests a Class A, hosted-development-only approval under T010-D4. It does not request production, release, a backfill, or any Class B change.
+Status: HISTORICAL as to this sentence: this package was prepared and independently reviewed, then APPROVED by the Portfolio PM (Class A, hosted-development only, 2026-10-14) and the migration was APPLIED once to hosted development on 2026-10-14 (15:52 UTC); see `010-hosted-verification-record.md`. It originally requested a Class A, hosted-development-only approval under T010-D4. It does not request production, release, a backfill, or any Class B change.
 
 ## 1. What is requested, and what is not
 
@@ -73,7 +73,7 @@ No existing policy, grant, or function is modified. The anonymous role has no pr
 - Migration tests: `packages/database/test/equipment.test.ts` (17 tests: additive scan, catalog diff, row hashes, round trip twice, failure injection, missing-curated-version failure, seed equals domain constants, grant matrix, anonymous denial, cross-household RLS, requirement insert rules, insert-only, cascade).
 - Mutation sanity: six deliberate breakages (unknown treated as blocked, filter ignored, equipment check skipped for exclusion hits, copy keeping curated provenance, an extra UPDATE grant on `recipe_equipment`, always-write upsert) were each caught by a failing test and reverted.
 
-## 7. Hosted application plan (for the Release Manager, only after approval; QA writes the Gate 6 script)
+## 7. Hosted application plan (executed 2026-10-14 after the approval; results in `010-hosted-verification-record.md`)
 
 1. Preflight (read-only): confirm 0001 to 0008 applied, the three new tables and any `equipment` objects absent, the 12 curated versions present, and record snapshots (catalog views and row hashes of every pre-existing table) with SHA-256 of each.
 2. Apply `0009_equipment.sql` once, in one transaction, by the direct connection. On any unexpected result: stop, no retry, no repair, report. No `0009_equipment.down.sql` on hosted unless the PM directs a rollback.
