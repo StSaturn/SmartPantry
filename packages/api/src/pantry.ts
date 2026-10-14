@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, isNull, count, or } from "drizzle-orm";
+import { and, desc, eq, isNull, count, or, sql } from "drizzle-orm";
 import {
   cookingDeductions,
   ingredients,
@@ -10,16 +10,18 @@ import {
 } from "@smartpantry/database";
 import {
   adjustStoredQuantity,
+  applyFullnessBand,
   applyInventoryEvent,
+  applyPackageSize,
+  buildStoredQuantity,
   classifyEdit,
   diffItemState,
   invertChange,
   matchIngredient,
-  parseQuantity,
-  resolveAmbiguousOunce,
-  toStoredQuantity,
-  withFullness,
+  parsePackageSize,
+  reconcileItem,
   type FullnessBand,
+  type PackageSize,
   type IngredientRef,
   type InventoryChange,
   type InventoryEventType,
@@ -35,6 +37,7 @@ import {
   byIdInput,
   createItemInput,
   listItemsInput,
+  reconcileInput,
   undoInput,
   updateItemInput,
 } from "./validation";
@@ -53,6 +56,8 @@ export interface PantryItemDTO {
   expiryDate: string | null;
   notes: string | null;
   archived: boolean;
+  /** Optional package size; null when unknown. */
+  packageSize: PackageSize | null;
   updatedAt: string;
 }
 
@@ -76,6 +81,18 @@ function rowToState(row: ItemRow): PantryItemState {
     expiryDate: row.expiryDate,
     notes: row.notes,
     archived: row.archivedAt !== null,
+    // Always null (never undefined) so events record a package size explicitly.
+    packageSize: packageSizeOf(row),
+  };
+}
+
+function packageSizeOf(row: ItemRow): PackageSize | null {
+  if (row.packageSizeValue === null || row.packageSizeUnit === null) return null;
+  return {
+    value: row.packageSizeValue,
+    unit: row.packageSizeUnit,
+    displayUnit: row.packageSizeDisplayUnit ?? row.packageSizeUnit,
+    originalText: row.packageSizeText ?? "",
   };
 }
 
@@ -85,6 +102,7 @@ function toDTO(row: ItemRow): PantryItemDTO {
     id: row.id,
     ...s,
     linked: s.ingredientId !== null,
+    packageSize: packageSizeOf(row),
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -106,20 +124,23 @@ function stateColumns(s: PantryItemState, now: Date) {
     notes: s.notes,
     archivedAt: s.archived ? now : null,
     updatedAt: now,
+    packageSizeValue: s.packageSize?.value ?? null,
+    packageSizeUnit: s.packageSize?.unit ?? null,
+    packageSizeDisplayUnit: s.packageSize?.displayUnit ?? null,
+    packageSizeText: s.packageSize?.originalText ?? null,
   };
 }
 
-function buildQuantity(
-  amount: string,
-  fullness: string | undefined,
-  ounceKind: "mass" | "fluid" | undefined,
-): StoredQuantity {
-  let q = parseQuantity(amount);
-  if (ounceKind !== undefined) {
-    const resolved = resolveAmbiguousOunce(q, ounceKind);
-    if (resolved.ok) q = resolved.value;
-  }
-  return toStoredQuantity(withFullness(q, fullness as FullnessBand | undefined));
+const asBand = (v: string | undefined) => v as FullnessBand | undefined;
+
+/** Maps a domain error token to a client-safe error; nothing is written when one is thrown. */
+const reject = (token: string): never => {
+  throw err("BAD_REQUEST", token);
+};
+
+function parseSize(text: string, kind: "mass" | "fluid" | undefined): PackageSize {
+  const r = parsePackageSize(text, kind);
+  return r.ok ? r.value : reject(r.error);
 }
 
 async function loadIngredients(tx: Db): Promise<IngredientRef[]> {
@@ -169,12 +190,32 @@ async function recordEvent(
   return assertFound(row).id;
 }
 
-async function lockItem(tx: Db, householdId: string, id: string): Promise<ItemRow> {
-  const rows = await tx
-    .select()
-    .from(pantryItems)
-    .where(and(eq(pantryItems.id, id), eq(pantryItems.householdId, householdId)))
-    .for("update");
+/** True when Postgres gave up waiting for a row lock (SQLSTATE 55P03). */
+export function isLockTimeout(e: unknown): boolean {
+  const cause = (e as { cause?: { code?: string; message?: string } } | undefined)?.cause;
+  const code = cause?.code ?? (e as { code?: string } | undefined)?.code;
+  return code === "55P03" || /lock timeout/i.test(String(cause?.message ?? ""));
+}
+
+/**
+ * Locks one item for the rest of the transaction. Every covered pantry mutation (update, adjust,
+ * archive, restore, undo, reconcile) goes through here, so the same rule applies to all of them: a
+ * lock wait longer than about five seconds becomes a retryable BUSY. The transaction then rolls back,
+ * so nothing is written and the row is unchanged (HV-1 of Task 009 hosted verification, defect 7.6).
+ */
+export async function lockItem(tx: Db, householdId: string, id: string): Promise<ItemRow> {
+  await tx.execute(sql`set local lock_timeout = '5s'`);
+  let rows: ItemRow[];
+  try {
+    rows = await tx
+      .select()
+      .from(pantryItems)
+      .where(and(eq(pantryItems.id, id), eq(pantryItems.householdId, householdId)))
+      .for("update");
+  } catch (e) {
+    if (isLockTimeout(e)) throw err("CONFLICT", "BUSY");
+    throw e;
+  }
   return assertFound(rows[0]);
 }
 
@@ -241,11 +282,18 @@ export const pantryRouter = router({
       category: input.category ?? ingredient?.category ?? "other",
       locationId: input.locationId,
       ingredientId: ingredient?.id ?? null,
-      quantity: buildQuantity(input.amount, input.fullness, input.ounceKind),
+      quantity: buildStoredQuantity(input.amount, asBand(input.fullness), input.ounceKind),
       expiryDate: input.expiryDate ?? null,
       notes: input.notes && input.notes !== "" ? input.notes : null,
       archived: false,
+      packageSize: null,
     };
+    // A blank size means none. A band with a known size and no amount becomes an estimate.
+    if (input.packageSize !== undefined && input.packageSize.trim() !== "") {
+      const applied = applyPackageSize(state, parseSize(input.packageSize, input.packageOunceKind));
+      if (!applied.ok) reject(applied.error);
+      else Object.assign(state, applied.value);
+    }
     const now = new Date();
     const [row] = await ctx.tx
       .insert(pantryItems)
@@ -288,16 +336,31 @@ export const pantryRouter = router({
         next.ingredientId = found.id;
       }
     }
+    // Precedence (design A5): an amount wins over a band; then the package size; then the band.
     if (input.amount !== undefined) {
-      next.quantity = buildQuantity(input.amount, input.fullness, input.ounceKind);
-    } else if (input.fullness !== undefined && prev.quantity.value === null) {
-      // Only a number-less item can take a fullness band; an exact amount stays exact.
-      next.quantity = {
-        ...prev.quantity,
-        fullness: input.fullness as FullnessBand,
-        confidence: "estimated",
-        issues: ["fullness_only"],
-      };
+      next.quantity = buildStoredQuantity(input.amount, asBand(input.fullness), input.ounceKind);
+    }
+    if (input.packageSize !== undefined) {
+      const text = input.packageSize.trim();
+      const applied = applyPackageSize(
+        next,
+        text === "" ? null : parseSize(text, input.packageOunceKind),
+      );
+      if (!applied.ok) reject(applied.error);
+      else Object.assign(next, applied.value);
+    } else if (input.amount !== undefined) {
+      // A new numeric amount must stay in the dimension of the stored package size (D7).
+      const agree = applyPackageSize(next, next.packageSize ?? null);
+      if (!agree.ok) reject(agree.error);
+      else Object.assign(next, agree.value);
+    }
+    if (input.fullness !== undefined && input.amount === undefined) {
+      const banded = applyFullnessBand(next, input.fullness as FullnessBand, {
+        acknowledged: input.acknowledgeReplaceExact === true,
+        strict: false,
+      });
+      if (!banded.ok) reject(banded.error);
+      else Object.assign(next, banded.value);
     }
     if (input.expiryDate !== undefined) next.expiryDate = input.expiryDate;
     if (input.notes !== undefined)
@@ -338,6 +401,74 @@ export const pantryRouter = router({
       before: { archived: true },
       after: { archived: false },
     });
+  }),
+
+  /**
+   * One reconciliation step on one item (Task 009). The caller names the `updatedAt` it saw; a
+   * different value means the item changed since and nothing is written. Always a `correct` event.
+   */
+  reconcile: householdProcedure.input(reconcileInput).mutation(async ({ ctx, input }) => {
+    const row = await lockItem(ctx.tx, ctx.householdId, input.id);
+    if (row.archivedAt !== null) throw err("CONFLICT", "ARCHIVED");
+    // Compared as instants (milliseconds). Two writes in one millisecond can pass: the known R4 limit.
+    if (row.updatedAt.getTime() !== new Date(input.expectedUpdatedAt).getTime()) {
+      throw err("CONFLICT", "STALE");
+    }
+    const prev = rowToState(row);
+    const a = input.action;
+    const result = reconcileItem(
+      prev,
+      a.kind === "adjust"
+        ? {
+            kind: "adjust",
+            ...(a.amount !== undefined ? { amount: a.amount } : {}),
+            ...(a.fullness !== undefined ? { fullness: a.fullness as FullnessBand } : {}),
+            ...(a.ounceKind !== undefined ? { ounceKind: a.ounceKind } : {}),
+            ...(a.acknowledgeReplaceExact !== undefined
+              ? { acknowledgeReplaceExact: a.acknowledgeReplaceExact }
+              : {}),
+          }
+        : { kind: a.kind },
+    );
+    if (!result.ok) return reject(result.error);
+    const diff = diffItemState(prev, result.value);
+    if (Object.keys(diff.after).length === 0) return { item: toDTO(row), eventId: null };
+    return commitChange(ctx.tx, ctx, row, result.value, "correct", diff);
+  }),
+
+  /** Active items for the review screen, approximate first. Reads only; writes nothing. */
+  reviewList: householdProcedure.query(async ({ ctx }) => {
+    const rows = await ctx.tx
+      .select()
+      .from(pantryItems)
+      .where(and(eq(pantryItems.householdId, ctx.householdId), isNull(pantryItems.archivedAt)))
+      .limit(MAX_PANTRY_ITEMS);
+    const changed = await ctx.tx
+      .select({
+        itemId: inventoryEvents.pantryItemId,
+        at: sql<Date>`max(${inventoryEvents.occurredAt})`.mapWith(inventoryEvents.occurredAt),
+      })
+      .from(inventoryEvents)
+      .where(eq(inventoryEvents.householdId, ctx.householdId))
+      .groupBy(inventoryEvents.pantryItemId);
+    const last = new Map(changed.map((c) => [c.itemId, c.at]));
+    const uncertain = (r: ItemRow) =>
+      r.quantityValue === null ||
+      r.quantityUnit === null ||
+      r.confidence !== "confirmed" ||
+      r.quantityIssues.length > 0;
+    return rows
+      .map((r) => ({
+        ...toDTO(r),
+        lastChangedAt: (last.get(r.id) ?? r.createdAt).toISOString(),
+        needsReview: uncertain(r),
+      }))
+      .sort(
+        (x, y) =>
+          Number(y.needsReview) - Number(x.needsReview) ||
+          x.name.localeCompare(y.name) ||
+          x.id.localeCompare(y.id),
+      );
   }),
 
   /** Undoes the item's most recent change. Older changes are not undone out of order. */

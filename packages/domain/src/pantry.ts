@@ -145,7 +145,9 @@ export function describeStoredQuantity(s: StoredQuantity): QuantityDescription {
     return { primary, approximate, normalized };
   }
   if (s.fullness !== "unknown") {
-    return { primary: FULLNESS_LABELS[s.fullness], approximate: true, normalized: null };
+    // The user said it is empty: that is a known zero, not an approximation.
+    const knownEmpty = s.fullness === "empty" && s.confidence === "confirmed";
+    return { primary: FULLNESS_LABELS[s.fullness], approximate: !knownEmpty, normalized: null };
   }
   const text = s.originalText.trim();
   return { primary: text !== "" ? text : "Amount unknown", approximate: true, normalized: null };
@@ -173,7 +175,13 @@ export function adjustStoredQuantity(
     const step = new D(UNITS[shownUnit].toBase).div(UNITS[s.unit].toBase);
     let next = new D(s.value).plus(step.times(direction));
     if (next.isNegative()) next = new D(0);
-    const updated: StoredQuantity = { ...s, value: next.toString(), issues: [] };
+    // Stepping the number ends any fullness derivation, so a later size change cannot overwrite it.
+    const updated: StoredQuantity = {
+      ...s,
+      value: next.toString(),
+      issues: [],
+      fullness: "unknown",
+    };
     updated.originalText = describeStoredQuantity({ ...updated, originalText: "" }).primary;
     return ok(updated);
   }
@@ -209,6 +217,16 @@ export function isStoredQuantityValid(s: StoredQuantity): boolean {
 // Inventory events and the pantry-item projection
 // ---------------------------------------------------------------------------
 
+/** How big one package is, in the base unit, plus what the user typed (Task 009). */
+export interface PackageSize {
+  /** Exact decimal string in the base unit (g, ml, each). */
+  value: string;
+  unit: UnitId;
+  /** The unit the user typed, so it is shown back in familiar terms. */
+  displayUnit: UnitId;
+  originalText: string;
+}
+
 export interface PantryItemState {
   name: string;
   category: PantryCategory;
@@ -218,6 +236,11 @@ export interface PantryItemState {
   expiryDate: string | null;
   notes: string | null;
   archived: boolean;
+  /**
+   * Optional so code that builds states without it (cooking) is unchanged. `undefined` and
+   * `null` both mean "no package size" and are normalised to `null` wherever states are compared.
+   */
+  packageSize?: PackageSize | null;
 }
 
 export type InventoryEventType = "add" | "adjust" | "consume" | "archive" | "restore" | "correct";
@@ -231,7 +254,8 @@ export interface InventoryChange {
 
 export type EventError = "invalid_event" | "missing_base_state";
 
-const STATE_KEYS: ReadonlyArray<keyof PantryItemState> = [
+/** What an `add` event must carry. Old events never carried `packageSize`, so it is not required. */
+const REQUIRED_ADD_KEYS: ReadonlyArray<keyof PantryItemState> = [
   "name",
   "category",
   "locationId",
@@ -242,6 +266,9 @@ const STATE_KEYS: ReadonlyArray<keyof PantryItemState> = [
   "archived",
 ];
 
+/** What a diff compares. */
+const DIFF_KEYS: ReadonlyArray<keyof PantryItemState> = [...REQUIRED_ADD_KEYS, "packageSize"];
+
 /** Folds one event into the state. `add` must carry the whole item. */
 export function applyInventoryEvent(
   state: PantryItemState | null,
@@ -249,7 +276,7 @@ export function applyInventoryEvent(
 ): Result<PantryItemState, EventError> {
   if (change.type === "add") {
     const after = change.after;
-    if (state !== null || STATE_KEYS.some((k) => after[k] === undefined))
+    if (state !== null || REQUIRED_ADD_KEYS.some((k) => after[k] === undefined))
       return err("invalid_event");
     return ok(after as PantryItemState);
   }
@@ -277,10 +304,13 @@ export function diffItemState(
 ): { before: Partial<PantryItemState>; after: Partial<PantryItemState> } {
   const before: Record<string, unknown> = {};
   const after: Record<string, unknown> = {};
-  for (const key of STATE_KEYS) {
-    if (JSON.stringify(prev[key]) !== JSON.stringify(next[key])) {
-      before[key] = prev[key];
-      after[key] = next[key];
+  for (const key of DIFF_KEYS) {
+    // undefined and null both mean "no package size"; events always record null, never undefined.
+    const a = key === "packageSize" ? (prev.packageSize ?? null) : prev[key];
+    const b = key === "packageSize" ? (next.packageSize ?? null) : next[key];
+    if (JSON.stringify(a) !== JSON.stringify(b)) {
+      before[key] = a;
+      after[key] = b;
     }
   }
   return { before: before as Partial<PantryItemState>, after: after as Partial<PantryItemState> };

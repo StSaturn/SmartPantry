@@ -76,6 +76,13 @@ export function ErrorMessage({ error }: { error: ScreenError }) {
           That change can no longer be undone because something newer happened.
         </p>
       );
+    case "stale":
+      return (
+        <p role="alert" className="error">
+          This item changed since you loaded it, so nothing was saved. Refresh the list and look
+          again.
+        </p>
+      );
     case "not-adjustable":
       return (
         <p role="alert" className="error">

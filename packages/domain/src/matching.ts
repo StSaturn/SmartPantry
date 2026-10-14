@@ -1,6 +1,7 @@
 import { convertAmount } from "./convert";
 import { D, type Dec } from "./decimal";
 import { normalizeName, type StoredQuantity } from "./pantry";
+import { isKnownEmpty } from "./reconcile";
 import {
   formatBaseAmount,
   renderRecipeAmount,
@@ -292,6 +293,8 @@ function sumPantry(
   for (const { item } of candidates) {
     const q = item.quantity;
     if (q.value === null || q.unit === null) {
+      // Marked empty by the user: zero, not "maybe some".
+      if (isKnownEmpty(q)) continue;
       unknownItems += 1;
       continue;
     }

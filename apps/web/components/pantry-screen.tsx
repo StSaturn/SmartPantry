@@ -5,7 +5,9 @@ import {
   FULLNESS_LABELS,
   PANTRY_CATEGORIES,
   describeStoredQuantity,
+  describeUncertainty,
   findDuplicates,
+  isFullnessDerived,
   matchIngredient,
   parseQuantity,
   type IngredientRef,
@@ -28,6 +30,8 @@ interface FormValues {
   ingredientId: string | null | undefined; // undefined = let the server link exact matches
   expiryDate: string;
   notes: string;
+  packageSize: string;
+  packageOunceKind: "" | "mass" | "fluid";
 }
 
 const emptyValues = (locationId: string): FormValues => ({
@@ -40,6 +44,8 @@ const emptyValues = (locationId: string): FormValues => ({
   ingredientId: undefined,
   expiryDate: "",
   notes: "",
+  packageSize: "",
+  packageOunceKind: "",
 });
 
 function ItemForm({
@@ -50,6 +56,7 @@ function ItemForm({
   ingredients,
   items,
   editingId,
+  replacesExactAmount = false,
   onSubmit,
   onCancel,
 }: {
@@ -60,6 +67,8 @@ function ItemForm({
   ingredients: IngredientRef[];
   items: PantryItemDTO[];
   editingId?: string;
+  /** Edit only: the stored amount is a number the user entered, which a fullness choice would replace. */
+  replacesExactAmount?: boolean;
   onSubmit: (values: FormValues) => Promise<ScreenError | null>;
   onCancel?: () => void;
 }) {
@@ -80,6 +89,15 @@ function ItemForm({
   );
   const needsOunce =
     v.amount.trim() !== "" && parseQuantity(v.amount).issues.includes("ambiguous_unit");
+  const needsPackageOunce =
+    v.packageSize.trim() !== "" && parseQuantity(v.packageSize).issues.includes("ambiguous_unit");
+  const willReplace =
+    mode === "edit" &&
+    replacesExactAmount &&
+    v.fullness !== "unknown" &&
+    v.fullness !== initial.fullness &&
+    v.amount === initial.amount &&
+    v.packageSize.trim() !== "";
   const suggestions = match.suggestions.filter((s) => s.id !== willLink?.id);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -215,6 +233,47 @@ function ItemForm({
 
       <div className="row">
         <div>
+          <label htmlFor={`${idPrefix}-package`}>Package size (optional)</label>
+          <input
+            id={`${idPrefix}-package`}
+            type="text"
+            maxLength={60}
+            autoComplete="off"
+            value={v.packageSize}
+            aria-describedby={`${idPrefix}-package-hint`}
+            onChange={(e) => set("packageSize", e.target.value)}
+          />
+          <p id={`${idPrefix}-package-hint`} className="hint">
+            How much a full package holds, such as 500 g, 1 l, or 12 each. With a package size, a
+            fullness choice gives an estimated amount. Without one, the amount stays unknown.
+          </p>
+        </div>
+        {needsPackageOunce ? (
+          <div>
+            <label htmlFor={`${idPrefix}-package-oz`}>Ounces in the package size are</label>
+            <select
+              id={`${idPrefix}-package-oz`}
+              value={v.packageOunceKind}
+              onChange={(e) =>
+                set("packageOunceKind", e.target.value as FormValues["packageOunceKind"])
+              }
+            >
+              <option value="">Choose one</option>
+              <option value="mass">Weight (oz)</option>
+              <option value="fluid">Fluid (fl oz)</option>
+            </select>
+          </div>
+        ) : null}
+      </div>
+      {willReplace ? (
+        <p role="note" className="banner">
+          Saving will replace the exact amount with an estimate from the fullness you chose. You can
+          undo this right after.
+        </p>
+      ) : null}
+
+      <div className="row">
+        <div>
           <label htmlFor={`${idPrefix}-location`}>Location</label>
           <select
             id={`${idPrefix}-location`}
@@ -286,8 +345,10 @@ function ItemForm({
 function valuesFromItem(item: PantryItemDTO): FormValues {
   return {
     name: item.name,
-    amount:
-      item.quantity.value !== null || item.quantity.fullness === "unknown"
+    // An estimate from a fullness band has no amount text of its own: the band and size are the input.
+    amount: isFullnessDerived(item.quantity)
+      ? ""
+      : item.quantity.value !== null || item.quantity.fullness === "unknown"
         ? item.quantity.originalText
         : "",
     fullness: item.quantity.fullness,
@@ -297,6 +358,8 @@ function valuesFromItem(item: PantryItemDTO): FormValues {
     ingredientId: item.ingredientId,
     expiryDate: item.expiryDate ?? "",
     notes: item.notes ?? "",
+    packageSize: item.packageSize?.originalText ?? "",
+    packageOunceKind: "",
   };
 }
 
@@ -359,6 +422,8 @@ export function PantryScreen() {
       amount: values.amount,
       ...(values.fullness !== "unknown" ? { fullness: values.fullness } : {}),
       ...(values.ounceKind !== "" ? { ounceKind: values.ounceKind } : {}),
+      ...(values.packageSize.trim() !== "" ? { packageSize: values.packageSize } : {}),
+      ...(values.packageOunceKind !== "" ? { packageOunceKind: values.packageOunceKind } : {}),
       locationId: values.locationId,
       ...(values.category !== "" ? { category: values.category } : {}),
       ...(values.ingredientId !== undefined ? { ingredientId: values.ingredientId } : {}),
@@ -544,6 +609,16 @@ function updatePayload(values: FormValues, item: PantryItemDTO) {
     ...(values.amount !== initial.amount ? { amount: values.amount } : {}),
     ...(values.fullness !== initial.fullness ? { fullness: values.fullness } : {}),
     ...(values.ounceKind !== "" ? { ounceKind: values.ounceKind } : {}),
+    ...(values.packageSize !== initial.packageSize ? { packageSize: values.packageSize } : {}),
+    ...(values.packageOunceKind !== "" ? { packageOunceKind: values.packageOunceKind } : {}),
+    // The form shows a plain notice before this is sent (see `willReplace`).
+    ...(values.fullness !== initial.fullness &&
+    values.fullness !== "unknown" &&
+    values.amount === initial.amount &&
+    item.quantity.value !== null &&
+    !isFullnessDerived(item.quantity)
+      ? { acknowledgeReplaceExact: true }
+      : {}),
     expiryDate: values.expiryDate === "" ? null : values.expiryDate,
     notes: values.notes.trim() === "" ? null : values.notes,
   };
@@ -575,6 +650,7 @@ function PantryRow({
   onSave: (values: FormValues) => Promise<ScreenError | null>;
 }) {
   const d = describeStoredQuantity(item.quantity);
+  const uncertainty = describeUncertainty(item.quantity);
   const adjustable =
     (item.quantity.value !== null && item.quantity.unit !== null) ||
     item.quantity.fullness !== "unknown";
@@ -589,6 +665,7 @@ function PantryRow({
           ingredients={ingredients}
           items={items}
           editingId={item.id}
+          replacesExactAmount={item.quantity.value !== null && !isFullnessDerived(item.quantity)}
           onSubmit={onSave}
           onCancel={onCancelEdit}
         />
@@ -605,6 +682,10 @@ function PantryRow({
         </span>
         {d.normalized ? <span className="hint"> · {d.normalized}</span> : null}
       </div>
+      {uncertainty ? <div className="hint">{uncertainty}</div> : null}
+      {item.packageSize ? (
+        <div className="hint">Package size: {item.packageSize.originalText}</div>
+      ) : null}
       <div className="hint">
         {item.quantity.originalText.trim() !== "" ? (
           <>You entered: “{item.quantity.originalText}”. </>

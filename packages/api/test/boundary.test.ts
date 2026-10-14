@@ -105,6 +105,13 @@ const calls: Record<string, Call> = {
   "pantry.restore": (c, i) => c.pantry.restore({ id: i.itemB }),
   "pantry.undo": (c, i) => c.pantry.undo({ eventId: i.eventB }),
   "pantry.events": (c, i) => c.pantry.events({ id: i.itemB }),
+  "pantry.reconcile": (c, i) =>
+    c.pantry.reconcile({
+      id: i.itemB,
+      expectedUpdatedAt: new Date().toISOString(),
+      action: { kind: "empty" },
+    }),
+  "pantry.reviewList": (c) => c.pantry.reviewList(),
   "recipes.list": (c) => c.recipes.list(),
   "recipes.get": (c, i) => c.recipes.get({ id: i.recipeB }),
   "recipes.versions": (c, i) => c.recipes.versions({ id: i.recipeB }),
@@ -192,6 +199,7 @@ describe("authorization boundary", () => {
       "pantry.restore",
       "pantry.undo",
       "pantry.events",
+      "pantry.reconcile",
       "recipes.get",
       "recipes.versions",
       "recipes.update",

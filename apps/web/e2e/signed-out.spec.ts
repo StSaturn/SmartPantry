@@ -76,6 +76,20 @@ test.describe("signed-out behavior", () => {
     expect(clear.status()).toBe(401);
   });
 
+  test("the review page redirects signed-out visitors, and its API rejects anonymous callers", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/pantry/review");
+    await expect(page).toHaveURL(/\/sign-in\?reason=signed-out/);
+    expect((await request.get("/api/trpc/pantry.reviewList")).status()).toBe(401);
+    const id = "00000000-0000-4000-8000-000000000000";
+    const reconcile = await request.post("/api/trpc/pantry.reconcile", {
+      data: { id, expectedUpdatedAt: "2026-01-01T00:00:00.000Z", action: { kind: "empty" } },
+    });
+    expect(reconcile.status()).toBe(401);
+  });
+
   test("cooking pages redirect signed-out visitors, and the cooking API rejects anonymous callers", async ({
     page,
     request,

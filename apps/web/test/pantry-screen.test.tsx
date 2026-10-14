@@ -5,7 +5,12 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { TRPCClientError } from "@trpc/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { toStoredQuantity, parseQuantity } from "@smartpantry/domain";
+import {
+  estimateFromFullness,
+  parsePackageSize,
+  parseQuantity,
+  toStoredQuantity,
+} from "@smartpantry/domain";
 
 const api = vi.hoisted(() => ({
   pantry: {
@@ -48,9 +53,15 @@ const item = (over: Record<string, unknown> = {}) => ({
   expiryDate: null,
   notes: null,
   archived: false,
+  packageSize: null,
   updatedAt: "2026-01-01T00:00:00.000Z",
   ...over,
 });
+const sizeOf = (text: string) => {
+  const r = parsePackageSize(text);
+  if (!r.ok) throw new Error(text);
+  return r.value;
+};
 
 function apiError(code: string, message: string) {
   return new TRPCClientError(message, {
@@ -288,5 +299,189 @@ describe("accessibility", () => {
     await screen.findAllByText("Rice");
     const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations).toEqual([]);
+  });
+});
+
+describe("known-empty wording (Task 009 reopened, Low finding 1)", () => {
+  it("shows a known-empty item as Empty without 'approximate', and a plain fullness as approximate", async () => {
+    api.pantry.list.query.mockResolvedValue([
+      item({
+        id: "i1",
+        name: "Oats",
+        quantity: {
+          value: null,
+          unit: null,
+          displayUnit: null,
+          fullness: "empty",
+          confidence: "confirmed",
+          issues: [],
+          originalText: "Empty",
+        },
+      }),
+      item({ id: "i2", name: "Beans", quantity: toStoredQuantity(parseQuantity("half a bag")) }),
+    ]);
+    render(<PantryScreen />);
+    const oats = (await screen.findByText("Oats")).closest("li")!;
+    expect(oats.textContent).toMatch(/Empty/);
+    expect(oats.textContent).not.toMatch(/approximate/i);
+    expect(screen.getByText("Beans").closest("li")!.textContent).toMatch(/approximate/);
+  });
+});
+
+describe("package size and fullness estimates (Task 009)", () => {
+  it("has a labelled, optional package size field with help, and sends it on add", async () => {
+    const user = userEvent.setup();
+    render(<PantryScreen />);
+    await screen.findByRole("heading", { name: "Add an item" });
+    const form = screen.getByRole("form", { name: "Add an item" });
+    const field = within(form).getByLabelText("Package size (optional)");
+    expect(field).toBeInTheDocument();
+    expect(within(form).getByText(/How much a full package holds/)).toBeInTheDocument();
+    await user.type(within(form).getByLabelText("Name"), "Oats");
+    await user.selectOptions(within(form).getByLabelText("Approximate fullness"), "half");
+    await user.type(field, "1 kg");
+    await user.click(within(form).getByRole("button", { name: "Add item" }));
+    await waitFor(() => expect(api.pantry.create.mutate).toHaveBeenCalledTimes(1));
+    expect(api.pantry.create.mutate.mock.calls[0]![0]).toMatchObject({
+      name: "Oats",
+      fullness: "half",
+      packageSize: "1 kg",
+    });
+  });
+
+  it("saves without a package size and does not send one", async () => {
+    const user = userEvent.setup();
+    render(<PantryScreen />);
+    const form = await screen.findByRole("form", { name: "Add an item" });
+    await user.type(within(form).getByLabelText("Name"), "Salt");
+    await user.click(within(form).getByRole("button", { name: "Add item" }));
+    await waitFor(() => expect(api.pantry.create.mutate).toHaveBeenCalledTimes(1));
+    expect(api.pantry.create.mutate.mock.calls[0]![0]).not.toHaveProperty("packageSize");
+  });
+
+  it("asks which kind of ounce the package size means", async () => {
+    const user = userEvent.setup();
+    render(<PantryScreen />);
+    const form = await screen.findByRole("form", { name: "Add an item" });
+    await user.type(within(form).getByLabelText("Package size (optional)"), "5 oz");
+    expect(within(form).getByLabelText("Ounces in the package size are")).toBeInTheDocument();
+  });
+
+  it("words an estimate and a number-less band in the list", async () => {
+    api.pantry.list.query.mockResolvedValue([
+      item({
+        id: "i1",
+        name: "Oats",
+        quantity: estimateFromFullness("half", sizeOf("1 kg")),
+        packageSize: sizeOf("1 kg"),
+      }),
+      item({ id: "i2", name: "Beans", quantity: toStoredQuantity(parseQuantity("half a bag")) }),
+    ]);
+    render(<PantryScreen />);
+    expect(await screen.findByText("Estimated from About half full")).toBeInTheDocument();
+    expect(screen.getByText("Package size: 1 kg")).toBeInTheDocument();
+    expect(
+      screen.getByText("About half full. Add a package size to estimate an amount."),
+    ).toBeInTheDocument();
+  });
+
+  it("states plainly, before saving, that a fullness choice replaces an exact amount, and sends the acknowledgement", async () => {
+    const user = userEvent.setup();
+    api.pantry.list.query.mockResolvedValue([
+      item({
+        name: "Flour",
+        quantity: toStoredQuantity(parseQuantity("700 g")),
+        packageSize: sizeOf("1 kg"),
+      }),
+    ]);
+    api.pantry.update.mutate.mockResolvedValue({ item: item(), eventId: "e9" });
+    render(<PantryScreen />);
+    await user.click(await screen.findByRole("button", { name: "Edit Flour" }));
+    const form = screen.getByRole("form", { name: "Edit item" });
+    expect(within(form).queryByRole("note")).not.toBeInTheDocument();
+    await user.selectOptions(within(form).getByLabelText("Approximate fullness"), "half");
+    expect(within(form).getByRole("note")).toHaveTextContent(
+      /replace the exact amount with an estimate/,
+    );
+    await user.click(within(form).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(api.pantry.update.mutate).toHaveBeenCalledTimes(1));
+    expect(api.pantry.update.mutate.mock.calls[0]![0]).toMatchObject({
+      id: "i1",
+      fullness: "half",
+      acknowledgeReplaceExact: true,
+    });
+  });
+
+  it("does not claim a replacement when none would happen", async () => {
+    const user = userEvent.setup();
+    api.pantry.list.query.mockResolvedValue([
+      item({ name: "Beans", quantity: toStoredQuantity(parseQuantity("half a bag")) }),
+    ]);
+    render(<PantryScreen />);
+    await user.click(await screen.findByRole("button", { name: "Edit Beans" }));
+    const form = screen.getByRole("form", { name: "Edit item" });
+    await user.selectOptions(within(form).getByLabelText("Approximate fullness"), "low");
+    expect(within(form).queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("explains a refused package size in plain words", async () => {
+    const user = userEvent.setup();
+    api.pantry.create.mutate.mockRejectedValue(apiError("BAD_REQUEST", "PACKAGE_SIZE_NOT_EXACT"));
+    render(<PantryScreen />);
+    const form = await screen.findByRole("form", { name: "Add an item" });
+    await user.type(within(form).getByLabelText("Name"), "Oats");
+    await user.type(within(form).getByLabelText("Package size (optional)"), "about 1 kg");
+    await user.click(within(form).getByRole("button", { name: "Add item" }));
+    expect(await within(form).findByRole("alert")).toHaveTextContent(/must be exact/);
+    expect(within(form).getByLabelText("Package size (optional)")).toHaveValue("about 1 kg");
+  });
+
+  it("shows no reconciliation prompt anywhere on the pantry screen (T009-D2)", async () => {
+    api.pantry.list.query.mockResolvedValue([
+      item({ id: "i1", name: "A", quantity: toStoredQuantity(parseQuantity("about 1 kg")) }),
+      item({ id: "i2", name: "B", quantity: toStoredQuantity(parseQuantity("half a bag")) }),
+    ]);
+    const { container } = render(<PantryScreen />);
+    await screen.findByText("A");
+    expect(container.textContent ?? "").not.toMatch(
+      /review|reconcil|approximate amounts?\b.*\d+ items/i,
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("only the pantry page links to the review page, so no other page can prompt for it (QA-6, design A10)", async () => {
+    const { readFileSync, readdirSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const root = join(__dirname, "..");
+    const walk = (dir: string): string[] =>
+      readdirSync(dir).flatMap((f) => {
+        const full = join(dir, f);
+        return statSync(full).isDirectory() ? walk(full) : [full];
+      });
+    const sources = [
+      ...walk(join(root, "app")),
+      ...walk(join(root, "components")),
+      ...walk(join(root, "lib")),
+    ].filter((f) => /\.(tsx|ts)$/.test(f));
+    const linking = sources.filter((f) => /pantry\/review/.test(readFileSync(f, "utf8")));
+    expect(linking.map((f) => f.replace(root, "")).sort()).toEqual(["/app/pantry/page.tsx"]);
+  });
+
+  it("adds no timers, notifications, badges, or reminders for reconciliation (source scan)", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const root = join(__dirname, "..");
+    const files = [
+      ...readdirSync(join(root, "components")).map((f) => join(root, "components", f)),
+      join(root, "app", "pantry", "page.tsx"),
+      join(root, "app", "pantry", "review", "page.tsx"),
+    ].filter((f) => /\.(tsx|ts)$/.test(f));
+    for (const f of files) {
+      const src = readFileSync(f, "utf8");
+      expect(src, f).not.toMatch(
+        /setInterval|new Notification|Notification\.request|serviceWorker|badge/i,
+      );
+    }
   });
 });

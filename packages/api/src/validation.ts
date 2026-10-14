@@ -70,9 +70,17 @@ const itemFields = {
   notes: notesSchema.nullable(),
 };
 
+const packageFields = {
+  /** Exact package size text such as "500 g". Blank clears it on update. */
+  packageSize: z.string().max(60, "Use 60 characters or fewer."),
+  packageOunceKind: itemFields.ounceKind,
+};
+
 export const createItemInput = z.object({
   name: itemNameSchema,
   locationId: itemFields.locationId,
+  packageSize: packageFields.packageSize.optional(),
+  packageOunceKind: packageFields.packageOunceKind.optional(),
   amount: itemFields.amount.default(""),
   fullness: itemFields.fullness.optional(),
   ounceKind: itemFields.ounceKind.optional(),
@@ -84,6 +92,10 @@ export const createItemInput = z.object({
 
 export const updateItemInput = z.object({
   id: idSchema,
+  packageSize: packageFields.packageSize.optional(),
+  packageOunceKind: packageFields.packageOunceKind.optional(),
+  /** Required when a fullness band would replace a numeric amount (T009-D4). */
+  acknowledgeReplaceExact: z.boolean().optional(),
   name: itemNameSchema.optional(),
   locationId: itemFields.locationId.optional(),
   amount: itemFields.amount.optional(),
@@ -100,6 +112,23 @@ export const listItemsInput = z.object({ includeArchived: z.boolean().default(fa
   includeArchived: false,
 });
 export const undoInput = z.object({ eventId: idSchema });
+
+export const reconcileInput = z.object({
+  id: idSchema,
+  /** The `updatedAt` the screen showed; a different value means the item changed since. */
+  expectedUpdatedAt: z.string().datetime(),
+  action: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("confirm") }),
+    z.object({
+      kind: z.literal("adjust"),
+      amount: itemFields.amount.optional(),
+      fullness: itemFields.fullness.optional(),
+      ounceKind: itemFields.ounceKind.optional(),
+      acknowledgeReplaceExact: z.boolean().optional(),
+    }),
+    z.object({ kind: z.literal("empty") }),
+  ]),
+});
 
 // ---- Recipes ---------------------------------------------------------------
 

@@ -45,6 +45,24 @@ export {
 } from "./convert";
 export { parseQuantity, resolveAmbiguousOunce, type OunceKind } from "./parse";
 export { FULLNESS_FRACTIONS, quantityFromFullness } from "./fullness";
+export {
+  UNCERTAINTY_WORDS,
+  applyFullnessBand,
+  applyPackageSize,
+  buildStoredQuantity,
+  describeUncertainty,
+  dimensionsAgree,
+  estimateFromFullness,
+  isFullnessDerived,
+  isKnownEmpty,
+  parsePackageSize,
+  reconcileItem,
+  type FullnessApplyError,
+  type PackageSizeApplyError,
+  type PackageSizeError,
+  type ReconcileAction,
+  type ReconcileError,
+} from "./reconcile";
 export { scaleAmount, scaleServings, type ScaleError } from "./scale";
 export {
   computeShortfall,
@@ -79,6 +97,7 @@ export {
   type InventoryChange,
   type InventoryEventType,
   type PantryCategory,
+  type PackageSize,
   type PantryItemState,
   type QuantityDescription,
   type StoredQuantity,

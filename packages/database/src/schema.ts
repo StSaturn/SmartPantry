@@ -154,6 +154,11 @@ export const pantryItems = pgTable("pantry_items", {
   createdBy: uuid("created_by").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Package size (migration 0008): normalized base unit, null = unknown. Validated by the API. */
+  packageSizeValue: numeric("package_size_value"),
+  packageSizeUnit: text("package_size_unit", { enum: UNIT_IDS }),
+  packageSizeDisplayUnit: text("package_size_display_unit", { enum: UNIT_IDS }),
+  packageSizeText: text("package_size_text"),
 });
 
 export const inventoryEvents = pgTable("inventory_events", {

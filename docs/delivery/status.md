@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (Task 008 Done: merged as f870a5a, CI green on the merge commit; locks released)
+Last updated: 2026-10-14 (Task 009 final Portfolio PM Closure audit PASSED; merge sequence in progress; not yet Done)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
-| Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 Done) |
-| Active task | None. Task 008 (confirmed post-cooking pantry deductions) is Done: `../tasks/008-confirmed-cooking-deductions.md`. Migration `0007` is applied to the hosted development project (2026-10-13). The next task is not started |
-| Gate | None active. Task 008 passed Closure and is Done |
+| Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 Done; Task 009 Gate 6 passed, Closure review next) |
+| Active task | Task 009: `../tasks/009-fullness-bands-and-reconciliation.md`. Migration `0008_package_size` applied once to hosted development on 2026-10-14 (blobs unchanged, not reapplied). Defect 7.6 fixed at product commit `ff88105` and re-verified on hosted. Draft pull request 4, not merged |
+| Gate | Task 009 Closure: the final Portfolio PM Closure audit PASSED (2026-10-14). Merge of PR 4, CI on the merge commit, and the Done update with lock release follow in order; Task 009 is NOT yet Done and the locks are still held until then |
 | Owner | Delivery Lead |
-| Blockers | None |
-| Decisions needed | None open for the founder. Decided 2026-10-13: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1, T008-D2, T008-D3 |
-| Latest CI | Merge commit `f870a5a` of pull request 2 on `main`: run 38483085151 passed (2026-10-13). Pull request head `144d296`: run passed. The Done documentation commit is checked by its own pull request |
-| Hosted verification | Task 008 (2026-10-13): migration 0007 applied to the development Supabase project; hosted checks, concurrency (direct and Session pooler), signed-in Chrome pass, and exact cleanup complete; accepted residual risks R1 to R5. Migrations 0001 to 0007 are applied there |
-| Next task | Task 009 (fullness bands and reconciliation) is named next. It is NOT started and begins at Intake with its own approvals |
+| Blockers | None. Remaining mechanical steps: merge PR 4 (merge commit), green CI on it, then the docs-only Done update with lock release |
+| Decisions needed | None open for the founder. Decided 2026-10-13: T009-D1 to T009-D5 (see below), and earlier Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3 |
+| Latest CI | Task 009 draft pull request 4 head `06ceda7` (product code `ff88105`): run 38576650762 passed (2026-10-14). Earlier PR 4 heads `c254a76` (run 38576400769), `d8d07fa` (run 38575549170), `c3492bd` (run 38508523049) passed. `main` at `fbbec12`: run 38484635256 passed (Task 008 final documentation) |
+| Hosted verification | Task 009 (2026-10-14): migration 0008 applied once to the development Supabase project; Gate 6 PASSED on the final product code `ff88105` (direct and confirmed Session pooler, Task 008 regression, fresh-server browser pass, lock timeout verified on the real service); manual VoiceOver NOT RUN (founder-accepted, R6); cleanup exact. Migrations 0001 to 0008 are applied there. Task 008 (2026-10-13): migration 0007 applied, hosted verification passed |
+| Next task | Task 010 (equipment inventory and recipe filtering) is named next after Task 009 is Done. It is NOT started and begins at Intake with its own approvals |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-13 (Task 008 Done: merged as f870a5a, CI green on the merg
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | None | | |
+| Schema-spanning (limit 1) | Task 009 | Closure review | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -42,11 +42,24 @@ Last updated: 2026-10-13 (Task 008 Done: merged as f870a5a, CI green on the merg
 
 | Lock | Holder | Since |
 | --- | --- | --- |
-| Migration 0007 | RELEASED at Closure (2026-10-13). Next free migration number: 0008 | |
-| API contract owner | RELEASED at Closure (2026-10-13). None held | |
+| Migration 0007 | RELEASED at Closure (2026-10-13) | |
+| Migration 0008 | Reserved by Task 009 (`0008_package_size.sql` and `.down.sql`); one author at a time | 2026-10-13 |
+| API contract owner | Task 009: the Domain/API Engineer session owns the `pantry.reconcile` and `pantry.reviewList` contract, package-size validation, and the `packages/api/src/pantry.ts` and `validation.ts` changes. The Client Engineer consumes it only after the contract freeze | 2026-10-13 |
 
 The Technical Lead reserves a migration number and names the contract owner at
 Design/Architecture. Released at Closure.
+
+## Task 009 approved decisions (founder, 2026-10-13)
+
+| ID | Decision (approved exactly as recommended) |
+| --- | --- |
+| T009-D1 (Q-FULL) | Fullness-derived amounts are labelled `estimated`; package size is OPTIONAL everywhere and never required to save an item |
+| T009-D2 (Q-RECON) | Never prompt for reconciliation. The Review pantry page is reachable only from a normal link the user chooses; no banner, badge, count, notification, or schedule |
+| T009-D3 | One task, with the binding split trigger enforced exactly as written (new table, new event type, or a Class B change stops work and splits into 009a and 009b for the founder) |
+| T009-D4 | An explicit fullness band on an item with an exact amount and a known package size replaces the amount with the estimate, after the form says so plainly, recorded and undoable |
+| T009-D5 | Development migration approval delegated to the Portfolio PM for additive, non-destructive migrations, LIMITED to hosted development: it does not authorize production migration or release, destructive changes, backfills, or changes to existing policies, grants, constraints, or household boundaries. Any such change is Class B and must stop for the founder |
+
+Go decision: recorded by the Delivery Lead 2026-10-13; Task 009 proceeds to Design/Architecture. Stop and escalate if the split trigger fires, the migration becomes Class B, or a new founder-level decision appears.
 
 ## Recorded approvals
 
@@ -58,6 +71,41 @@ Manager applies. Class B approvals by the founder are recorded here too.
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-10-13 | 008 | 0007 | `eca74cb` | A (claimed, superseded: migration rewritten) | Portfolio PM: WITHHELD. Reason: QA-2 integrity gap (direct authenticated writes could forge a cook or an undo); QA reopened after a production-code change | Yes (local) |
 | 2026-10-13 | 008 | 0007 | `429f651` (tested lineage through `17cb3db`; head `d2cdfea` is tests and docs only) | A | Codex Portfolio PM - Smart Pantry project thread | Yes, locally |
+| 2026-10-13 | 009 | 0008 | `0c4f41d`; forward blob `e6ced601f079857ca49459b02a05290108f9e100`, rollback blob `924489d05d0e4b828e79fbc3099a33ee60c68b47`, migrations tree `d0b640109f5e978ed168bedce6aaa6d14917d81a` | A | Portfolio PM: APPROVED for hosted development only (details below) | Yes, locally (14 tests: additive scan, catalog and row diff over a database holding Task 008 cooks, down then up, double apply and double rollback, injected failures at three points, authorization on the new columns, Task 008 integrity triggers still hold) |
+
+## Migration 0008 approval scope (2026-10-13)
+
+Approved by the Portfolio PM as Class A for the hosted development project only, under the founder's T009-D5 delegation (additive, non-destructive migrations on hosted development; not production migration or release, destructive changes, backfills, or changes to existing policies, grants, constraints, or household boundaries). It does not authorize production or multi-household hardening, and it is void if migration 0008, product, API, domain, or client code, authorization behavior, or the database design changes.
+
+- Grant interpretation (design A13): the one new column-level `UPDATE` grant is accepted as a Class A addition because it applies only to the four newly added columns and changes no existing table or column privilege. It must not become a table-level grant.
+- Accepted residual risk, for Phase 2 hosted development only: an authenticated member using direct SQL can store an invalid package size for their own household (the database does not constrain the values; every supported write path validates). Low. Not approval for production or multi-household hardening.
+- Rollback: `0008_package_size.down.sql` is tested locally only; it is not run on hosted without a further Portfolio PM approval.
+
+Audited lineage (void if any change; check before apply with `git rev-parse <candidate>:<path>`):
+
+| Item | Git object at `0c4f41d` |
+| --- | --- |
+| `0008_package_size.sql` | blob `e6ced601f079857ca49459b02a05290108f9e100` |
+| `0008_package_size.down.sql` | blob `924489d05d0e4b828e79fbc3099a33ee60c68b47` |
+| `packages/database/migrations/` | tree `d0b640109f5e978ed168bedce6aaa6d14917d81a` |
+| `packages/domain/src` | tree `b4260759f7c83edb8df3cd7758af7eedabcac7a8` |
+| `packages/api/src` | tree `23ee064c08d0b8219dae6abb429d16e1b3cb6b2d` |
+| `packages/database/src` | tree `2a30286c496ff8575b6e84e2f2dc77677e441129` |
+| `apps/web/app` | tree `550649b9fcbf09a21bd8be12e2704a03f4a72dbf` |
+| `apps/web/components` | tree `7b2596b4dcad1a42c296b6bf1e4e970686c61da9` |
+| `apps/web/lib` | tree `e598cb79b9b4873e1a1d0c48a714e71270ff99e0` |
+
+## Task 009 focused delta audit (Portfolio PM, 2026-10-14)
+
+APPROVED WITH DOCUMENTATION CORRECTIONS. The product lineage is RENEWED at product commit `ff88105` with these trees (void if any change):
+
+| Item | Git object at `ff88105` |
+| --- | --- |
+| `packages/api/src` | tree `3c6bcf1b75b5dc3c5456c04d8ec9be0afa7a45f1` |
+| `packages/domain/src` | tree `a214c172fa1c4e624eb8d3b9b24580e3c882478b` |
+| `apps/web/components` | tree `16d9342a795686d82b12ec25d62383bb6bf9d72a` |
+
+The migration approval remains valid because these are unchanged: forward blob `e6ced601f079857ca49459b02a05290108f9e100`, rollback blob `924489d05d0e4b828e79fbc3099a33ee60c68b47`, migrations tree `d0b640109f5e978ed168bedce6aaa6d14917d81a`. Defect 7.6 is CLOSED: the final hosted evidence shows all covered pantry mutations return `CONFLICT BUSY` after about five seconds, write nothing, leave the row unchanged, and succeed after release, on the direct connection and a confirmed Session pooler. Carried: R6 (founder-accepted missing manual VoiceOver evidence, not a pass; no further VoiceOver session to be requested), the accepted Low direct-SQL package-size risk, R1 to R5, R4 hardening before beta or multi-instance deployment, `H-R1-3`, and the Technical Lead's Low note that `lock_timeout` stays active for the rest of the transaction (accepted for hosted development because the covered transactions have no later expected blocking row lock; reconsider if another lock is added). Do not merge PR 4, release the locks, mark Task 009 Done, or start Task 010 before the final Portfolio PM Closure audit.
 
 ## Migration 0007 approval scope (2026-10-13)
 
@@ -90,6 +138,8 @@ Accepted by the Portfolio PM on 2026-10-13 as accepted residual risks, not as re
 | R3 | Events are caller-written, so cook events can be fabricated, two cooks can claim one transition, and a cook can claim an old consume event | ACCEPTED. Pre-existing own-household limitation; crosses no household boundary |
 | R4 | Pantry and cook events are ordered by the application clock (millisecond resolution) with `created_at` then random `id` as tiebreaks: two events of one item in the same millisecond, or clock skew between several application instances, can order events differently from the real serialization | ACCEPTED as a Low, development-only residual risk (Portfolio PM, 2026-10-13). Hardening REQUIRED before beta or any multi-instance deployment: database-assigned monotonic per-item ordering (a sequence or equivalent). A consistent final `id` tiebreak in the pantry orderings is a stop-gap only, because a random `id` is not a real ordering. Not started inside Task 008 |
 | R5 | H4 steps 11 to 13 (confirm, change-and-undo link, undo) have no database-verified screen-reader evidence; two prepared sessions left no cooking record | ACCEPTED by the founder, 2026-10-13, and preserved by the Portfolio PM final audit as an accepted residual risk, NOT a test pass; no further H4 run is requested. Compensating evidence is automated only (hosted Chrome pass, API tests). A database-verified VoiceOver repeat would close it |
+| R6 | Task 009 manual VoiceOver pass of the Review pantry page was NOT run | ACCEPTED by the founder, 2026-10-14, as missing manual accessibility evidence, NOT a pass. Automated keyboard, axe, labeling, focus, and alert evidence stands. The founder will not be asked for another VoiceOver check. Does not cover hosted defect 7.6 |
+| R7 | The Task 009 hosted concurrency checks ran through the direct connection and the Session pooler (port 5432) only; the transaction-mode pooler (port 6543) was NOT tested | ACCEPTED by the Portfolio PM for the current scope (final Closure audit, 2026-10-14): direct and Session-pooler verification is sufficient for Task 009. Transaction-mode pooling is untested and MUST be tested before any deployment that uses it (the app's own connection uses `prepare: false` for that reason) |
 
 ## HARDENING FOLLOW-UP (required before production or broader release)
 
@@ -109,7 +159,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
-| 009 | Fullness bands and reconciliation | | Proposed |
+| 009 | Fullness bands and reconciliation | Closure review | Active; Gate 6 passed; delta audit approved with documentation corrections |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
 | 012 | Mobile client foundation | | Proposed |
@@ -163,7 +213,19 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 008 | Hosted Verification, incomplete | Closure (evidence complete), H4 steps 11 to 13 risk accepted | Delivery Lead | User: "I accept the risk" | Records `../tasks/008-hosted-verification-record-rerun.md`, `../tasks/008-h4-voiceover-checklist.md`; not Done until audit, merge, CI on the merge commit |
 | 2026-10-13 | 008 | Closure (evidence complete) | Closure (audit recorded; merge pending) | Delivery Lead | Portfolio PM final audit: APPROVED for merge readiness; founder accepted R5 | Evidence `../tasks/008-hosted-verification-record-rerun.md`; CI green on `d0bf248` (run 38480834744) |
 | 2026-10-13 | 008 | Closure (audit recorded; merge pending) | Done | Delivery Lead | Release Manager completeness; Portfolio PM final audit approved | Pull request 2 merged as `f870a5a`; CI run 38483085151 green on the merge commit; locks released; Task 009 not started |
+| 2026-10-13 | 009 | n/a | Intake | Delivery Lead | Technical Lead seat (independent review pending) | Classified schema-spanning, no external provider; founder triggers: uncertainty and safety, private-beta inventory accuracy; depends on Task 008 (Done); no migration reserved; `../tasks/009-fullness-bands-and-reconciliation.md` |
+| 2026-10-13 | 009 | Intake | Specification (drafted) | Delivery Lead | Technical Lead seat: Pass with changes (independent review), four changes made | Binding split trigger added; Class A/B and revertibility notes; D7 and no-provider guards; Q-FULL and Q-RECON defaults restated; `../tasks/009-fullness-bands-and-reconciliation.md` |
+| 2026-10-13 | 009 | Specification (drafted) | Design/Architecture | Delivery Lead (records go) | Founder: T009-D1 to T009-D5 approved exactly as recommended | Decisions below; delegation limited as stated; split trigger enforced as written |
+| 2026-10-13 | 009 | Design/Architecture | Design/Architecture (design note written; reviews pending) | Technical Lead seat (design note author session) | Pending: independent Technical Lead design review; Independent QA testability review | Split trigger does not fire; migration 0008 and the contract owner reserved; Class A expected |
+| 2026-10-13 | 009 | Design/Architecture | Implementation | Technical Lead seat (design note); Domain/API Engineer, Client Engineer | Independent Technical Lead and Independent QA testability reviewers: Approve with changes (all made), then confirmed | Design note section 11 (A1 to A15); migration 0008 and the contract owner reserved |
+| 2026-10-13 | 009 | Implementation | Independent QA, passed; awaiting Portfolio PM approval | Domain/API Engineer, Client Engineer; Independent QA | Separate Technical Lead reviewer: code review Approve with changes (made); Gate 5 Approve with changes (made) | Task file 'Independent QA' and 'Gate 5 sign-off'; QA-1 to QA-6 dispositions; product code `0c4f41d` |
+| 2026-10-13 | 009 | Awaiting Portfolio PM approval | Hosted Verification (starting) | Release Manager seat | Portfolio PM: migration 0008 APPROVED as Class A, hosted development only | Approval package `../tasks/009-migration-0008-approval-package.md`; blobs, grant interpretation, accepted Low residual risk, and rollback evidence in "Migration 0008 approval scope" above; CI green on PR 4 head `2aa5f95` (run 38490936720) |
+| 2026-10-14 | 009 | Hosted Verification | Implementation (reopened) | Release Manager seat; Domain/API Engineer | Portfolio PM: lock timeout is a blocking product defect; founder: VoiceOver pass not required (risk accepted, not a pass) | Defect 7.6 on direct and Session pooler (BUSY 0 of 3, applied after ~8.2 s); fix `ff88105`; migration blobs unchanged |
+| 2026-10-14 | 009 | Implementation (reopened) | Awaiting Portfolio PM delta audit | Domain/API Engineer, Client Engineer; Independent QA; Release Manager seat | Technical Lead: Approve; Independent QA: no findings above Info; Gate 5 approver: Approve with changes (made) | Final serial hosted rerun on direct and Session pooler passes; lock timeout verified (BUSY at ~5.5 s, nothing written, retry succeeds); `../tasks/009-hosted-verification-record.md`, `../tasks/009-delta-audit-package.md` |
+| 2026-10-14 | 009 | Awaiting Portfolio PM delta audit | Closure review (next) | Delivery Lead | Portfolio PM: focused delta audit APPROVED with documentation corrections; product lineage renewed at `ff88105` (trees above); defect 7.6 CLOSED; R6, accepted Lows, and the `lock_timeout` Low note carried | `../tasks/009-delta-audit-package.md`, `../tasks/009-hosted-verification-record.md`; CI green on PR 4 head `c3492bd` (run 38508523049); the Task 008 section 7 pooler rows were found stale (a leftover hard-coded line, and rows that did not record the connection); section 7 was rerun on both modes with self-evidencing rows, both pass with identical outcomes, and the hosted record is reconciled |
+| 2026-10-14 | 009 | Closure review (next) | Closure package prepared (not Done) | Delivery Lead | Release Manager completeness check: complete with corrections (made); final Portfolio PM Closure audit pending | Task file last section "Closure package (2026-10-14)"; CI green on PR 4 heads `c3492bd` (run 38508523049) and `d8d07fa` (run 38575549170); locks held, PR 4 unmerged, Task 010 not started |
+| 2026-10-14 | 009 | Closure package prepared (not Done) | Final Portfolio PM Closure audit PASSED; merge sequence | Delivery Lead | Portfolio PM: Closure audit PASS; R1 to R7 and `H-R1-3` retained exactly as documented; R6 remains founder-accepted missing VoiceOver evidence (no further VoiceOver run); R7 accepted for the current scope | Task file "Closure package (2026-10-14)"; PR 4 head `06ceda7` run 38576650762 passed; product trees and migration blobs re-checked identical to the renewed lineage |
 
 ## Latest consolidated report
 
-None for Phase 2 yet. Task reports follow `phase-gates.md`.
+Task 008 (Done): `../tasks/008-confirmed-cooking-deductions.md`, "Closure package" and the sections after it. Task 009 (Closure package prepared, not Done): `../tasks/009-fullness-bands-and-reconciliation.md`, last section "Closure package (2026-10-14)". Task reports follow `phase-gates.md`.
