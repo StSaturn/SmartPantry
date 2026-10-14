@@ -2,7 +2,7 @@
 
 Written by the Independent QA Engineer (Gate 5 owner) for the Release Manager. It is the hosted
 verification script, the signed-in browser script, the manual VoiceOver procedure, and the cleanup
-plan required by Gate 5. Commit under test: product code frozen at `0c4f41d` (QA found and the Delivery Lead fixed QA-1, QA-2, QA-3, QA-5 after `5077712`; see the task file)
+plan required by Gate 5. Commit under test: product code at `ff88105` (reopened Implementation; section 7 step 6 and section 8 steps 6 and 8 updated for defect 7.6 and the two Low findings; earlier frozen at `0c4f41d`, where QA found and the Delivery Lead fixed QA-1, QA-2, QA-3, QA-5 after `5077712`; see the task file)
 (`task-009-intake`); the head adds QA files and documentation only. Task:
 `009-fullness-bands-and-reconciliation.md`. Model: `008-hosted-verification-script.md` and the
 lessons recorded in the Task 008 closure sections.
@@ -222,7 +222,9 @@ pooler). N = 20 per case per connection mode, on fresh items. Across all iterati
 3. Double press: two connections call `pantry.reconcile` with the SAME token while A holds the lock [exactly one succeeds, one STALE, exactly one new `correct` event, fold equals stored].
 4. Reconcile versus cook: B calls `pantry.reconcile`, C calls `cooking.confirm` on the same item [serial order either way; no negative; cook undo NOT_LATEST after a later reconcile; fold equals stored].
 5. Reconcile versus `cooking.undo` of an earlier cook [serial; undo refused NOT_LATEST if reconcile first].
-6. Lock timeout: A holds a lock beyond 5 s; B `pantry.reconcile` [CONFLICT BUSY after about 5 s, no event, row unchanged]; retry after release succeeds.
+6. Lock timeout (defect 7.6, fixed at `ff88105`; RERUN on the direct connection AND the confirmed Session pooler, at least 3 iterations per mode, on fresh items): A holds the item lock beyond 8 s (`select ... for update`, then `pg_sleep`). For EACH of `pantry.update`, `adjust`, `archive`, `restore` (archived item), `undo` (latest event), `reconcile` (confirm, empty, adjust), B calls it and queues behind A.
+   Expect CONFLICT `BUSY` after about 5 s (measure the elapsed time: between 4.5 s and 6.5 s; NOT the 8.2 s wait seen in the first run), no new event, the item row and its md5 and `updated_at` unchanged, the event count unchanged. After A releases, the SAME request retried succeeds and writes exactly one event, and the fold equals the stored row.
+   Also: `show lock_timeout` on B's connection after the BUSY and after a success is the session default (the setting is transaction-local and must not leak through the pooler); `pantry.create` is unaffected (no item lock, no BUSY); a lock released before 5 s is NOT reported as BUSY (A holds for 2 s: the request succeeds); a 40P01 deadlock, if ever seen, is NOT reported as BUSY (any occurrence is still a Critical failure of this section). Cook cases (Task 008) keep their own BUSY behavior unchanged.
 7. `update` with `packageSize` versus `reconcile` on a derived item in both orders [fold equals stored in both].
 8. Task 008 cases 7.1 to 7.7 of the 008 script re-run unchanged on both connection modes (the table is shared); 7.7a to 7.7d must be identical between direct and pooler (abort rule A4 pooler clause).
 
@@ -240,9 +242,10 @@ each step with timestamp, result, console errors, the request/URL list for the p
    visible; "500 g" stores and is shown back; invalid values show the specific message and nothing is saved.
 4. Replace notice: choose a fullness for Rice (exact 700 g, size known) [plain notice and a required tick; without the tick the call is refused with an explanation; with it the estimate 500 g appears labelled "Estimated from ..."].
 5. Review page loading state: throttle Slow 3G and open `/pantry/review` [polite "Loading your pantry", no layout jump].
-6. Review page content: a real list grouped by location headings; approximate/estimated/unknown items first; each row shows name, location, amount with uncertainty in words, "Last changed", package size; archived items absent; "Nothing changes until you press a button" visible; pantry unchanged (verify in a second tab and in the database).
+6. Review page content (known-empty wording, Low 1 fixed at `ff88105`: an item marked empty, with or without a size, reads "Empty" with no "(approximate)" on BOTH the Pantry page and the review page, while a plain fullness band such as "About half full" still reads "(approximate)" on both): a real list grouped by location headings; approximate/estimated/unknown items first; each row shows name, location, amount with uncertainty in words, "Last changed", package size; archived items absent; "Nothing changes until you press a button" visible; pantry unchanged (verify in a second tab and in the database).
 7. Skip: press Skip on a row [row stays, "Skipped for now", nothing written: database hash of rows and events unchanged].
 8. Confirm / Adjust / Mark empty each on a different row [announced politely; one `correct` event per press; Confirm absent for items without a number and unit]. Adjust with an invalid amount, a wrong-dimension amount, and a band over an exact amount without the tick [specific messages, nothing written].
+   Adjust form after a result (Low 2 fixed at `ff88105`): after a SAVED Adjust the form closes, the typed amount, band, and tick are cleared, focus returns to the row, the announcement is made, and reopening Adjust starts empty; after each REFUSED Adjust (invalid, wrong dimension, band over an exact amount without the tick, STALE) the form stays open with exactly what was typed; a double press on Save writes once.
 9. Keyboard only (no pointer): complete the whole review with Tab, Shift+Tab, Space, Enter [logical order, visible focus ring, no trap]. Record where focus lands after Confirm (QA-3).
 10. Double click Confirm quickly [exactly one write; verify one new event in the database].
 11. Stale: open the review in two tabs; confirm an item in tab 1; press Confirm on the same item in tab 2 [stale message with refresh, nothing written, list reloads].

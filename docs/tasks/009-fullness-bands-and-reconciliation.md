@@ -455,3 +455,51 @@ First-run results (product code `0c4f41d`): sections 4 and 6 (38 checks) pass; t
 - Tests added: `packages/api/test/lock-timeout.test.ts` (10: helper sets the setting before the wait, maps only a lock timeout, rethrows others; for update, adjust, archive, undo, reconcile, restore: BUSY, hash of every row and event count unchanged, `lock_timeout` statement executed first, retry after the lock is released applies exactly one event; setting is transaction-local; two mutants of `lockItem` are killed), web tests for the closed form and for the refused save, domain and web tests for known-empty wording. One QA-authored web test (`qa-pantry-review-ui.test.tsx`, "a band over an exact amount is sent unticked") was edited by the Delivery Lead so its refused save is a real server refusal; QA re-verifies it.
 - Local gates at `ff88105`: `pnpm check` pass; tests domain 378, database 110, API 379, web 159; `pnpm build` pass; Playwright 19 of 19.
 - Lineage after the change: migration blobs `0008_package_size.sql` `e6ced601f079857ca49459b02a05290108f9e100` and `0008_package_size.down.sql` `924489d05d0e4b828e79fbc3099a33ee60c68b47`, and the migrations tree `d0b640109f5e978ed168bedce6aaa6d14917d81a`, are UNCHANGED. The product-code lineage approved at `0c4f41d` is SUPERSEDED for the changed files (`packages/api/src`, `packages/domain/src`, `apps/web/components`, and the tests); a focused Portfolio PM delta audit is required before Closure.
+
+### Independent QA, reopened (ff88105)
+
+Owner: Independent QA Engineer (did not write the fix). No product code, migration, or env file was touched, no hosted database was contacted, nothing was committed.
+
+**Check results (fresh; tests with `turbo run test --force`, build with `turbo run build --force`).**
+`pnpm check` pass. Tests at `ff88105` as delivered: domain 378, database 110, API 379, web 159, all pass (matches the expected counts). `pnpm build` pass (cache miss, executed). Playwright 19 of 19. With the QA files added below: domain 386, database 110, API 398, web 174, all pass; `pnpm check` still passes.
+
+**Lineage.** `0008_package_size.sql` `e6ced601f079857ca49459b02a05290108f9e100` and `.down.sql` `924489d05d0e4b828e79fbc3099a33ee60c68b47` unchanged; migrations tree `d0b640109f5e978ed168bedce6aaa6d14917d81a` unchanged; `packages/api/src/cooking.ts` `f210385f4f6057b0666d0eaf328524653646f068` and `packages/domain/src/cooking.ts` `482ae644ca2672d178d254f168fb64c9b2494e83` unchanged. Product files changed since `0c4f41d` (`git diff --stat 0c4f41d ff88105` over `packages/*/src`, `apps/web/{app,components,lib}`, migrations): exactly three, `packages/api/src/pantry.ts`, `packages/domain/src/pantry.ts`, `apps/web/components/pantry-review.tsx`. Everything else in the diff is tests and docs.
+
+**Scope review.** `lockItem` sets `set local lock_timeout = '5s'` before the `for update`, maps only `isLockTimeout` (SQLSTATE 55P03, or a message containing "lock timeout") to `CONFLICT BUSY`, and rethrows everything else. All six covered mutations (update, adjust, archive, restore, undo, reconcile) reach it (`lockItem` call sites at update, adjust, archive, restore, reconcile, undo); `create` takes no item lock; reads use `lockItemRead` (no lock). The throw happens inside the request transaction, so the transaction rolls back and no event is written. `domain/pantry.ts`: known empty means `fullness === "empty"` and `confidence === "confirmed"`. `pantry-review.tsx`: `run` now returns whether a change was saved and the form closes and clears only then; STALE, validation, BUSY, offline and unknown errors keep the form.
+
+**Traceability.**
+- Defect 7.6 (blocking): `lockItem` in `packages/api/src/pantry.ts`; implementer tests `packages/api/test/lock-timeout.test.ts` (10); QA tests `packages/api/test/qa-lock-timeout.test.ts` (19). Local evidence is by injection of the exact Postgres failure (PGlite has one connection, so a real blocked wait cannot occur); the real behavior (about 5 s, direct and pooler) is a HOSTED item, still open.
+- Low 1 (known empty described as approximate): `describeStoredQuantity`; tests `packages/domain/test/reconcile.test.ts`, `apps/web/test/pantry-screen.test.tsx`, `pantry-review-ui.test.tsx`, QA `packages/domain/test/qa-known-empty.test.ts` (8), `apps/web/test/qa-pantry-review-closed-form.test.tsx` (4 of its 15).
+- Low 2 (adjust form stays open): `apps/web/test/pantry-review-ui.test.tsx`, QA `qa-pantry-review-closed-form.test.tsx` (11 of its 15).
+
+**QA-authored tests added (need review by a separate session before they count as evidence).**
+- `packages/api/test/qa-lock-timeout.test.ts` (19): for update, adjust, archive, restore, undo, and reconcile confirm, empty, and adjust, an injected 55P03 on the item lock gives CONFLICT BUSY; the injection asks the REAL database for `lock_timeout` at that moment (must be `5s`); the md5 of every pantry row, the event count, and every `updated_at` are unchanged; the retry applies exactly one event. `create` is unaffected (no item lock, no setting). Reads are unaffected. A lock that is acquired leaves STALE and ARCHIVED unchanged (not BUSY). Plain error, 40P01, 57014, 40001, 23505 and 08006 are not BUSY and write nothing; a missing item stays NOT_FOUND. After a success, after a BUSY rollback, and in a fresh transaction `show lock_timeout` is the default `0`.
+- `apps/web/test/qa-pantry-review-closed-form.test.tsx` (15): the form closes and clears on success (amount, band, and tick), reopens empty, and focus returns to the row; the form is not closed while the save is pending; STALE, AMOUNT_INVALID, REPLACE_EXACT_ACK_REQUIRED, BUSY, an unknown server error and an offline failure keep the typed text and show an alert, and an offline retry then saves and closes; double press writes once; known-empty reads Empty on the Pantry list and the review row, an estimated-confidence empty and a plain band stay approximate, and a confirmed zero with a number is not "about".
+- `packages/domain/test/qa-known-empty.test.ts` (8): `describeStoredQuantity` and `describeUncertainty` for known empty with and without a number, blank or typed original text, estimated empty, every other band confirmed, and the matching message (none, never unknown or approximate; an estimated empty is NOT zero).
+
+**Mutation sanity** (each applied to the product file, tests run, then `git checkout -- <file>`; `git status` afterwards showed only the three new QA test files):
+| Mutation | Killed by |
+|---|---|
+| remove the `set local lock_timeout` statement | implementer 6 tests (helper plus update, adjust, archive, undo, reconcile); QA 8 (every op, restore included) |
+| remove the BUSY mapping | implementer 7; QA 8 |
+| map every error to BUSY | implementer 1; QA 6 (each non-lock error class) |
+| `set` instead of `set local` | implementer 7; QA 1 (the leak check) |
+| 60 s instead of 5 s | implementer 6; QA 8 |
+| `describeStoredQuantity` ignores known empty | `reconcile.test.ts` 1; QA 2 |
+| known empty ignores `confidence` (`fullness === "empty"` only) | NOT killed by any implementer test (domain reconcile, web pantry-screen and review tests all still pass); QA 1 |
+| form does not close after a save | implementer 1; QA 5 |
+| form closes even on refusal | implementer 1 and older QA tests 3; new QA 6 |
+
+**Review of the Delivery Lead's edit of `qa-pantry-review-ui.test.tsx`.** Sound. The test "a band over an exact amount is sent unticked ..." previously relied on a default mock that succeeds; with the new behavior a successful save closes the form, so the later `getByLabelText(/Replace the exact amount/)` would fail. The edit adds `mockRejectedValueOnce(BAD_REQUEST REPLACE_EXACT_ACK_REQUIRED)`, which is what the real server does for an unacknowledged replacement, so the form stays open. The call assertion (no acknowledgement sent) and the unchecked-tick assertion are unchanged, so nothing is weakened. A weakness remains: the edited test does not itself assert that the alert is shown; `qa-pantry-review-closed-form.test.tsx` covers the refusal and alert case.
+
+**Findings.**
+- QA-6 (Info): the implementer's tests do not kill the mutation that treats any `fullness: "empty"` as known empty regardless of confidence. The QA test does; the implementer's suite is otherwise adequate.
+- QA-7 (Info): the lock timeout is proven locally only by injecting the Postgres error, and the 5 s / retry / pooler behavior is not locally provable. The hosted rerun is required.
+- QA-8 (Info): when the review row shows a known empty item it prints "Empty" twice (the amount and the uncertainty hint). Harmless; not changed.
+- No Critical, High, Medium or Low findings.
+
+**Hosted script.** `009-hosted-verification-script.md` section 7 step 6 now covers every mutation, a measured 4.5 to 6.5 s elapsed time (the first run showed 8.2 s), unchanged row/event/`updated_at`, the setting not leaking through the pooler, create unaffected, an under-5 s hold not reported as BUSY, and a successful retry; section 8 steps 6 and 8 add the Empty wording and the form closing and clearing after a save and keeping text on a refusal. No check was weakened.
+
+**Hosted items still open.** Rerun of the affected hosted checks (section 7 step 6, section 8 steps 6 and 8, and the concurrency cases 7.1 to 7.7) on the direct connection AND on a confirmed Session pooler; the Task 008 regression reruns (script section 7 step 8, sections 4 and 6 spot checks); a focused Portfolio PM delta audit of the three changed product files (the `0c4f41d` lineage is superseded for them; the migration lineage is intact). The manual VoiceOver pass was NOT RUN and remains a founder-accepted missing evidence (an acceptance of risk, not a pass).
+
+**QA verdict (reopened, `ff88105`).** Local verification passes: defect 7.6 is fixed in code and covered by independent tests and mutation checks; the two Low findings are fixed and covered. Not a closure: the fix is not proven against real separate connections until the hosted rerun passes on both connection modes. Recommend: proceed to the hosted rerun of the affected checks and the Portfolio PM delta audit; no return to Implementation is needed.
