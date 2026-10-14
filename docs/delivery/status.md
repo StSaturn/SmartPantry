@@ -17,7 +17,7 @@ Last updated: 2026-10-14 (Task 010 at Implementation; decisions T010-D1 to T010-
 | Owner | Delivery Lead |
 | Blockers | None |
 | Decisions needed | None open. Decided 2026-10-14 by the Portfolio PM: T010-D1 to T010-D4 (see below). Earlier: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3, T009-D1 to T009-D5 |
-| Latest CI | `main` at closure merge commit `6dedff7` (PR 5, Task 009 Done update): run 38582178357 passed (2026-10-14). Task 009 merge commit `6b47ec2` (PR 4): run 38580466377 passed; PR 4 final head `461a8f9`: run 38579444487 passed |
+| Latest CI | Task 010 draft PR #7 (not merged): product commit `fdc95af`, run 38591763050 passed (2026-10-14). `main` at closure merge commit `6dedff7` (PR 5, Task 009 Done update): run 38582178357 passed (2026-10-14). Task 009 merge commit `6b47ec2` (PR 4): run 38580466377 passed; PR 4 final head `461a8f9`: run 38579444487 passed |
 | Hosted verification | Task 009 (2026-10-14): migration 0008 applied once to the development Supabase project; Gate 6 PASSED on the final product code `ff88105` (direct and confirmed Session pooler, Task 008 regression, fresh-server browser pass, lock timeout verified on the real service); manual VoiceOver NOT RUN (founder-accepted, R6); cleanup exact. Migrations 0001 to 0008 are applied there. Task 008 (2026-10-13): migration 0007 applied, hosted verification passed |
 | Next task | Task 010: independent reviews, then the Portfolio PM's decision on the exact migration 0009 package (`../tasks/010-migration-0009-approval-package.md`); nothing is applied to hosted before that approval. Task 011 is not started |
 

@@ -1,6 +1,6 @@
 # Task 010: migration 0009 approval package (for the Portfolio PM)
 
-Status: PREPARED, awaiting independent review and then the Portfolio PM's decision. NOTHING has been applied to hosted development. This package requests a Class A, hosted-development-only approval under T010-D4. It does not request production, release, a backfill, or any Class B change.
+Status: PREPARED and independently reviewed (Technical Lead code review: Approve with changes; Independent QA Gate 5: Pass with changes; changes made, none above Medium), awaiting the Portfolio PM's decision. NOTHING has been applied to hosted development. This package requests a Class A, hosted-development-only approval under T010-D4. It does not request production, release, a backfill, or any Class B change.
 
 ## 1. What is requested, and what is not
 
@@ -20,7 +20,7 @@ Product branch `task-010-intake`. Hashes are of file CONTENT, so they do not cha
 | `0008_package_size.down.sql` (unchanged) | `924489d05d0e4b828e79fbc3099a33ee60c68b47` | `7f6bed125e0300ad921b16d2a9b9a3f91da9218f6d35f000129de8003c625b38` |
 
 - `git diff --stat main..HEAD -- packages/database/migrations` shows exactly two new files (`0009_equipment.sql`, `0009_equipment.down.sql`, 150 added lines) and no change to `0001` to `0008`. The migrations tree on `main` is `d0b640109f5e978ed168bedce6aaa6d14917d81a`; on the branch it differs only by the two new files (tree `c34be2ad486674558e4e10da8a63322df976f144` at product commit `589433b`).
-- The final product commit SHA for the apply is recorded at the Gate 5 sign-off; the migration blobs above must still match it.
+- Final product commit after the code review and Gate 5 QA changes: `fdc95af` (CI run 38591763050 passed, draft PR #7). The migration blobs above were re-hashed at this commit and are unchanged; `git diff 21ac876..HEAD -- packages/database` is empty. Forced tests at this commit: domain 413, database 127, API 445 (1 skipped capture helper), web 212; `pnpm check`, `pnpm build`, and e2e (20) pass.
 
 ## 3. Statement-by-statement analysis of `0009_equipment.sql`
 

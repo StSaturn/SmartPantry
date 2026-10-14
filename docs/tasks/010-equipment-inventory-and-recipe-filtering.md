@@ -1,6 +1,6 @@
 # Task 010: Equipment inventory and recipe filtering
 
-- Status: Implementation complete locally 2026-10-14 (slices A and B within the split trigger); independent Technical Lead code review and Independent QA pending; migration 0009 approval package prepared, NOT applied to hosted
+- Status: Implementation and Gate 5 complete locally 2026-10-14 (slices A and B within the split trigger); independent Technical Lead code review and Independent QA done with changes made; migration 0009 approval package prepared and reviewed, NOT applied to hosted; waiting for the Portfolio PM
 - Owner:
 - Related decision/docs: `product/roadmap.md` (Phase 2, P1; D4), `product/user-stories.md` US-2.3, `product/mvp.md` ("Equipment (Phase 2)"), `product/user-flows.md` (first useful recipe), `architecture/data-model.md` (Equipment, Recipes), `delivery/phase-2-plan.md` (Task 010, Q-EQUIP, acceptance journey steps 1 and 4), `tasks/005-recipes-and-servings.md` and `tasks/006-pantry-matching-and-suggestions.md` (recipes, suggestions, the time-filter rule this task mirrors), `delivery/status.md` (residual risks R1 to R7, `H-R1-3`)
 
@@ -153,7 +153,7 @@ Ordinary choices with documented defaults (reversible, recorded as assumptions):
 - Findings: Technical Lead code review (Approve with changes, none above Medium) and Independent QA Gate 5 (Pass with changes, none above Medium); dispositions below
 - Hosted verification, browser record, and cleanup: not started
 - Portfolio PM audit: not started
-- CI: draft pull request #7 (do not merge); runs recorded in status.md
+- CI: draft pull request #7 (do not merge): run 38591763050 passed at product commit `fdc95af` (earlier: run 38590812501 at `2e2ca71`)
 - Follow-ups and residual risks: carried in status.md (R1 to R7; R6 founder-accepted missing VoiceOver evidence, no further VoiceOver run to be requested; R7 blocks any deployment using transaction-mode pooling until tested; R4 hardening before beta; H-R1-3 outside this task); curated tags are unreviewed content
 ```
 
