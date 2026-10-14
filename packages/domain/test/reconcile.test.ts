@@ -497,3 +497,24 @@ describe("calculations with estimates and known-empty items (AC6, A4)", () => {
     );
   });
 });
+
+describe("known-empty is not described as approximate (Task 009 reopened, Low finding 1)", () => {
+  it("a confirmed empty reads as Empty, not approximate, with or without a number", () => {
+    const noNumber = ok(reconcileItem(state("half a bag"), { kind: "empty" })).quantity;
+    expect(describeStoredQuantity(noNumber)).toMatchObject({
+      primary: "Empty",
+      approximate: false,
+    });
+    const withNumber = ok(reconcileItem(state("500 g"), { kind: "empty" })).quantity;
+    expect(describeStoredQuantity(withNumber).approximate).toBe(false);
+  });
+
+  it("a plain fullness band is still approximate", () => {
+    expect(describeStoredQuantity(toStoredQuantity(parseQuantity("half a bag")))).toMatchObject({
+      approximate: true,
+    });
+    expect(describeStoredQuantity(estimateFromFullness("low", size("1 kg"))).approximate).toBe(
+      true,
+    );
+  });
+});

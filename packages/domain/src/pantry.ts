@@ -145,7 +145,9 @@ export function describeStoredQuantity(s: StoredQuantity): QuantityDescription {
     return { primary, approximate, normalized };
   }
   if (s.fullness !== "unknown") {
-    return { primary: FULLNESS_LABELS[s.fullness], approximate: true, normalized: null };
+    // The user said it is empty: that is a known zero, not an approximation.
+    const knownEmpty = s.fullness === "empty" && s.confidence === "confirmed";
+    return { primary: FULLNESS_LABELS[s.fullness], approximate: !knownEmpty, normalized: null };
   }
   const text = s.originalText.trim();
   return { primary: text !== "" ? text : "Amount unknown", approximate: true, normalized: null };

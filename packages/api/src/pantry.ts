@@ -190,12 +190,32 @@ async function recordEvent(
   return assertFound(row).id;
 }
 
-async function lockItem(tx: Db, householdId: string, id: string): Promise<ItemRow> {
-  const rows = await tx
-    .select()
-    .from(pantryItems)
-    .where(and(eq(pantryItems.id, id), eq(pantryItems.householdId, householdId)))
-    .for("update");
+/** True when Postgres gave up waiting for a row lock (SQLSTATE 55P03). */
+export function isLockTimeout(e: unknown): boolean {
+  const cause = (e as { cause?: { code?: string; message?: string } } | undefined)?.cause;
+  const code = cause?.code ?? (e as { code?: string } | undefined)?.code;
+  return code === "55P03" || /lock timeout/i.test(String(cause?.message ?? ""));
+}
+
+/**
+ * Locks one item for the rest of the transaction. Every covered pantry mutation (update, adjust,
+ * archive, restore, undo, reconcile) goes through here, so the same rule applies to all of them: a
+ * lock wait longer than about five seconds becomes a retryable BUSY. The transaction then rolls back,
+ * so nothing is written and the row is unchanged (HV-1 of Task 009 hosted verification, defect 7.6).
+ */
+export async function lockItem(tx: Db, householdId: string, id: string): Promise<ItemRow> {
+  await tx.execute(sql`set local lock_timeout = '5s'`);
+  let rows: ItemRow[];
+  try {
+    rows = await tx
+      .select()
+      .from(pantryItems)
+      .where(and(eq(pantryItems.id, id), eq(pantryItems.householdId, householdId)))
+      .for("update");
+  } catch (e) {
+    if (isLockTimeout(e)) throw err("CONFLICT", "BUSY");
+    throw e;
+  }
   return assertFound(rows[0]);
 }
 

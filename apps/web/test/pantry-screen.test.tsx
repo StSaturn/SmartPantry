@@ -302,6 +302,32 @@ describe("accessibility", () => {
   });
 });
 
+describe("known-empty wording (Task 009 reopened, Low finding 1)", () => {
+  it("shows a known-empty item as Empty without 'approximate', and a plain fullness as approximate", async () => {
+    api.pantry.list.query.mockResolvedValue([
+      item({
+        id: "i1",
+        name: "Oats",
+        quantity: {
+          value: null,
+          unit: null,
+          displayUnit: null,
+          fullness: "empty",
+          confidence: "confirmed",
+          issues: [],
+          originalText: "Empty",
+        },
+      }),
+      item({ id: "i2", name: "Beans", quantity: toStoredQuantity(parseQuantity("half a bag")) }),
+    ]);
+    render(<PantryScreen />);
+    const oats = (await screen.findByText("Oats")).closest("li")!;
+    expect(oats.textContent).toMatch(/Empty/);
+    expect(oats.textContent).not.toMatch(/approximate/i);
+    expect(screen.getByText("Beans").closest("li")!.textContent).toMatch(/approximate/);
+  });
+});
+
 describe("package size and fullness estimates (Task 009)", () => {
   it("has a labelled, optional package size field with help, and sends it on add", async () => {
     const user = userEvent.setup();

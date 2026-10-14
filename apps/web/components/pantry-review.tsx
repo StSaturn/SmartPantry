@@ -35,7 +35,7 @@ function Row({
   onConfirm: () => void;
   onEmpty: () => void;
   onSkip: () => void;
-  onAdjust: (input: { amount?: string; fullness?: Band; ack: boolean }) => void;
+  onAdjust: (input: { amount?: string; fullness?: Band; ack: boolean }) => Promise<boolean>;
 }) {
   const id = useId();
   const [adjusting, setAdjusting] = useState(false);
@@ -97,10 +97,18 @@ function Row({
           aria-label={`Adjust ${item.name}`}
           onSubmit={(e) => {
             e.preventDefault();
-            onAdjust({
+            void onAdjust({
               ...(amount.trim() !== "" ? { amount } : {}),
               ...(amount.trim() === "" && fullness !== "unknown" ? { fullness } : {}),
               ack,
+            }).then((saved) => {
+              // Only a saved change clears the form; a refusal keeps what was typed.
+              if (saved) {
+                setAdjusting(false);
+                setAmount("");
+                setFullness("unknown");
+                setAck(false);
+              }
             });
           }}
         >
@@ -200,8 +208,8 @@ export function PantryReview() {
     item: ReviewItem,
     action: Parameters<typeof api.pantry.reconcile.mutate>[0]["action"],
     done: (updated: PantryItemDTO) => string,
-  ) {
-    if (busyId !== null) return;
+  ): Promise<boolean> {
+    if (busyId !== null) return false;
     setBusyId(item.id);
     setActionError(null);
     let saved: PantryItemDTO | null = null;
@@ -230,6 +238,7 @@ export function PantryReview() {
     }
     setFocusRow(item.id);
     setBusyId(null);
+    return saved !== null;
   }
 
   if (loadError) {
@@ -314,7 +323,7 @@ export function PantryReview() {
                 }
                 onEmpty={() => void run(item, { kind: "empty" }, (u) => `${u.name} marked empty.`)}
                 onAdjust={({ amount, fullness, ack }) =>
-                  void run(
+                  run(
                     item,
                     {
                       kind: "adjust",

@@ -165,6 +165,10 @@ describe("QA keyboard-only operation (AC18)", () => {
     render(<PantryReview />);
     await screen.findByRole("heading", { name: "Pantry" });
     const rice = rowOf("Rice");
+    // The server refuses an unacknowledged replacement, so the form stays open with what was chosen.
+    api.pantry.reconcile.mutate.mockRejectedValueOnce(
+      apiError("BAD_REQUEST", "REPLACE_EXACT_ACK_REQUIRED"),
+    );
     await user.click(within(rice).getByRole("button", { name: /Adjust/ }));
     await user.selectOptions(within(rice).getByLabelText("Or how full it is"), "low");
     await user.click(within(rice).getByRole("button", { name: "Save Rice" }));

@@ -311,3 +311,62 @@ describe("PantryReview", () => {
     await waitFor(() => expect(api.pantry.reconcile.mutate).toHaveBeenCalledTimes(1));
   });
 });
+
+describe("the adjust form after a save (Task 009 reopened, Low finding 2)", () => {
+  it("closes and clears after a successful adjustment, so no stale text or tick is left", async () => {
+    const user = userEvent.setup();
+    render(<PantryReview />);
+    await screen.findByRole("heading", { name: "Pantry" });
+    const row = () => screen.getByRole("listitem", { name: "Flour" });
+    await user.click(within(row()).getByRole("button", { name: /Adjust/ }));
+    await user.type(within(row()).getByLabelText("New amount for Flour"), "450 g");
+    await user.click(within(row()).getByRole("button", { name: "Save Flour" }));
+    await waitFor(() => expect(api.pantry.reconcile.mutate).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(within(row()).queryByLabelText("New amount for Flour")).not.toBeInTheDocument(),
+    );
+    expect(within(row()).getByRole("button", { name: /Adjust/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    // Opening it again starts empty.
+    await user.click(within(row()).getByRole("button", { name: /Adjust/ }));
+    expect(within(row()).getByLabelText("New amount for Flour")).toHaveValue("");
+  });
+
+  it("keeps the form and what was typed when the save is refused, so it can be corrected", async () => {
+    const user = userEvent.setup();
+    api.pantry.reconcile.mutate.mockRejectedValueOnce(apiError("BAD_REQUEST", "AMOUNT_INVALID"));
+    render(<PantryReview />);
+    await screen.findByRole("heading", { name: "Pantry" });
+    const row = screen.getByRole("listitem", { name: "Flour" });
+    await user.click(within(row).getByRole("button", { name: /Adjust/ }));
+    await user.type(within(row).getByLabelText("New amount for Flour"), "lots");
+    await user.click(within(row).getByRole("button", { name: "Save Flour" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Enter an amount/);
+    expect(within(row).getByLabelText("New amount for Flour")).toHaveValue("lots");
+  });
+
+  it("describes a known-empty item as empty, never approximate, in the review list", async () => {
+    api.pantry.reviewList.query.mockResolvedValue([
+      item({
+        name: "Oats",
+        quantity: {
+          value: null,
+          unit: null,
+          displayUnit: null,
+          fullness: "empty",
+          confidence: "confirmed",
+          issues: [],
+          originalText: "Empty",
+        },
+        needsReview: false,
+      }),
+    ]);
+    render(<PantryReview />);
+    await screen.findByRole("heading", { name: "Pantry" });
+    const row = screen.getByRole("listitem", { name: "Oats" });
+    expect(row).toHaveTextContent(/Empty/);
+    expect(row).not.toHaveTextContent(/approximate/i);
+  });
+});
