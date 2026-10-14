@@ -11,15 +11,15 @@ Last updated: 2026-10-14 (Task 010 started at Intake; Tasks 008 and 009 Done)
 
 | Field | Value |
 | --- | --- |
-| Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008 and 009 Done; Task 010 at Intake) |
+| Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008 and 009 Done; Task 010 at Design/Architecture) |
 | Active task | Task 010 (equipment inventory and recipe filtering): `../tasks/010-equipment-inventory-and-recipe-filtering.md`. Intake only: no migration number reserved, no code changed. Task 009 is Done |
-| Gate | Task 010 Specification drafted; Intake passed with changes (six changes made). The independent Specification review passed with changes (six made). Waiting for the founder decision package T010-D1 to T010-D4 before Design/Architecture |
+| Gate | Task 010 Design/Architecture: design note written; independent Technical Lead design review and Independent QA testability review pending. Split trigger checked: does not fire. Class A expected |
 | Owner | Delivery Lead |
 | Blockers | None |
-| Decisions needed | Founder: Task 010 decision package T010-D1 (Q-EQUIP), T010-D2 (tag the 12 curated recipes), T010-D3 (equipment on user recipes), T010-D4 (migration delegation), each with a recommended default in `../tasks/010-equipment-inventory-and-recipe-filtering.md`. Decided earlier: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to D3, T009-D1 to D5 |
+| Decisions needed | None open. Decided 2026-10-14 by the Portfolio PM: T010-D1 to T010-D4 (see below). Earlier: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3, T009-D1 to T009-D5 |
 | Latest CI | `main` at closure merge commit `6dedff7` (PR 5, Task 009 Done update): run 38582178357 passed (2026-10-14). Task 009 merge commit `6b47ec2` (PR 4): run 38580466377 passed; PR 4 final head `461a8f9`: run 38579444487 passed |
 | Hosted verification | Task 009 (2026-10-14): migration 0008 applied once to the development Supabase project; Gate 6 PASSED on the final product code `ff88105` (direct and confirmed Session pooler, Task 008 regression, fresh-server browser pass, lock timeout verified on the real service); manual VoiceOver NOT RUN (founder-accepted, R6); cleanup exact. Migrations 0001 to 0008 are applied there. Task 008 (2026-10-13): migration 0007 applied, hosted verification passed |
-| Next task | Task 010 Specification (after the Intake review). Design/Architecture and implementation are NOT started; Task 011 is not started |
+| Next task | Task 010 Implementation, only after the design reviews pass. Hosted application of 0009 only after the Portfolio PM approves the exact prepared migration package. Task 011 is not started |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-14 (Task 010 started at Intake; Tasks 008 and 009 Done)
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 010 | Specification | Delivery Lead |
+| Schema-spanning (limit 1) | Task 010 | Design/Architecture | Technical Lead seat, Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -43,11 +43,21 @@ Last updated: 2026-10-14 (Task 010 started at Intake; Tasks 008 and 009 Done)
 | Lock | Holder | Since |
 | --- | --- | --- |
 | Migration 0007 | RELEASED at Closure (2026-10-13) | |
-| Migration 0008 | RELEASED at Closure (2026-10-14). Next free migration number: 0009 | |
-| API contract owner | RELEASED at Closure (2026-10-14). None held | |
+| Migration 0008 | RELEASED at Closure (2026-10-14) | |
+| Migration 0009 | Reserved by Task 010 (`0009_equipment.sql` and `.down.sql`); one author at a time | 2026-10-14 |
+| API contract owner | Task 010: the Domain/API Engineer session owns the `equipment.*` contract, the `suggestions.list`/`explain` and `recipes.get`/`copy`/`update` additions, `packages/domain/src/equipment.ts`, and the `packages/api/src/{equipment,suggestions,recipes,validation}.ts` changes. The Client Engineer consumes it only after the contract freeze | 2026-10-14 |
 
 The Technical Lead reserves a migration number and names the contract owner at
 Design/Architecture. Released at Closure.
+
+## Task 010 approved decisions (Portfolio PM, 2026-10-14)
+
+| ID | Decision (approved as recommended, with the clarifications) |
+| --- | --- |
+| T010-D1 (Q-EQUIP) | Hide only when a required equipment type is explicitly marked "Don't have". Unknown required equipment is shown with a label. Optional and preferred equipment add explanatory notes only and never hide or re-rank. An empty equipment list hides nothing. D17 ranking is preserved exactly |
+| T010-D2 | Seed the provisional tags for the 12 curated recipes as new rows, labelled project-authored and unreviewed. This does not satisfy or replace the founder's curated-recipe content review gate (D6); no UI or evidence may imply the tags were founder-reviewed |
+| T010-D3 | Optional Equipment field for household-authored recipes, with an objective binding split trigger in the design (slice A household equipment and filter first; slice B authoring only if it stays within triggers S1 to S6): if authoring materially expands the critical path or prevents independent shippability, it splits into 010b before implementation grows further |
+| T010-D4 | Standard hosted-development delegation for additive, non-destructive migrations. Any `UPDATE`, `CHECK`, destructive statement, or change to existing policies, grants, or constraints is Class B and stops for the founder. Hosted apply still needs the Portfolio PM's approval of the exact prepared package |
 
 ## Task 009 approved decisions (founder, 2026-10-13)
 
@@ -160,7 +170,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
 | 009 | Fullness bands and reconciliation | Closure | Done (2026-10-14, merged as `6b47ec2`) |
-| 010 | Equipment inventory and recipe filtering | Specification | Active; waiting for founder decisions |
+| 010 | Equipment inventory and recipe filtering | Design/Architecture | Active; design reviews pending |
 | 011 | Barcode-assisted entry | | Proposed |
 | 012 | Mobile client foundation | | Proposed |
 | 013 | Mobile offline read cache | | Proposed |
@@ -229,6 +239,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-14 | 010 | n/a | Intake | Delivery Lead | Technical Lead seat (independent review pending) | Classified schema-spanning, no external provider; founder triggers: content (curated recipes unreviewed) and product scope; depends on 005 and 006 (Done); no migration reserved; `../tasks/010-equipment-inventory-and-recipe-filtering.md` |
 | 2026-10-14 | 010 | Intake | Specification (drafted) | Delivery Lead | Technical Lead seat: Pass with changes (independent review), six changes made | Stop conditions for recipe_versions and curated rows, curated tag provenance, any-of question answered, unset distinct from lacking, pre-ranking exclusion leaving D17 unchanged, not a safety claim; `../tasks/010-equipment-inventory-and-recipe-filtering.md` |
 | 2026-10-14 | 010 | Specification (drafted) | Specification (reviewed; awaiting founder decisions) | Delivery Lead | Technical Lead seat: Pass with changes (independent Specification review), six changes made | Tags corrected for X-or-Y notes, measurable criteria, independent filters with new response fields, copy provenance, policy and grant sketch, D4 reframed as the standard delegation line |
+| 2026-10-14 | 010 | Specification (reviewed) | Design/Architecture (design note written; reviews pending) | Technical Lead seat (design note author session) | Portfolio PM: T010-D1 to T010-D4 approved with clarifications. Pending: independent Technical Lead design review; Independent QA testability review | Split trigger does not fire; objective authoring trigger S1 to S6 defined; migration 0009 and the contract owner reserved; Class A expected |
 
 ## Latest consolidated report
 
