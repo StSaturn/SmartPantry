@@ -17,11 +17,29 @@ export type ScreenError =
   | { kind: "curated" }
   | { kind: "amount"; line: number; reason: "ambiguous_unit" | "invalid_amount" | "invalid_range" }
   | { kind: "stale-undo" }
+  | { kind: "stale" }
   | { kind: "not-adjustable" }
   | { kind: "cook-changed" }
   | { kind: "busy" }
   | { kind: "offline" }
   | { kind: "unknown" };
+
+/** Plain wording for the package-size and reconcile refusals (Task 009). */
+const PACKAGE_MESSAGES: Readonly<Record<string, string>> = {
+  PACKAGE_SIZE_INVALID:
+    "Enter the package size as an exact amount, such as 500 g, 1 l, or 12 each.",
+  PACKAGE_SIZE_NOT_EXACT: "A package size must be exact, so leave out words like “about”.",
+  PACKAGE_SIZE_NOT_POSITIVE: "The package size must be more than zero.",
+  PACKAGE_SIZE_AMBIGUOUS_OUNCE:
+    "Say whether the ounces in the package size are weight or fluid ounces.",
+  PACKAGE_SIZE_UNIT_MISMATCH:
+    "The package size and the amount must both be weight, both volume, or both counts. Change one of them.",
+  PACKAGE_SIZE_REQUIRED: "Add a package size first to choose a fullness for an exact amount.",
+  REPLACE_EXACT_ACK_REQUIRED:
+    "Choosing a fullness replaces the exact amount with an estimate. Confirm the replacement to continue.",
+  NOT_CONFIRMABLE: "This item has no exact number and unit to confirm. Adjust it instead.",
+  AMOUNT_INVALID: "Enter an amount such as 450 g or 2 cups.",
+};
 
 /** Maps API failures to user-facing states. Never shows raw server messages. */
 export function toScreenError(error: unknown): ScreenError {
@@ -54,6 +72,9 @@ export function toScreenError(error: unknown): ScreenError {
       };
     }
     if (error.message === "NOT_LATEST") return { kind: "stale-undo" };
+    if (error.message === "STALE") return { kind: "stale" };
+    const friendly = PACKAGE_MESSAGES[error.message];
+    if (friendly !== undefined) return { kind: "validation", message: friendly };
     if (error.message === "NOT_ADJUSTABLE") return { kind: "not-adjustable" };
     if (code === "BAD_REQUEST") {
       return error.message === "LIST_LIMIT_REACHED"

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppNav } from "@/components/app-nav";
 import { PantryScreen } from "@/components/pantry-screen";
@@ -13,6 +14,9 @@ export default async function PantryPage() {
     <>
       <AppNav current="pantry" />
       <h1>Pantry</h1>
+      <p>
+        <Link href="/pantry/review">Review pantry</Link>
+      </p>
       <PantryScreen />
       <form action="/auth/sign-out" method="post">
         <button type="submit">Sign out</button>
