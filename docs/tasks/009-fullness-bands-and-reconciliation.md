@@ -423,3 +423,13 @@ The QA record above was written at `5077712`. The findings were then handled as 
 - QA-6 (Low) COMPENSATED: a test scans the whole app (app, components, lib) and asserts that only `app/pantry/page.tsx` references the review route, so no other page can link or prompt for it; per-page render tests for the other pages remain not done (accepted deviation from design A10).
 
 Local gates at `0c4f41d`: `pnpm check` pass; tests domain 376, database 110, API 369, web 155 (all QA-authored tests included, no expected-fail markers); `pnpm build` pass; Playwright 19 of 19.
+
+### Gate 5 sign-off (2026-10-13)
+
+- Approver: a separate Technical Lead reviewer session that implemented neither the feature nor the QA evidence. Verdict: **Approve with changes** (documentation only, made below). Its own forced run at head `49db075` (product code `0c4f41d`): `pnpm check` pass; tests domain 376, database 110, API 369, web 155; `pnpm build` pass; Playwright 19 of 19. No open Critical, High, or Medium finding.
+- QA-authored tests may count as evidence. The approver sampled more than eight, found no sleeps, skips, or order dependence, and ran four mutants of its own on the product code (remove the empty-is-confirmed rule, raise the digit cap, restore the known-empty acknowledgement exemption, remove the focus restore); all four were killed and the tree was restored.
+- Provenance note: the QA test files were first committed at `0c4f41d`, after the Delivery Lead (not QA) edited two QA-authored tests to match the intended QA-5 behavior (the pin now requires `REPLACE_EXACT_ACK_REQUIRED` then succeeds with the acknowledgement; the scripted sequence passes the acknowledgement for "band again"). The approver verified the final form.
+- Test caveats (recorded, not blocking): about 12 QA sites use a bare `.rejects.toThrow()` (authorization and failure-injection checks) that would also pass on an unrelated error; the web test "the list is a real list" ends in a tautology about orphan rows and must not be cited as evidence for that point. The QA record's "Product code tested `5077712`" and its H3/H4 notes predate the fixes; the dispositions section above supersedes them.
+- Hosted script refreshed for the fixes (QA-1 and QA-2 expectations, 30-digit boundary, known-empty start state in the acknowledgement matrix).
+- Lineage confirmed: against `main` only `0008_package_size.sql` and `0008_package_size.down.sql` are new in migrations; 0001 to 0007, `packages/api/src/cooking.ts`, and `packages/domain/src/cooking.ts` are unchanged.
+- Gate 5 result: PASSED at product code `0c4f41d`. Hosted items H1 to H7 stay open. Hosted Verification is NOT open: it needs the Portfolio PM Class A approval of the exact migration lineage and rollback evidence below.

@@ -2,7 +2,7 @@
 
 Written by the Independent QA Engineer (Gate 5 owner) for the Release Manager. It is the hosted
 verification script, the signed-in browser script, the manual VoiceOver procedure, and the cleanup
-plan required by Gate 5. Commit under test: product code frozen at `5077712`
+plan required by Gate 5. Commit under test: product code frozen at `0c4f41d` (QA found and the Delivery Lead fixed QA-1, QA-2, QA-3, QA-5 after `5077712`; see the task file)
 (`task-009-intake`); the head adds QA files and documentation only. Task:
 `009-fullness-bands-and-reconciliation.md`. Model: `008-hosted-verification-script.md` and the
 lessons recorded in the Task 008 closure sections.
@@ -183,7 +183,7 @@ archived, and notes to the stored row (the "fold check"); any difference is a Cr
    blank clears on update; rejected: "about 500 g", "a big bag", "1e3", "-1 g", "0 g", "500", "500 g g" [specific PACKAGE_SIZE_ tokens, counts unchanged].
 2. Fullness to amount (AC2 to AC4): 1 kg size and band half gives exactly 500 g `estimated`; low 200; mostly_full 750; unopened 1000;
    empty gives a confirmed zero that stays active; no size gives no number (AC3); size change recomputes a derived amount only.
-3. T009-D4 / A15 matrix on the hosted service (each cell: refused without acknowledgement with nothing written; applied with it; undo restores):
+3. T009-D4 / A15 matrix on the hosted service (start states: exact amount, typed approximate amount, and a known-empty `0 g` amount, which also needs the acknowledgement; each cell: refused without acknowledgement with nothing written; applied with it; undo restores):
    start state in {exact "700 g", typed "about 700 g", fullness-derived, no amount} x path in {`pantry.update` fullness, `reconcile adjust` fullness,
    `reconcile adjust` text "running low"} with a 1 kg size. Derived and no-amount starts need no acknowledgement. Without a size the exact amount is kept
    (update) or PACKAGE_SIZE_REQUIRED (reconcile).
@@ -193,8 +193,7 @@ archived, and notes to the stored row (the "fold check"); any difference is a Cr
    item gets band empty confirmed), each exactly one `correct` event with before and after, row `updated_at` = event `occurred_at` = `created_at`
    (one instant), no-op writes no event, `pantry.undo` reverts while latest, fold check after each.
 6. `empty` semantics: create with band empty or text "empty" and NO size, update to empty, reconcile empty/adjust empty, in all cases the same confirmed-zero
-   result. NOTE: QA-1 (Medium) records that the create path with no size currently stores an estimate; this item is expected to FAIL until QA-1 is
-   fixed and must be re-run then. Matching and shortfall treat a known empty item as zero (status missing / insufficient).
+   result. NOTE: QA-1 is FIXED at `0c4f41d`: the create path with no size, with the empty band or the text "empty", must also be a confirmed known-empty (a failure here is a regression). Matching and shortfall treat a known empty item as zero (status missing / insufficient).
 7. Stale and double press: reconcile twice with one token [second CONFLICT STALE, one event]; token from another item; edit between load and press.
 8. Review list and views: `pantry.reviewList` ordering (needsReview first), `lastChangedAt` = latest event of any type including a cook; archived items
    absent. SNAPSHOT: md5 of every H1 `pantry_items` row and `inventory_events` row and event counts before and after `reviewList`, `list`, `events`, and a
@@ -208,7 +207,7 @@ archived, and notes to the stored row (the "fold check"); any difference is a Cr
     [NOT_FOUND identical to an unknown id, H1 data unchanged]; as T1 using H2's ids [NOT_FOUND]; `create` into H2's storage location [NOT_FOUND].
 12. Signed-out, expired, no household (T3): every new or changed procedure [UNAUTHORIZED SIGNED_OUT; UNAUTHORIZED SESSION_EXPIRED; FORBIDDEN NO_HOUSEHOLD].
 13. Boundary inputs: unicode digits, non-breaking space, 61-character text, whitespace-only, 0.0000001 g, "1/2 kg", "1 dozen", a 45-digit number. Record the outcome of each;
-    the 45-digit case is expected to show the QA-2 rounding until fixed.
+    the 45-digit case and any size over 30 significant digits must be REFUSED with `PACKAGE_SIZE_INVALID` (QA-2 fixed); the 30-digit boundary `123456789012345678901234567890 g` must be accepted and stored exactly.
 14. Logs: capture harness stdout/stderr for the whole section and grep for item names, RUN-labelled titles, amounts, package sizes, and ids [zero hits in application logs].
 
 ## 7. Concurrency with real separate connections
@@ -283,7 +282,7 @@ verbatim announcements and database evidence; BEFORE and AFTER cleanup records. 
 - A hosted check fails for a product reason: stop the section, keep the evidence, clean up (section 12), return to Implementation with a regression test required before retry.
 - A verification gap (a check cannot be run as written): return to Independent QA.
 - A failed or unexpected migration apply: abort rule A3.
-- Expected failures that are not new defects: sections 6 step 6 and step 13 until QA-1 and QA-2 are dispositioned.
+- There are no expected failures: QA-1 and QA-2 are fixed at `0c4f41d`; any failure of section 6 step 6 or step 13 is a regression.
 
 ## 12. Cleanup with exact counts
 
