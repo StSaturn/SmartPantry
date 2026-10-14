@@ -162,6 +162,12 @@ export const recipeIngredientInput = z.object({
     .optional(),
 });
 
+/** One piece of equipment a recipe version needs. The domain checks the type id and the 20-type limit. */
+export const recipeEquipmentInput = z.object({
+  typeId: z.string().min(1).max(80),
+  requirement: z.enum(["required", "optional"]),
+});
+
 const recipeContentObject = z.object({
   title: itemNameSchema,
   description: optionalText(500),
@@ -188,6 +194,11 @@ const recipeContentObject = z.object({
     )
     .min(1, "Add at least one step.")
     .max(40),
+  /**
+   * Optional. On create, omitted records no requirements. On update, omitted keeps the current
+   * version's requirements and an explicit empty array clears them.
+   */
+  equipment: z.array(recipeEquipmentInput).max(60).optional(),
 });
 
 const stepRefsValid = (r: { steps: string[]; ingredients: unknown[] }) =>

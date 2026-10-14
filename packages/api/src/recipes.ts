@@ -15,6 +15,7 @@ import {
   equipmentName,
   matchIngredient,
   normalizeRecipeAmount,
+  normalizeRequirements,
   parseRecipeAmount,
   type EquipmentRequirement,
   type IngredientRef,
@@ -35,6 +36,19 @@ import {
 import type { z } from "zod";
 
 type Content = z.output<typeof recipeContentInput>;
+
+/** Normalised requirements from user input (required wins, catalog order); specific codes on refusal. */
+function requirementsFrom(input: readonly EquipmentRequirement[]): EquipmentRequirement[] {
+  const r = normalizeRequirements(input);
+  if (!r.ok) throw fail("BAD_REQUEST", r.error);
+  return r.value;
+}
+const requirementKey = (list: readonly EquipmentRequirement[]) =>
+  JSON.stringify(
+    [...list]
+      .map((x) => [x.typeId, x.requirement])
+      .sort((a, b) => (a[0]! < b[0]! ? -1 : a[0]! > b[0]! ? 1 : 0)),
+  );
 type Access = { householdId: string; profileId: string };
 
 const fail = (code: TRPCError["code"], message: string) => new TRPCError({ code, message });
@@ -389,23 +403,31 @@ export const recipesRouter = router({
 
   create: householdProcedure
     .input(recipeContentInput)
-    .mutation(({ ctx, input }) => createPrivate(ctx.tx, ctx, input, null)),
+    .mutation(({ ctx, input }) =>
+      createPrivate(ctx.tx, ctx, input, null, requirementsFrom(input.equipment ?? [])),
+    ),
 
   /** Editing never changes an existing version: it adds the next one. */
   update: householdProcedure.input(updateRecipeInput).mutation(async ({ ctx, input }) => {
-    const { id, ...content } = input;
+    const { id, equipment, ...content } = input;
+    // Omitted keeps the current requirements; an explicit list (even empty) replaces them.
+    const wanted = equipment === undefined ? undefined : requirementsFrom(equipment);
     const recipe = await writableRecipe(ctx.tx, ctx.householdId, id);
     if (recipe.archivedAt !== null) throw fail("CONFLICT", "ARCHIVED");
     const current = await loadContent(ctx.tx, assertFound(recipe.currentVersionId ?? undefined));
     // Re-saving identical content creates nothing.
     const incoming = (await prepareLines(ctx.tx, content as Content)).map((l) => l.ingredientId);
     const stored = current.lines.map((l) => l.ingredientId);
-    if (canonical(contentFrom(current), stored) === canonical(content as Content, incoming)) {
+    const requirements = wanted ?? current.requirements;
+    if (
+      canonical(contentFrom(current), stored) === canonical(content as Content, incoming) &&
+      requirementKey(requirements) === requirementKey(current.requirements)
+    ) {
       return { id, versionNumber: current.version.versionNumber, changed: false };
     }
     const next = await nextVersionNumber(ctx.tx, id);
-    // The edit does not change requirements (slice A): the new version carries the current ones forward.
-    await writeVersion(ctx.tx, ctx, id, next, content as Content, current.requirements);
+    // The new version carries the requested requirements, or the current ones forward when not given.
+    await writeVersion(ctx.tx, ctx, id, next, content as Content, requirements);
     return { id, versionNumber: next, changed: true };
   }),
 
