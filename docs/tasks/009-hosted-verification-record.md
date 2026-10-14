@@ -30,7 +30,7 @@ All sections passed (9A 38 checks, browser pass, concurrency 20 of 20 per case o
 
 ## Final run (product code `ff88105`; serial, direct and Session pooler)
 
-Pass counts: 9A 37; 9B direct 11; 9B pooler 11; Task 008 regression sections 4 and 6 95; Task 008 section 7 direct 15, pooler 15; browser 26. **Zero failures in every stage.** The Session pooler allows 15 simultaneous sessions (`EMAXCONNSESSION` beyond that): the Task 008 lock-timeout case therefore runs in batches of 3 on the pooler.
+Pass counts (the Task 008 section 7 counts are those of the reconciled reruns, see below): 9A 37; 9B direct 11; 9B pooler 11; Task 008 regression sections 4 and 6 95; Task 008 section 7 (reconciled reruns) direct 16, pooler 16; browser 26. **Zero failures in every stage.** The Session pooler allows 15 simultaneous sessions (`EMAXCONNSESSION` beyond that): the Task 008 lock-timeout case therefore runs in batches of 3 on the pooler.
 
 ### Sections 4 and 6: database checks and API workflow (run 9A)
 
@@ -255,11 +255,21 @@ Sections 4 and 6 (run alone):
 | C.a | pass | households deleted; rows left for run households (records,deductions,items,events) | [0,0,0,0] |
 | C.d | info | AFTER==BEFORE not asserted per phase (concurrent runs); the global equality is asserted at the end of the whole run |  |
 
-Section 7, direct connection:
+Section 7 (Task 008 cases 7.1 to 7.8 and 7.7a to 7.7d), reconciled 2026-10-14 after the Portfolio PM delta audit.
+
+**Correction.** The first final-run logs of this section (`final-008B-direct`, `final-008B-pooler`, run 03:28 to 03:43) carried a stale hard-coded `7.7e` row reading "pooler comparison NOT run ... no distinct session-pooler string exists", and their rows did not record which connection they used, so the raw logs did NOT by themselves substantiate Session-pooler execution (only the launch settings did). That row was a leftover of the Task 008 rerun, written before a real pooler string existed; it was wrong for this run. The conclusion was not rewritten from launch settings. Instead the harness was fixed (step 7.0 now probes and records the connection under test: session state kept, same backend across statements, same data, and whether the client address equals the direct monitor's; step 7.7e now states the mode that actually ran) and the section was rerun on the same final product code, serially, direct first and then the Session pooler (batches of 3 because of the pooler's 15-session limit). The reruns below REPLACE the first final-run rows for this section. Both reruns pass with zero failures, zero `40P01`, and no negative quantity.
+
+What the raw rerun logs substantiate:
+- Direct run (13:19 to 13:34): 7.0 reports "connection under test: direct (DATABASE_URL) ... client address same as the direct monitor's: true".
+- Session pooler run (13:34 to 13:51): 7.0 reports "connection under test: session pooler (DATABASE_POOLER_URL); session state kept true, same backend across statements true, same data as the monitor true; client address same as the direct monitor's: **false**", which is the pooler signature (the pooled backend is reached from the pooler's address, not from the harness machine's).
+- Cases 7.7a, 7.7b, 7.7c, and 7.7d have identical outcomes on both connections (20 of 20 each; the documented R1 and R2 behaviors reproduced the same way; the deferred check under contention committed 20 of 20 with zero integrity errors), and every other step has the same result on both. Abort rule A4's pooler clause (a Task 008 trigger that does not fire through the pooler) is therefore verified.
+- After both reruns the database is again at baseline: counts equal the post-apply counts, per-table row hashes equal the pre-apply hashes, catalog snapshots identical, no idle transactions, no server process.
+
+Direct connection (rerun):
 
 | Step | Result | What | Detail |
 | --- | --- | --- | --- |
-| 7.0 | info | concurrency setup, N=20 iterations per case |  |
+| 7.0 | pass | concurrency setup, N=20 iterations per case; connection under test: direct (DATABASE_URL); session state kept true, same backend across statements true, same data as the monitor true; client address same as the direct monitor's: true |  |
 | 7.1 | pass | same-key race: exactly one record, one consume event, quantity reduced once, one replayed (waiters observed in 20/20) | 20/20 ok  |
 | 7.2 | pass | undo vs undo: exactly one changed:true, one changed:false, one correct event, exact restore (waiters observed 20/20) | 20/20  |
 | 7.3a | pass | undo vs pantry edit, undo-first: stored state, event order (add,consume,correct,adjust) and full trail fold all equal the serial result | 20/20  |
@@ -267,23 +277,23 @@ Section 7, direct connection:
 | 7.8a | pass | confirm vs pantry edit, cook-first: stored state, event order and full trail fold equal the serial result | 20/20  |
 | 7.8b | pass | confirm vs pantry edit, edit-first: stored state, event order and full trail fold equal the serial result | 20/20  |
 | 7.4 | pass | rolled-back first request frees the key: B takes over (waiters observed 20/20) | 20/20  |
-| 7.5 | pass | lock timeout to BUSY after ~5 s then success on retry (confirm 20/20, undo 20/20); mean wait 5774 ms |  |
+| 7.5 | pass | lock timeout to BUSY after ~5 s then success on retry (confirm 20/20, undo 20/20); mean wait 5818 ms |  |
 | 7.6 | pass | opposed item order: both complete, no deadlock, quantities equal the serial result | 20/20  |
 | 7.7a | pass | forged cook in an ordinary transaction: commit refused, zero rows remain | 20/20  |
 | 7.7b | pass | SET CONSTRAINTS ALL IMMEDIATE then re-edit commits (documented R1): 20/20; left behind: pantry quantity edited to a value other than the restored one, undo mark kept, no row in H2. Immediate check BEFORE an empty record refuses at insert: 20/20 |  |
 | 7.7c | pass | post-commit direct edit (R2): API undo refused NOT_LATEST 20/20; raw-SQL undo that restores the pantry itself commits (documented) 20/20 |  |
 | 7.7d | pass | deferred check under contention: committed 20, BUSY 0, integrity errors 0 |  |
-| 7.7e | info | pooler comparison NOT run: DATABASE_POOLER_URL is set but is identical to DATABASE_URL (direct connection, port 5432, no pooler host); no distinct session-pooler string exists, so cases a, b and d ran through the direct connection only | open gap, see report |
+| 7.7e | info | cases 7.7a, 7.7b, 7.7c and 7.7d completed through the direct connection (see step 7.0 for the self-check of this connection); the direct and Session-pooler outcomes are compared across the two runs |  |
 | 7.end | pass | replay equals projection for touched items (mismatches excluding intentional 7.7b/c edits: 0); orphan records: 0; 40P01 total: 0; negative quantities: 0 |  |
-| C | info | cleanup start | qa-009-20261014-efe953 |
+| C | info | cleanup start | qa-009-20261014-f0e990 |
 | C.a | pass | households deleted; rows left for run households (records,deductions,items,events) | [0,0,0,0] |
 | C.d | info | AFTER==BEFORE not asserted per phase (concurrent runs); the global equality is asserted at the end of the whole run |  |
 
-Section 7, Session pooler (batches of 3):
+Session pooler (rerun, batches of 3):
 
 | Step | Result | What | Detail |
 | --- | --- | --- | --- |
-| 7.0 | info | concurrency setup, N=20 iterations per case |  |
+| 7.0 | pass | concurrency setup, N=20 iterations per case; connection under test: session pooler (DATABASE_POOLER_URL); session state kept true, same backend across statements true, same data as the monitor true; client address same as the direct monitor's: false |  |
 | 7.1 | pass | same-key race: exactly one record, one consume event, quantity reduced once, one replayed (waiters observed in 20/20) | 20/20 ok  |
 | 7.2 | pass | undo vs undo: exactly one changed:true, one changed:false, one correct event, exact restore (waiters observed 20/20) | 20/20  |
 | 7.3a | pass | undo vs pantry edit, undo-first: stored state, event order (add,consume,correct,adjust) and full trail fold all equal the serial result | 20/20  |
@@ -291,15 +301,15 @@ Section 7, Session pooler (batches of 3):
 | 7.8a | pass | confirm vs pantry edit, cook-first: stored state, event order and full trail fold equal the serial result | 20/20  |
 | 7.8b | pass | confirm vs pantry edit, edit-first: stored state, event order and full trail fold equal the serial result | 20/20  |
 | 7.4 | pass | rolled-back first request frees the key: B takes over (waiters observed 20/20) | 20/20  |
-| 7.5 | pass | lock timeout to BUSY after ~5 s then success on retry (confirm 20/20, undo 20/20); mean wait 5781 ms |  |
+| 7.5 | pass | lock timeout to BUSY after ~5 s then success on retry (confirm 20/20, undo 20/20); mean wait 5802 ms |  |
 | 7.6 | pass | opposed item order: both complete, no deadlock, quantities equal the serial result | 20/20  |
 | 7.7a | pass | forged cook in an ordinary transaction: commit refused, zero rows remain | 20/20  |
 | 7.7b | pass | SET CONSTRAINTS ALL IMMEDIATE then re-edit commits (documented R1): 20/20; left behind: pantry quantity edited to a value other than the restored one, undo mark kept, no row in H2. Immediate check BEFORE an empty record refuses at insert: 20/20 |  |
 | 7.7c | pass | post-commit direct edit (R2): API undo refused NOT_LATEST 20/20; raw-SQL undo that restores the pantry itself commits (documented) 20/20 |  |
 | 7.7d | pass | deferred check under contention: committed 20, BUSY 0, integrity errors 0 |  |
-| 7.7e | info | pooler comparison NOT run: DATABASE_POOLER_URL is set but is identical to DATABASE_URL (direct connection, port 5432, no pooler host); no distinct session-pooler string exists, so cases a, b and d ran through the direct connection only | open gap, see report |
+| 7.7e | info | cases 7.7a, 7.7b, 7.7c and 7.7d completed through the session pooler connection (see step 7.0 for the self-check of this connection); the direct and Session-pooler outcomes are compared across the two runs |  |
 | 7.end | pass | replay equals projection for touched items (mismatches excluding intentional 7.7b/c edits: 0); orphan records: 0; 40P01 total: 0; negative quantities: 0 |  |
-| C | info | cleanup start | qa-009-20261014-ce520e |
+| C | info | cleanup start | qa-009-20261014-27b3cf |
 | C.a | pass | households deleted; rows left for run households (records,deductions,items,events) | [0,0,0,0] |
 | C.d | info | AFTER==BEFORE not asserted per phase (concurrent runs); the global equality is asserted at the end of the whole run |  |
 
