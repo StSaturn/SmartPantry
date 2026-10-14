@@ -410,3 +410,16 @@ Behaviors confirmed correct on purpose: stale and double press (one write, one S
 ### QA verdict (owner)
 
 Ready for approver review at product commit `5077712`, with these conditions. All 18 criteria have passing local evidence; no Critical or High finding; hosted items H1 to H7 are open by design. QA-1 (Medium) should be fixed (small, local, with its two `it.fails` markers removed) or accepted by the Technical Lead with a written note before Hosted Verification, because the hosted script's empty-semantics check cannot pass otherwise. QA-2 to QA-6 are Low and may be fixed or accepted. The three QA test files and the hosted script need review by a separate session before they count as evidence. The hosted application of 0008 must not happen until the Portfolio PM approves the exact migration lineage and rollback evidence.
+
+### QA findings: dispositions and fixes (2026-10-13, product commit after QA: `0c4f41d`)
+
+The QA record above was written at `5077712`. The findings were then handled as follows; the five `it.fails` markers QA left were flipped to ordinary passing tests, which is the evidence that each fix works.
+
+- QA-1 (Medium) FIXED: an explicit empty (band or typed "empty") is a confirmed known-empty on every path, including create with no package size (`buildStoredQuantity`). Matching now reports it as missing, not "has this without an exact amount".
+- QA-2 (Low) FIXED by refusal: `parsePackageSize` refuses more than 30 significant digits (`PACKAGE_SIZE_INVALID`), so stored sizes and their estimates stay exact (AC17).
+- QA-3 (Low) FIXED: after a review action the row takes focus (`tabIndex=-1` row, restored after the busy state), so a keyboard user keeps their place.
+- QA-4 (Low) RULING: "1/2 kg", a unicode fraction, and "1 dozen" are exact numbers and are accepted (pinned in domain tests). The design needed no change.
+- QA-5 (Low) FIXED: a known-empty numeric zero is replaced by a band only with the acknowledgement, like any numeric amount (A15 as written). QA's pin test and the scripted sequence were updated to this behavior by the Delivery Lead; the change is the intended one.
+- QA-6 (Low) COMPENSATED: a test scans the whole app (app, components, lib) and asserts that only `app/pantry/page.tsx` references the review route, so no other page can link or prompt for it; per-page render tests for the other pages remain not done (accepted deviation from design A10).
+
+Local gates at `0c4f41d`: `pnpm check` pass; tests domain 376, database 110, API 369, web 155 (all QA-authored tests included, no expected-fail markers); `pnpm build` pass; Playwright 19 of 19.
