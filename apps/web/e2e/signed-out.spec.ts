@@ -90,6 +90,20 @@ test.describe("signed-out behavior", () => {
     expect(reconcile.status()).toBe(401);
   });
 
+  test("the preferences page redirects signed-out visitors, and the equipment API rejects anonymous callers", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/preferences");
+    await expect(page).toHaveURL(/\/sign-in\?reason=signed-out/);
+    expect((await request.get("/api/trpc/equipment.types")).status()).toBe(401);
+    expect((await request.get("/api/trpc/equipment.list")).status()).toBe(401);
+    const set = await request.post("/api/trpc/equipment.set", {
+      data: { typeId: "oven", state: "unavailable" },
+    });
+    expect(set.status()).toBe(401);
+  });
+
   test("cooking pages redirect signed-out visitors, and the cooking API rejects anonymous callers", async ({
     page,
     request,

@@ -54,6 +54,14 @@ const suggestion = (over: Record<string, unknown> = {}) => ({
   counts: counts(6, 1, 1),
   summary: "6 of 8 ingredients available, 1 uncertain, 1 missing.",
   dislikedIngredients: [],
+  equipment: {
+    status: "no_data",
+    missing: [],
+    unknown: [],
+    optionalLacking: [],
+    preferredUsed: [],
+  },
+  equipmentUnreviewed: false,
   ...over,
 });
 const listResult = (over: Record<string, unknown> = {}) => ({
@@ -71,6 +79,8 @@ const listResult = (over: Record<string, unknown> = {}) => ({
   ],
   hiddenCount: 0,
   hidden: [],
+  equipmentHiddenCount: 0,
+  equipmentHidden: [],
   pantryItemCount: 7,
   exclusionCount: 0,
   ...over,
@@ -259,6 +269,7 @@ describe("recipe detail opened from a suggestion", () => {
     sourceAttribution: null,
     dietaryTags: [],
     isPrototypeContent: true,
+    equipment: [],
     ingredients: [line(1, "1 1/2 cups", "all-purpose flour"), line(2, "to taste", "salt")],
     steps: [{ position: 1, instruction: "Mix {i1}." }],
   };
@@ -271,6 +282,14 @@ describe("recipe detail opened from a suggestion", () => {
     scorePercent: 50,
     counts: counts(1, 1, 0),
     summary: "1 of 2 ingredients available, 1 uncertain.",
+    equipment: {
+      status: "no_data",
+      missing: [],
+      unknown: [],
+      optionalLacking: [],
+      preferredUsed: [],
+    },
+    equipmentUnreviewed: false,
     lines: [
       {
         position: 1,
