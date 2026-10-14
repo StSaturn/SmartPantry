@@ -93,6 +93,18 @@ describe("parsePackageSize (AC1, AC17)", () => {
       expect(() => parsePackageSize(t)).not.toThrow();
     }
     expect(size("1/2 kg").value).toBe("500");
+    // QA-4 ruling: a fraction, a unicode fraction, and a dozen are exact, so they are accepted.
+    expect(size("½ kg").value).toBe("500");
+    expect(size("1 dozen")).toMatchObject({ value: "12", unit: "each" });
+  });
+
+  it("refuses more digits than the working precision can keep exact (QA-2)", () => {
+    expect(parsePackageSize("123456789012345678901234567890123456789012345 g")).toEqual({
+      ok: false,
+      error: "PACKAGE_SIZE_INVALID",
+    });
+    expect(parsePackageSize("0.1234567890123456789012345678901234567891 g").ok).toBe(false);
+    expect(parsePackageSize("123456789012345678901234567890 g").ok).toBe(true);
   });
 });
 

@@ -53,7 +53,7 @@ function Row({
     !isFullnessDerived(item.quantity);
 
   return (
-    <li className="banner" aria-label={item.name}>
+    <li id={`review-row-${item.id}`} tabIndex={-1} className="banner" aria-label={item.name}>
       <div>
         <strong>{item.name}</strong> <span className="hint">in {locationName}</span>
       </div>
@@ -170,6 +170,14 @@ export function PantryReview() {
   const [status, setStatus] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
+  // After a keyboard action the pressed button may disappear; keep focus on the item's row.
+  const [focusRow, setFocusRow] = useState<string | null>(null);
+  useEffect(() => {
+    if (focusRow !== null && busyId === null) {
+      document.getElementById(`review-row-${focusRow}`)?.focus();
+      setFocusRow(null);
+    }
+  }, [focusRow, busyId]);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -220,6 +228,7 @@ export function PantryReview() {
         setActionError({ kind: "offline" });
       }
     }
+    setFocusRow(item.id);
     setBusyId(null);
   }
 

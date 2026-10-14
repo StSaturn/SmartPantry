@@ -20,6 +20,9 @@ export type { PackageSize };
 // never converted (D7).
 // ---------------------------------------------------------------------------
 
+/** Package sizes are refused beyond this many significant digits, so estimates stay exact. */
+const MAX_SIGNIFICANT_DIGITS = 30;
+
 export type PackageSizeError =
   | "PACKAGE_SIZE_INVALID"
   | "PACKAGE_SIZE_NOT_EXACT"
@@ -72,6 +75,10 @@ export function parsePackageSize(
   if (q.value.lessThanOrEqualTo(0)) return err("PACKAGE_SIZE_NOT_POSITIVE");
   const base = BASE_UNIT[dimensionOf(q.unit)];
   const value = q.value.times(UNITS[q.unit].toBase).div(UNITS[base].toBase);
+  // Keep every stored amount exact: refuse more digits than the working precision can hold (QA-2).
+  if (value.toString().replace(/^0\.?0*|\./g, "").length > MAX_SIGNIFICANT_DIGITS) {
+    return err("PACKAGE_SIZE_INVALID");
+  }
   return ok({
     value: value.toString(),
     unit: base,
@@ -149,7 +156,12 @@ export function buildStoredQuantity(
     const resolved = resolveAmbiguousOunce(q, ounceKind);
     if (resolved.ok) q = resolved.value;
   }
-  return toStoredQuantity(withFullness(q, fullness));
+  const built = toStoredQuantity(withFullness(q, fullness));
+  // "Empty" (chosen or typed) is a known zero on every path, not an estimate (QA-1).
+  if (built.value === null && built.fullness === "empty") {
+    return { ...built, confidence: "confirmed", issues: [], originalText: FULLNESS_LABELS.empty };
+  }
+  return built;
 }
 
 export type PackageSizeApplyError = "PACKAGE_SIZE_UNIT_MISMATCH";
@@ -213,7 +225,7 @@ export function applyFullnessBand(
   const q = state.quantity;
   const size = state.packageSize ?? null;
   if (size !== null) {
-    if (q.value !== null && !isFullnessDerived(q) && !isKnownEmpty(q) && !options.acknowledged) {
+    if (q.value !== null && !isFullnessDerived(q) && !options.acknowledged) {
       return err("REPLACE_EXACT_ACK_REQUIRED");
     }
     return ok({ ...state, quantity: estimateFromFullness(band, size) });

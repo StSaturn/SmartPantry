@@ -305,3 +305,108 @@ Reviewed the diff against `main` at `2157172`. No Blocker or High finding. Requi
 - Finding 6 (Low, recorded deviation from design section 4): `reviewList` orders `needsReview` first, then name; it does not separate approximate, estimated, and unknown within the first group. The review page groups by location.
 
 Local gates after the fixes: `pnpm check` pass; tests domain 375, database 102, API 267, web 135; build pass; Playwright 19 of 19.
+
+## Independent QA
+
+Owner: Independent QA Engineer session (did not write the implementation or its tests). Approver: a separate Technical Lead reviewer session that implemented neither the feature nor the QA evidence (the owner does not approve its own gate).
+
+Product code tested: `5077712` on `task-009-intake` (product code unchanged by QA; QA added only the three test files and the hosted script listed below, and this section). The Implementation status text above was treated as a claim; every row below was rerun by QA.
+
+### Check results (fresh at 5077712, forced past the Turborepo cache)
+
+| Check | Result |
+| --- | --- |
+| `pnpm check` (ESLint, `turbo run typecheck --force`, Prettier) | Pass. ESLint exit 0; typecheck 4 of 4 tasks, 0 cached; Prettier clean (also with QA's new files) |
+| `pnpm turbo run test --force` at 5077712 before QA files | Pass: domain 375 (16 files), database 102 (5), API 267 (11), web 135 (9); 0 failures |
+| Same, with QA's three new files | Pass: domain 375, database 110 (6 files), API 365 passed + 4 expected fails (12 files), web 153 passed + 1 expected fail (10 files); 0 unexpected failures. The 5 "expected fail" tests are `it.fails` markers for open findings QA-1, QA-2, QA-3 (they turn into failures when the defect is fixed, so the fix must remove the marker) |
+| `pnpm turbo run build --force` | Pass. `/pantry/review` present in the route table |
+| `pnpm --filter @smartpantry/web e2e` | Pass. 19 of 19 passed |
+| Lineage pins re-verified (`git hash-object`, `git rev-parse`) | All 16 migration blobs (0001 to 0007 up and down, 0008 up and down) equal the recorded values; migrations tree `d0b64010...`, `packages/api/src/cooking.ts` `f210385f...`, `packages/domain/src/cooking.ts` `482ae644...`, `0007_cooking.sql` `273b7b75...`, `0007_cooking.down.sql` `ebe0a5cc...` all equal; `0008_package_size.sql` `e6ced601...` and `.down.sql` `924489d0...` equal; `git diff main` over migrations, `api/src/cooking.ts`, and `domain/src/cooking.ts` shows only the two new 0008 files |
+
+### Scope review (diff main..5077712 read for the pantry, reconcile, matching, validation, migration, and review-page code)
+
+- Matches the design: four nullable columns and one column-level grant, no `CHECK`, default, backfill, index, policy, or trigger change; `pantry.reconcile` and `pantry.reviewList` added; `cooking.ts` (API and domain) and migrations 0001 to 0007 untouched; no timer, notification, badge, or banner code; the single "Review pantry" link is in `apps/web/app/pantry/page.tsx` only.
+- Beyond or different from the design (all recorded, none blocking): `reviewList` orders `needsReview` first then name, not approximate/estimated/unknown separately (Technical Lead Finding 6, accepted); `adjustStoredQuantity` now clears the band (disclosed deviation 2); a known-empty `0 g` amount is replaced by a band without the A15 acknowledgement (code exemption `isKnownEmpty`, not stated in A15; QA-5, Low observation).
+- Missing against the design: design A10 asks for component tests that render the cooking review, shopping, recipes, home, and preferences pages; the implementation covers only the pantry screen by render and the rest by a source scan. QA's source scan adds the whole-app single-link check, but a render test per page is still absent (QA-6, Low).
+- Create path and "empty": the Technical Lead fix for Finding 1 says an explicit empty is a confirmed zero "through every path", but creating an item with the empty band or the text "empty" and no package size still stores an estimate (QA-1).
+
+### Traceability matrix
+
+Commit for every row: `5077712`. "Impl" names the implementer's file; "QA" names QA-authored tests (QA db = `packages/database/test/qa-package-size.test.ts`, QA api = `packages/api/test/qa-package-size.test.ts`, QA web = `apps/web/test/qa-pantry-review-ui.test.tsx`).
+
+| AC | Evidence (rerun by QA) | Result |
+| --- | --- | --- |
+| AC1 package size entry | Impl domain `reconcile.test.ts` "parsePackageSize", api `package-size.test.ts` "package size entry", web `pantry-screen.test.tsx`; QA api "boundary and parsing cases" (12 accepted spellings, 25 rejections with PACKAGE_SIZE_ tokens and no write, unicode, whitespace, over-long, ounce kind) | Pass (QA-4 observation: "1/2 kg", "1 dozen" are accepted as exact numbers) |
+| AC2 fullness to amount | Impl domain "estimateFromFullness", api "fullness to amount"; QA api "empty semantics" (all update, reconcile, and with-size create paths), "fold equals stored" | Pass for sized items; the empty band on create with no size: see QA-1 |
+| AC3 no size, no number | Impl api "without a size no number is invented"; QA api scripted sequence (band without size stays number-less) | Pass |
+| AC4 explicit band replaces exact (T009-D4) | Impl api "a band over a numeric amount needs the acknowledgement"; QA api "A15" matrix (4 starts x 3 paths = 12 cells), undo restores | Pass |
+| AC5 dimension safety (D7) | Impl domain D7 table, api "refuses a mass size on a volume amount"; QA api "D7" 9 pairings x 4 paths (create, size update, amount update, reconcile adjust), no-unit item, derived follows new dimension, no mass-to-volume | Pass |
+| AC6 uncertainty shown | Impl api "estimates stay out of cooking", domain "calculations with estimates", "wording"; QA api "QA-1 consequence in matching" (Mark empty gives missing) and cooking tests | Pass (QA-1 for the create path) |
+| AC7 not deductible | Impl api "cooking.confirm refuses a fullness-derived amount"; QA api "estimates through the real cooking.confirm" (4 bands NOT_DEDUCTIBLE and nothing written; confirmed estimate becomes deductible; cook undo works) | Pass |
+| AC8 user-opened only | Impl web "no reconciliation prompt", source scan; QA web "no reconciliation prompt anywhere else" (exactly one link in the whole app, AppNav has none, no timer/notification/push/dialog/bulk code in app, components, lib, API and domain sources, no automatic write on load) | Pass (QA-6) |
+| AC9 review list | Impl api "review list and views write nothing", web `pantry-review-ui.test.tsx`; QA api (ordering, `lastChangedAt` = latest event of any type including a cook, archived absent, cross-household absent), QA web "uncertainty is carried by words" | Pass |
+| AC10 item actions | Impl api "reconcile" group, web; QA api "fold equals stored" (confirm, adjust amount, adjust band, empty), QA web keyboard tests | Pass |
+| AC11 events and revert | Impl api "reconcile"; QA api: one `correct` per write, row `updated_at` = `occurred_at` = `created_at` after the wait, scripted sequence where after every step undo returns the exact earlier state and undoing the undo returns the later one, seeded random walks (4 x 40 operations, fold equals stored after each) | Pass |
+| AC12 no automatic change | Impl api snapshots, database "leaves existing rows alone"; QA db (hash of all pre-0008 columns of `pantry_items`, `inventory_events`, `cooking_records`, `cooking_deductions` equal before and after, new columns null); QA api (hash of every pantry row and event unchanged by `reviewList`, `list`, `events`, refused writes, bulk reads) | Pass |
+| AC13 Task 008 regression | All Task 008 suites unchanged and green; QA db "Task 008 integrity triggers still hold with 0008 applied" (positive control cook and undo with a size write, forged cook and undo refused, mark cannot be cleared); QA api cook then reconcile gives NOT_LATEST via the real API | Pass |
+| AC14 stale and double press | Impl api "stale screen cannot overwrite"; QA api (simultaneous double press: one write, one STALE; any other change, even a note or size, stales the token; other-item, future, past, plus or minus 1 ms, malformed tokens; next token chain; no-op returns same token); deterministic fake-clock ordering tests for reconcile versus edit in both orders and a queued double press | Pass (R4 millisecond limit unchanged) |
+| AC15 authorization and privacy | `boundary.test.ts`; QA api (signed-out, expired, no household for 5 calls; NOT_FOUND identical to unknown id for 6 foreign attempts; foreign `create` location; wrong-token probe cannot distinguish foreign from unknown); QA db (anon update, select, insert denied; cross-household update 0 rows, insert refused; protected columns still not updatable; no delete) | Pass |
+| AC16 migration | Impl db `package-size.test.ts`; QA db (catalog diff = four columns and the four new column ACL entries only, `authenticated=w` only, no anon or PUBLIC; policies, constraints, triggers, functions, indexes, table ACLs equal; applied over a database holding Task 008 cooks and an undone cook; down then forward with sizes present; double apply and double down fail without change; injected failure at three points of up and two of down leaves catalog and rows unchanged) | Pass |
+| AC17 exactness | Impl domain exact-decimal tests; QA api fold equals stored everywhere | Pass except QA-2 (values over 40 significant digits are rounded silently) |
+| AC18 accessibility | Impl web axe and keyboard tests; QA web (Tab order, Space/Enter, adjust form by keyboard, disabled Save, axe in loaded, adjust-open, and alert states, all states) | Pass for automated checks; QA-3 (focus lost after Confirm); manual VoiceOver is hosted item H5 |
+
+Summary: 18 criteria; 0 Fail; 17 Pass; AC2, AC6, AC17, and AC18 carry the findings below; AC18 also has an open hosted item.
+
+### QA-authored tests (need review by a separate session before they count as evidence)
+
+| File | Tests | Result at 5077712 |
+| --- | --- | --- |
+| `packages/database/test/qa-package-size.test.ts` | 8 (catalog and row diff with Task 008 cooks, down/up round trip, double apply/down, injected failures, authorization on the new columns, Task 008 trigger regression x3) | 8 pass |
+| `packages/api/test/qa-package-size.test.ts` | 102 (authorization 3, D7 matrix 13, A15 matrix 14, empty semantics 3, matching 2, stale and double press 5, no-write 3, fold 3, estimates through cooking 6, parsing and boundary 52, ordering 5; includes 4 `it.fails` markers) | 98 pass, 4 expected fail (QA-1 x2, QA-2 x2) |
+| `apps/web/test/qa-pantry-review-ui.test.tsx` | 19 (keyboard 5, states 8, focus 1, absence 3 and scan, plus the list test) | 18 pass, 1 expected fail (QA-3) |
+
+Deterministic: fresh rows per test, a fixed LCG seed, a faked `Date` only in the ordering group, no sleeps. QA tests were not copied from the implementer's.
+
+### Mutation sanity (each mutation was reverted with `git checkout`; `git status` then showed only the new QA files)
+
+| Mutation | Caught by |
+| --- | --- |
+| M1 drop the stale check in `pantry.reconcile` | Impl 1 api test; QA 7 api tests (double press, token matrix, ordering order 2 and double press) |
+| M2 drop the acknowledgement check (`applyFullnessBand`) | Impl 3 domain + 2 api tests; QA A15 cells for all three paths |
+| M3 make `quantityFromFullness` return `confirmed` | Impl 17 domain + 9 api tests (QA's own fullness tests also fail through the same paths) |
+| M4 `reviewList` writes: a no-op `notes` rewrite SURVIVED (an identical value changes no row: equivalent mutant); `updated_at` touch caught | Impl 1 api test; QA "pure read sequence leaves the pantry hash unchanged" |
+| M5 remove the dimension check (`dimensionsAgree` always true) | Impl 5 domain + 2 api tests; QA D7 matrix (count-vs-mass and count-vs-volume cells and others) |
+| M6 `diffItemState` does not normalise `undefined` to `null` | Impl domain "old add event without packageSize" only; no QA test (not reachable through the API because `rowToState` always emits null; equivalent at the API level) |
+| M7 remove the known-empty rule in matching | Impl domain 1 test; QA "Mark empty is MISSING in matching" |
+| M8 `confirm` without the number-and-unit rule | Impl domain + api; QA no-write test |
+| M9 add `id` to the migration's column grant | Impl "strictly additive" test; QA authorization test (updating `id` succeeded) |
+| M10 grant the new columns to `anon` too | Impl catalog test; QA catalog and ACL diff |
+
+### Findings log
+
+No Critical or High finding. Severity per `delivery/quality-strategy.md`.
+
+| ID | Severity | Finding | Steps to reproduce | Expected fix | Status |
+| --- | --- | --- | --- | --- | --- |
+| QA-1 | Medium | An item created with the empty band (or the text "empty") and no package size is stored as an `estimated` fullness-only item, not as a confirmed known-empty zero. Update, reconcile, and any create with a size give the confirmed zero. In matching the created item is "Your pantry has this, but without an exact amount" (uncertain), while the same item after Mark empty is "none" (missing). This overstates stock the user said is empty and contradicts the Technical Lead Finding 1 disposition ("through every path") and design A4 | `pantry.create({ name, locationId, ingredientId: "all-purpose-flour", fullness: "empty" })`, then `suggestions.explain` for a recipe using flour; compare after `pantry.reconcile` with `{ kind: "empty" }`. QA tests: api `it.fails` "QA-1" x2 | Make `buildStoredQuantity` or the create path treat band `empty` (and text "empty") as `confirmed`, issues cleared, like `estimateFromFullness`; remove the two `it.fails` markers | Open |
+| QA-2 | Low | A package size or an estimate with more than 40 significant digits is silently rounded in storage (domain working precision): "123456789012345678901234567890123456789012345 g" is stored as "...789000000"; 0.75 of a 40-digit size is rounded to 40 digits. Violates "no rounding in storage" (AC17) for unrealistic inputs | api `it.fails` "QA-2" x2 (create with that text) | Refuse values that cannot be held exactly (a specific PACKAGE_SIZE_ token), or widen precision for these operations; remove the markers | Open |
+| QA-3 | Low | After Confirm by keyboard the row's Confirm button disappears (the item becomes exact) and focus drops to the page body, so a keyboard or screen-reader user loses their place in a long list | web `it.fails` "QA-3" | Move focus to the row (or the next row's first action) after a successful write | Open |
+| QA-4 | Low (observation, ruling needed) | `parsePackageSize` accepts "1/2 kg", "½ kg", and "1 dozen" as exact numbers (500 g, 12 each). The design lists "1/2 kg" among the negative and boundary cases without saying which way | api parsing group | Technical Lead rules accept or reject; the tests currently pin accept | Open |
+| QA-5 | Low (observation) | A15 says the acknowledgement is required over ANY numeric amount that is not itself fullness-derived; the code exempts a known-empty `0 g` amount | api A15 test "pin: a known-empty amount is replaced without an acknowledgement" | Technical Lead accepts (zero is not a meaningful amount to protect) or removes the exemption | Open |
+| QA-6 | Low | Design A10 asks for per-page render tests that no reconciliation text appears on the cooking, shopping, recipes, home, and preferences pages; only the pantry page is rendered, the rest are covered by a whole-app source scan (one link, no timer/notification/dialog code) | web QA "no reconciliation prompt anywhere else" | Accept the scan as sufficient, or add render tests | Open |
+
+Behaviors confirmed correct on purpose: stale and double press (one write, one STALE, including a true simultaneous pair), tokens from other items and other formats, no write by view/skip/refusal (hash of every row and event), fold equals stored through a 12-step script with undo and redo of every step and 160 seeded random operations, legacy events without `packageSize` still replay and undo, the estimate stays out of `cooking.confirm`, a confirmed estimate becomes deductible and its cook is undoable, migration over existing Task 008 cooks leaves every old column byte-identical, the four-column/one-grant diff, anonymous and cross-household denial on the new columns, forged-cook and forged-undo refusals still hold with 0008 applied, injected failure at five points leaves nothing behind.
+
+### Hosted verification items (cannot be shown locally; script in `009-hosted-verification-script.md`)
+
+- H1. Preflight (0001 to 0007 present, 0008 absent), lineage re-check, apply 0008 in one transaction, post-apply snapshot comparison (four columns, one column grant, all pre-existing objects identical, per-table row hashes equal), only after the Portfolio PM approves the exact lineage and rollback evidence (AC16).
+- H2. Hosted catalog and direct-SQL checks with positive controls: column grants, anonymous and cross-household denial of the new columns, Task 008 triggers still refuse forged cooks and undos (AC15, AC16, AC13).
+- H3. Concurrency with real separate connections on the direct connection AND a proven Session pooler (the Task 008 `DATABASE_POOLER_URL` was not a pooler): reconcile versus edit in both orders, double press, reconcile versus cook and cook undo, lock timeout BUSY, N = 20, zero `40P01`, fold equals stored (AC11, AC14).
+- H4. Hosted API workflow: T009-D4/A15 matrix, D7 pairings, empty semantics (will fail until QA-1 is fixed), clock ordering repeated 10 times, no-write snapshots, logs grep, Task 008 regression (AC1 to AC15).
+- H5. Signed-in Chrome pass (harness-opened window, fresh server, request and URL capture, states, axe) and the manual VoiceOver pass of the review page with the database verification BEFORE cleanup (AC8, AC18).
+- H6. Exact cleanup counts and hashes; founder household and the 12 curated recipes untouched.
+- H7. Portfolio PM Class A approval for 0008 recorded before any apply (T009-D5, design A13).
+
+### QA verdict (owner)
+
+Ready for approver review at product commit `5077712`, with these conditions. All 18 criteria have passing local evidence; no Critical or High finding; hosted items H1 to H7 are open by design. QA-1 (Medium) should be fixed (small, local, with its two `it.fails` markers removed) or accepted by the Technical Lead with a written note before Hosted Verification, because the hosted script's empty-semantics check cannot pass otherwise. QA-2 to QA-6 are Low and may be fixed or accepted. The three QA test files and the hosted script need review by a separate session before they count as evidence. The hosted application of 0008 must not happen until the Portfolio PM approves the exact migration lineage and rollback evidence.

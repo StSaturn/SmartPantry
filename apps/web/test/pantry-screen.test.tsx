@@ -424,6 +424,24 @@ describe("package size and fullness estimates (Task 009)", () => {
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
+  it("only the pantry page links to the review page, so no other page can prompt for it (QA-6, design A10)", async () => {
+    const { readFileSync, readdirSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const root = join(__dirname, "..");
+    const walk = (dir: string): string[] =>
+      readdirSync(dir).flatMap((f) => {
+        const full = join(dir, f);
+        return statSync(full).isDirectory() ? walk(full) : [full];
+      });
+    const sources = [
+      ...walk(join(root, "app")),
+      ...walk(join(root, "components")),
+      ...walk(join(root, "lib")),
+    ].filter((f) => /\.(tsx|ts)$/.test(f));
+    const linking = sources.filter((f) => /pantry\/review/.test(readFileSync(f, "utf8")));
+    expect(linking.map((f) => f.replace(root, "")).sort()).toEqual(["/app/pantry/page.tsx"]);
+  });
+
   it("adds no timers, notifications, badges, or reminders for reconciliation (source scan)", async () => {
     const { readFileSync, readdirSync } = await import("node:fs");
     const { join } = await import("node:path");
