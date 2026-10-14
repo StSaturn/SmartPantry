@@ -17,7 +17,7 @@ Last updated: 2026-10-14 (Task 009 defect 7.6 fixed and re-verified on hosted; w
 | Owner | Delivery Lead |
 | Blockers | Portfolio PM delta audit of the three changed product files (renews the superseded lineage); then Closure review. Nothing else |
 | Decisions needed | None open for the founder. Decided 2026-10-13: T009-D1 to T009-D5 (see below), and earlier Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3 |
-| Latest CI | Task 009 draft pull request 4 head `2aa5f95`: run 38490936720 passed (2026-10-13). `main` at `fbbec12`: run 38484635256 passed (Task 008 final documentation) |
+| Latest CI | Task 009 draft pull request 4 head `2e40d2d` (product code `ff88105`): run 38508174760 passed (2026-10-14). `main` at `fbbec12`: run 38484635256 passed (Task 008 final documentation) |
 | Hosted verification | Task 008 (2026-10-13): migration 0007 applied to the development Supabase project; hosted checks, concurrency (direct and Session pooler), signed-in Chrome pass, and exact cleanup complete; accepted residual risks R1 to R5. Migrations 0001 to 0007 are applied there |
 | Next task | Task 009 Closure review after the delta audit. PR 4 is not merged and Task 009 is not Done |
 
