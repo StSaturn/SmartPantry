@@ -1,6 +1,6 @@
 # Task 009: Fullness bands in calculations, and pantry reconciliation
 
-- Status: Ready (Specification passed 2026-10-13; founder approved T009-D1 to T009-D5 exactly as recommended; go recorded in `delivery/status.md`). Design/Architecture design note written and amended 2026-10-13 after the independent Technical Lead and Independent QA reviews (both Approve with changes, all changes made); both reviewers confirmed the amendments and approved the design for Implementation (two clarifications A14 and A15 folded in).
+- Status: In progress (Implementation complete locally at the commit below; waiting for the Technical Lead code review and Independent QA). Ready (Specification passed 2026-10-13; founder approved T009-D1 to T009-D5 exactly as recommended; go recorded in `delivery/status.md`). Design/Architecture design note written and amended 2026-10-13 after the independent Technical Lead and Independent QA reviews (both Approve with changes, all changes made); both reviewers confirmed the amendments and approved the design for Implementation (two clarifications A14 and A15 folded in).
 - Owner:
 - Related decision/docs: `product/roadmap.md` (Phase 2, P0; D5, D7), `product/user-stories.md` US-2.2 and US-2.9, `product/open-questions.md` (question 1, inventory accuracy), `product/mvp.md` (fullness converts to an amount only when package size is known), `architecture/data-model.md` (InventoryEvent, quantity and confidence), `architecture/security-privacy.md` (confirmation before inventory changes), `delivery/phase-2-plan.md` (Task 009, Q-FULL, Q-RECON), `tasks/008-confirmed-cooking-deductions.md` (deductions create the uncertainty reconciliation resolves)
 
@@ -239,3 +239,56 @@ table, a new event type, or a Class B change.
 Run relevant checks and report changed files, verification results, remaining
 risks, and any decision that still needs human approval.
 ```
+
+## Implementation status (2026-10-13)
+
+Implemented per the design note and amendments A1 to A15. Local gates at implementation commit `2157172` (task branch `task-009-intake`): `pnpm check` pass; tests domain 374, database 102, API 267, web 134 (forced); `pnpm build` pass; Playwright 19 of 19.
+
+Changed:
+- `packages/domain/src/reconcile.ts` (new: package size, estimates, transitions, wording), `pantry.ts` (optional `packageSize`, `REQUIRED_ADD_KEYS`/`DIFF_KEYS`, null normalisation, stepping ends a derivation), `matching.ts` (known-empty counts as zero), `index.ts`.
+- `packages/database/migrations/0008_package_size.sql` and `.down.sql`, `src/schema.ts`.
+- `packages/api/src/pantry.ts` (DTO and state mapping, create/update semantics, `reconcile`, `reviewList`), `validation.ts`.
+- `apps/web`: package-size field, replace notice, estimate wording, `/pantry/review` page and component, error wording, `sr-only` style, tests, one Playwright test.
+- Not modified (pinned): `packages/api/src/cooking.ts`, `packages/domain/src/cooking.ts`, migrations `0001` to `0007`.
+
+Lineage pins at implementation (re-check at QA and before any hosted apply):
+- `packages/database/migrations`: `d0b640109f5e978ed168bedce6aaa6d14917d81a`
+- `packages/api/src/cooking.ts`: `f210385f4f6057b0666d0eaf328524653646f068`
+- `packages/domain/src/cooking.ts`: `482ae644ca2672d178d254f168fb64c9b2494e83`
+- `packages/database/migrations/0007_cooking.sql`: `273b7b7547d42d9d815d4293d8ee57a1472ecd9b`
+- `packages/database/migrations/0007_cooking.down.sql`: `ebe0a5cccc67d41c52ed3c5a78507d1bf1a820ee`
+Blob hashes of migrations 0001 to 0007:
+- `packages/database/migrations/0001_identity.down.sql`: `ef6ff95a76359aac706db30b752062bf870f97da`
+- `packages/database/migrations/0001_identity.sql`: `d3a31ed6bb2505334ea05715b15db80a7bca8a6d`
+- `packages/database/migrations/0002_pantry.down.sql`: `aae426c6a3e936b435471ac8d57a3b2efe1284e9`
+- `packages/database/migrations/0002_pantry.sql`: `f06416d88a55af6539aea006f253b269dae81dfb`
+- `packages/database/migrations/0003_seed_ingredients.down.sql`: `962beec5cfdb1ef97e31c0f600b8ae30ae6e6472`
+- `packages/database/migrations/0003_seed_ingredients.sql`: `6fff82cde24069c7e996904269f7757dca26f79d`
+- `packages/database/migrations/0004_recipes.down.sql`: `85c481b6897076592b8b49bba51f13e989b14e35`
+- `packages/database/migrations/0004_recipes.sql`: `430597d9fcb717a6ce154cc2ce676ed8baf8fb5a`
+- `packages/database/migrations/0005_seed_curated_recipes.down.sql`: `9d3ff736a19726d59cb4bb329682df5ab122890e`
+- `packages/database/migrations/0005_seed_curated_recipes.sql`: `e517aa2a9f699e4c20bc664d2ab065ea4e401173`
+- `packages/database/migrations/0006_shopping.down.sql`: `b24c3e89772d259859ed0fba62462c67517c7a9a`
+- `packages/database/migrations/0006_shopping.sql`: `00bc53841da6d2f778ddf78e140ddb909d73694f`
+- `packages/database/migrations/0007_cooking.down.sql`: `ebe0a5cccc67d41c52ed3c5a78507d1bf1a820ee`
+- `packages/database/migrations/0007_cooking.sql`: `273b7b7547d42d9d815d4293d8ee57a1472ecd9b`
+Migration 0008 (the exact lineage proposed for the Portfolio PM; Class A under T009-D5):
+- `packages/database/migrations/0008_package_size.down.sql`: `924489d05d0e4b828e79fbc3099a33ee60c68b47`
+- `packages/database/migrations/0008_package_size.sql`: `e6ced601f079857ca49459b02a05290108f9e100`
+
+Deviations and decisions made while implementing (none changes an acceptance criterion): (1) `parsePackageSize` is stricter than the general parser (the parser tolerates trailing words such as "500 g g"; a package size must be only a number and a unit). (2) `adjustStoredQuantity` (the +/- buttons) now clears the fullness band when it steps a number, so a stepped estimate is not later overwritten by a size change (tested). (3) The two pre-existing tests that enumerate procedures and replay states were updated for the new procedures and the explicit `packageSize` (design A2). (4) No `CHECK` or default was added (the split trigger as written).
+
+Traceability (AC -> local evidence; QA rows are added by Independent QA):
+- AC1: `packages/domain/test/reconcile.test.ts` "parsePackageSize"; `packages/api/test/package-size.test.ts` "package size entry"; web `pantry-screen.test.tsx` "package size and fullness estimates".
+- AC2, AC3, AC4: domain "estimateFromFullness", "applyPackageSize", "applyFullnessBand"; API "fullness to amount".
+- AC5: domain D7 table; API "refuses a mass size on a volume amount".
+- AC6, AC7: API "estimates stay out of cooking" (real `cooking.confirm`, mixed ingredients, matching wording); domain "calculations with estimates and known-empty items".
+- AC8: web "shows no reconciliation prompt anywhere" and the source scan; no timer or notification code.
+- AC9, AC10, AC11: API "reconcile" group, "review list and views write nothing"; web `pantry-review-ui.test.tsx`.
+- AC12: API snapshot tests (rows and events unchanged by list, view, skip, refused writes); database "changes only the four columns ... leaves existing rows alone".
+- AC13: all Task 008 suites unchanged and passing; API "reconcile after a cook ..."; database "does not disturb the Task 008 integrity triggers".
+- AC14: API "a stale screen cannot overwrite, and a double press writes once"; web "disables every action while one is saving".
+- AC15: `boundary.test.ts` (both new procedures: signed-out, expired, no household, foreign ids); API foreign and unknown ids identical; database RLS and anonymous test; Playwright signed-out test.
+- AC16: database `package-size.test.ts` (additive scan, catalog diff, down and up, mid-failure).
+- AC17: domain exact-decimal tests; fold equals stored in API tests.
+- AC18: web axe tests, keyboard test; manual VoiceOver is a Hosted Verification item with database verification before cleanup.
