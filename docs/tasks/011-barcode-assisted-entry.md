@@ -1,6 +1,6 @@
 # Task 011: Barcode-assisted entry
 
-- Status: Draft (Specification drafted 2026-10-14; Intake passed with changes; Design/Architecture is NOT authorized: needs the founder's T011-D1 to T011-D4 decisions and the Technical Lead's Specification review)
+- Status: Draft (Specification drafted and independently reviewed 2026-10-14; Design/Architecture is NOT authorized: needs the founder's T011-D1 to T011-D4 decisions)
 - Owner:
 - Related decision/docs: `product/roadmap.md` (Phase 2, P1; D4, D9, D11), `product/user-stories.md` US-2.4, `product/mvp.md`, `product/open-questions.md` (pantry entry), `architecture/integrations.md` (barcode catalog, barcode behavior, integration contract), `architecture/data-model.md` (`CatalogProduct`), `delivery/phase-2-plan.md` (Task 011, Q-BARCODE), `tasks/004-pantry-management.md` (the entry flow this prefills), `delivery/status.md` (residual risks R1 to R7, `H-R1-3`, L-010-1)
 
@@ -36,7 +36,7 @@
 
 ## Next steps
 
-Independent Technical Lead Specification review, then the founder's decisions T011-D1 to T011-D4 (one package, in "Decisions"). Design/Architecture, migration and lock reservation, any provider account or key, and any code wait for those decisions and the gate approvals.
+The independent Technical Lead Specification review passed with changes (all made, 2026-10-14). Next: the founder's decisions T011-D1 to T011-D4 (one package, in "Decisions"). Design/Architecture, migration and lock reservation, any provider account or key, and any code wait for those decisions and the gate approvals.
 
 ## User outcome
 
@@ -131,7 +131,7 @@ Sample caveat: the sample was a handful of well-known US products chosen by the 
 ## Delivery record
 
 ```text
-- Gate: Specification (drafted 2026-10-14); waiting for an independent Specification review and the founder's decisions
+- Gate: Specification (drafted and independently reviewed 2026-10-14: Pass with changes, all made); waiting for the founder's decisions T011-D1 to T011-D4
 - Roles held: Delivery Lead (author session)
 - Locks (migration number, API contract owner): none; 0010 and the contract owner are reserved at Design/Architecture
 - Migration class (A or B) and delegation: expected Class A (new tables only), subject to the Technical Lead's review of the privileged write path (a new function or role is flagged at Design/Architecture and may be Class B); delegation line proposed in T011-D4, not yet approved
