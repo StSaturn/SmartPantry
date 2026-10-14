@@ -17,7 +17,7 @@ Last updated: 2026-10-13 (Task 009 started at Intake; Task 008 Done)
 | Owner | Delivery Lead |
 | Blockers | Portfolio PM approval of the exact migration 0008 lineage and rollback evidence; a genuine Session pooler connection string for the hosted concurrency section |
 | Decisions needed | None open for the founder. Decided 2026-10-13: T009-D1 to T009-D5 (see below), and earlier Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3 |
-| Latest CI | `main` at merge commit `fbbec12` (PR #3, Task 008 final documentation): run 38484635256 passed (2026-10-13). Earlier: PR #2 merge commit `f870a5a`, run 38483085151 passed. Task 009 branch `task-009-intake`: docs only, not yet merged |
+| Latest CI | Task 009 draft pull request 4 (`task-009-intake`): run 38490590852 on `8b6f6d9` passed (2026-10-13). `main` at `fbbec12`: run 38484635256 passed (Task 008 final documentation) |
 | Hosted verification | Task 008 (2026-10-13): migration 0007 applied to the development Supabase project; hosted checks, concurrency (direct and Session pooler), signed-in Chrome pass, and exact cleanup complete; accepted residual risks R1 to R5. Migrations 0001 to 0007 are applied there |
 | Next task | Task 009 Hosted Verification, only after the Portfolio PM approval of migration 0008 is recorded. Nothing is applied to any hosted database before then |
 

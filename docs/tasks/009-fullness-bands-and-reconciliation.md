@@ -113,7 +113,7 @@ Ordinary choices with documented defaults (reversible, recorded as assumptions):
 ## Delivery record
 
 ```text
-- Gate: Design/Architecture (go recorded 2026-10-13 after founder approval of T009-D1 to T009-D5); design note written and amended; independent Technical Lead and Independent QA reviews returned Approve with changes, all made; confirmed, design approved for Implementation 2026-10-13
+- Gate: Awaiting Portfolio PM approval of migration 0008 (Gates 1 to 5 passed 2026-10-13). Earlier: Design/Architecture (go recorded 2026-10-13 after founder approval of T009-D1 to T009-D5); design note written and amended; independent Technical Lead and Independent QA reviews returned Approve with changes, all made; confirmed, design approved for Implementation 2026-10-13
 - Roles held: Delivery Lead and Product/UX Designer (author session); Technical Lead seat for the Intake review (independent reviewer session)
 - Locks (migration number, API contract owner): migration `0008_package_size` reserved; contract owner: the Domain/API Engineer session (owns `packages/api/src/pantry.ts` and `validation.ts` changes, the `pantry.reconcile` and `pantry.reviewList` contract); the Client Engineer consumes it only after the contract freeze. Both recorded in `delivery/status.md`, 2026-10-13
 - Migration class (A or B) and delegation: expected Class A (additive nullable columns on an existing table). Delegation line recommended in T009-D5; not yet approved
@@ -123,8 +123,8 @@ Ordinary choices with documented defaults (reversible, recorded as assumptions):
 - Findings: none yet
 - Hosted verification, browser record, and cleanup: not started
 - Portfolio PM audit: not started
-- CI: n/a (docs only at this gate)
-- Follow-ups and residual risks: carried in status.md (R1 to R5 accepted; R4 ordering hardening before beta; H-R1-3 outside this task)
+- CI: draft pull request 4, run 38490590852 on `8b6f6d9` passed (product code `0c4f41d`)
+- Follow-ups and residual risks: carried in status.md (R1 to R5 accepted; R4 ordering hardening before beta; H-R1-3 outside this task); Low residual risk: unvalidated package-size values via direct own-household SQL
 ```
 
 ## Design note (Design/Architecture gate, 2026-10-13)
