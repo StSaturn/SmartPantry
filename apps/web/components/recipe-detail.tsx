@@ -4,9 +4,14 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
 import {
   DIETARY_TAG_LABELS,
+  EQUIPMENT_DISCLAIMER,
+  EQUIPMENT_NOT_GIVEN,
+  EQUIPMENT_UNREVIEWED_NOTE,
   MAX_SERVINGS,
   MIN_SERVINGS,
   SERVINGS_ERROR_MESSAGES,
+  describeEquipment,
+  equipmentStateWord,
   parseServingsInput,
   recipeAmountFromStored,
   renderRecipeAmount,
@@ -307,6 +312,31 @@ export function RecipeDetail({
             );
           })}
         </ul>
+      </section>
+
+      <section aria-labelledby="equipment-h">
+        <h2 id="equipment-h">Equipment</h2>
+        {recipe.equipment.length === 0 ? (
+          <p>{EQUIPMENT_NOT_GIVEN}</p>
+        ) : (
+          <ul aria-label="Equipment this recipe uses">
+            {recipe.equipment.map((e) => (
+              <li key={e.typeId}>
+                {e.name}: {e.requirement === "required" ? "required" : "optional"} · you:{" "}
+                {equipmentStateWord(e)}
+              </li>
+            ))}
+          </ul>
+        )}
+        {showMatch && match && describeEquipment(match.equipment).length > 0 ? (
+          <p>{describeEquipment(match.equipment).join("; ")}.</p>
+        ) : null}
+        <p className="hint">
+          {EQUIPMENT_DISCLAIMER}
+          {recipe.equipment.some((e) => e.source === "curated_unreviewed")
+            ? ` ${EQUIPMENT_UNREVIEWED_NOTE}`
+            : ""}
+        </p>
       </section>
 
       <section aria-labelledby="steps-h">

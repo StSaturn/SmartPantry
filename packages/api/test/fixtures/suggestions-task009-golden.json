@@ -1,0 +1,1544 @@
+{
+  "capturedAt": "57e4f5d",
+  "scenario": {
+    "list": {
+      "suggestions": [
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000011",
+          "visibility": "curated",
+          "title": "Soft Scrambled Eggs on Toast",
+          "description": "Creamy, slow-cooked eggs piled on buttered toast.",
+          "dietaryTags": ["vegetarian", "nut_free"],
+          "baseServings": 2,
+          "servings": 2,
+          "totalMinutes": 13,
+          "timeGiven": true,
+          "score": 0.6363636363636364,
+          "scorePercent": 64,
+          "counts": {
+            "available": 3,
+            "uncertain": 1,
+            "missing": 2,
+            "total": 6
+          },
+          "summary": "3 of 6 ingredients available, 1 uncertain, 2 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000006",
+          "visibility": "curated",
+          "title": "Fluffy Pancakes",
+          "description": "Tender stovetop pancakes from a simple batter.",
+          "dietaryTags": ["vegetarian", "nut_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 25,
+          "timeGiven": true,
+          "score": 0.5625,
+          "scorePercent": 56,
+          "counts": {
+            "available": 3,
+            "uncertain": 3,
+            "missing": 2,
+            "total": 8
+          },
+          "summary": "3 of 8 ingredients available, 3 uncertain, 2 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000008",
+          "visibility": "curated",
+          "title": "Baked Apple Oatmeal",
+          "description": "A cozy, sliceable oatmeal baked with chopped apple and cinnamon.",
+          "dietaryTags": ["vegetarian", "nut_free"],
+          "baseServings": 6,
+          "servings": 6,
+          "totalMinutes": 50,
+          "timeGiven": true,
+          "score": 0.4,
+          "scorePercent": 40,
+          "counts": {
+            "available": 3,
+            "uncertain": 2,
+            "missing": 5,
+            "total": 10
+          },
+          "summary": "3 of 10 ingredients available, 2 uncertain, 5 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000004",
+          "visibility": "curated",
+          "title": "Weeknight Tomato Soup",
+          "description": "A smooth, simple tomato soup made from pantry staples.",
+          "dietaryTags": ["vegetarian", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 35,
+          "timeGiven": true,
+          "score": 0.17647058823529413,
+          "scorePercent": 18,
+          "counts": {
+            "available": 1,
+            "uncertain": 1,
+            "missing": 7,
+            "total": 9
+          },
+          "summary": "1 of 9 ingredients available, 1 uncertain, 7 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000001",
+          "visibility": "curated",
+          "title": "Garlic Butter Spaghetti",
+          "description": "A quick pasta tossed in garlicky butter with a little cheese and parsley.",
+          "dietaryTags": ["vegetarian", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 25,
+          "timeGiven": true,
+          "score": 0.16666666666666666,
+          "scorePercent": 17,
+          "counts": {
+            "available": 1,
+            "uncertain": 2,
+            "missing": 5,
+            "total": 8
+          },
+          "summary": "1 of 8 ingredients available, 2 uncertain, 5 missing.",
+          "dislikedIngredients": ["grated parmesan"]
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000005",
+          "visibility": "curated",
+          "title": "Veggie Fried Rice",
+          "description": "Day-old rice stir-fried with eggs, peas, and carrots.",
+          "dietaryTags": ["vegetarian", "dairy_free", "nut_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 30,
+          "timeGiven": true,
+          "score": 0.16666666666666666,
+          "scorePercent": 17,
+          "counts": {
+            "available": 1,
+            "uncertain": 1,
+            "missing": 7,
+            "total": 9
+          },
+          "summary": "1 of 9 ingredients available, 1 uncertain, 7 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000003",
+          "visibility": "curated",
+          "title": "Sheet-Pan Lemon Chicken and Potatoes",
+          "description": "Bone-in chicken thighs roasted over lemony potatoes on a single pan.",
+          "dietaryTags": ["gluten_free", "dairy_free", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 60,
+          "timeGiven": true,
+          "score": 0.14285714285714285,
+          "scorePercent": 14,
+          "counts": {
+            "available": 0,
+            "uncertain": 3,
+            "missing": 8,
+            "total": 11
+          },
+          "summary": "0 of 11 ingredients available, 3 uncertain, 8 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000007",
+          "visibility": "curated",
+          "title": "Chickpea and Spinach Curry",
+          "description": "A mild, creamy curry with chickpeas and wilted spinach, served over rice.",
+          "dietaryTags": ["vegetarian", "vegan", "dairy_free", "egg_free", "gluten_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 40,
+          "timeGiven": true,
+          "score": 0.09090909090909091,
+          "scorePercent": 9,
+          "counts": {
+            "available": 1,
+            "uncertain": 1,
+            "missing": 10,
+            "total": 12
+          },
+          "summary": "1 of 12 ingredients available, 1 uncertain, 10 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000009",
+          "visibility": "curated",
+          "title": "Simple Three-Bean Chili",
+          "description": "A hearty vegetarian chili built from canned beans and pantry spices.",
+          "dietaryTags": ["vegetarian", "vegan", "dairy_free", "egg_free", "nut_free"],
+          "baseServings": 6,
+          "servings": 6,
+          "totalMinutes": 55,
+          "timeGiven": true,
+          "score": 0.08,
+          "scorePercent": 8,
+          "counts": {
+            "available": 1,
+            "uncertain": 1,
+            "missing": 11,
+            "total": 13
+          },
+          "summary": "1 of 13 ingredients available, 1 uncertain, 11 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000002",
+          "visibility": "curated",
+          "title": "Black Bean Quesadillas",
+          "description": "Crisp tortillas folded around seasoned beans and melted cheese.",
+          "dietaryTags": ["vegetarian", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 25,
+          "timeGiven": true,
+          "score": 0.06666666666666667,
+          "scorePercent": 7,
+          "counts": {
+            "available": 0,
+            "uncertain": 1,
+            "missing": 7,
+            "total": 8
+          },
+          "summary": "0 of 8 ingredients available, 1 uncertain, 7 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "<uuid:1>",
+          "visibility": "private",
+          "title": "Plain toast",
+          "description": null,
+          "dietaryTags": [],
+          "baseServings": 1,
+          "servings": 1,
+          "totalMinutes": 3,
+          "timeGiven": true,
+          "score": 0,
+          "scorePercent": 0,
+          "counts": {
+            "available": 0,
+            "uncertain": 0,
+            "missing": 1,
+            "total": 1
+          },
+          "summary": "0 of 1 ingredients available, 1 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000010",
+          "visibility": "curated",
+          "title": "Cucumber Tomato Feta Salad",
+          "description": "A crisp, no-cook salad with a simple oil-and-vinegar dressing.",
+          "dietaryTags": ["vegetarian", "gluten_free", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 15,
+          "timeGiven": true,
+          "score": 0,
+          "scorePercent": 0,
+          "counts": {
+            "available": 0,
+            "uncertain": 0,
+            "missing": 9,
+            "total": 9
+          },
+          "summary": "0 of 9 ingredients available, 9 missing.",
+          "dislikedIngredients": []
+        }
+      ],
+      "hiddenCount": 2,
+      "hidden": [],
+      "pantryItemCount": 11,
+      "exclusionCount": 1
+    },
+    "listHidden": {
+      "suggestions": [
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000011",
+          "visibility": "curated",
+          "title": "Soft Scrambled Eggs on Toast",
+          "description": "Creamy, slow-cooked eggs piled on buttered toast.",
+          "dietaryTags": ["vegetarian", "nut_free"],
+          "baseServings": 2,
+          "servings": 2,
+          "totalMinutes": 13,
+          "timeGiven": true,
+          "score": 0.6363636363636364,
+          "scorePercent": 64,
+          "counts": {
+            "available": 3,
+            "uncertain": 1,
+            "missing": 2,
+            "total": 6
+          },
+          "summary": "3 of 6 ingredients available, 1 uncertain, 2 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000006",
+          "visibility": "curated",
+          "title": "Fluffy Pancakes",
+          "description": "Tender stovetop pancakes from a simple batter.",
+          "dietaryTags": ["vegetarian", "nut_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 25,
+          "timeGiven": true,
+          "score": 0.5625,
+          "scorePercent": 56,
+          "counts": {
+            "available": 3,
+            "uncertain": 3,
+            "missing": 2,
+            "total": 8
+          },
+          "summary": "3 of 8 ingredients available, 3 uncertain, 2 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000008",
+          "visibility": "curated",
+          "title": "Baked Apple Oatmeal",
+          "description": "A cozy, sliceable oatmeal baked with chopped apple and cinnamon.",
+          "dietaryTags": ["vegetarian", "nut_free"],
+          "baseServings": 6,
+          "servings": 6,
+          "totalMinutes": 50,
+          "timeGiven": true,
+          "score": 0.4,
+          "scorePercent": 40,
+          "counts": {
+            "available": 3,
+            "uncertain": 2,
+            "missing": 5,
+            "total": 10
+          },
+          "summary": "3 of 10 ingredients available, 2 uncertain, 5 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000004",
+          "visibility": "curated",
+          "title": "Weeknight Tomato Soup",
+          "description": "A smooth, simple tomato soup made from pantry staples.",
+          "dietaryTags": ["vegetarian", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 35,
+          "timeGiven": true,
+          "score": 0.17647058823529413,
+          "scorePercent": 18,
+          "counts": {
+            "available": 1,
+            "uncertain": 1,
+            "missing": 7,
+            "total": 9
+          },
+          "summary": "1 of 9 ingredients available, 1 uncertain, 7 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000001",
+          "visibility": "curated",
+          "title": "Garlic Butter Spaghetti",
+          "description": "A quick pasta tossed in garlicky butter with a little cheese and parsley.",
+          "dietaryTags": ["vegetarian", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 25,
+          "timeGiven": true,
+          "score": 0.16666666666666666,
+          "scorePercent": 17,
+          "counts": {
+            "available": 1,
+            "uncertain": 2,
+            "missing": 5,
+            "total": 8
+          },
+          "summary": "1 of 8 ingredients available, 2 uncertain, 5 missing.",
+          "dislikedIngredients": ["grated parmesan"]
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000005",
+          "visibility": "curated",
+          "title": "Veggie Fried Rice",
+          "description": "Day-old rice stir-fried with eggs, peas, and carrots.",
+          "dietaryTags": ["vegetarian", "dairy_free", "nut_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 30,
+          "timeGiven": true,
+          "score": 0.16666666666666666,
+          "scorePercent": 17,
+          "counts": {
+            "available": 1,
+            "uncertain": 1,
+            "missing": 7,
+            "total": 9
+          },
+          "summary": "1 of 9 ingredients available, 1 uncertain, 7 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000003",
+          "visibility": "curated",
+          "title": "Sheet-Pan Lemon Chicken and Potatoes",
+          "description": "Bone-in chicken thighs roasted over lemony potatoes on a single pan.",
+          "dietaryTags": ["gluten_free", "dairy_free", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 60,
+          "timeGiven": true,
+          "score": 0.14285714285714285,
+          "scorePercent": 14,
+          "counts": {
+            "available": 0,
+            "uncertain": 3,
+            "missing": 8,
+            "total": 11
+          },
+          "summary": "0 of 11 ingredients available, 3 uncertain, 8 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000007",
+          "visibility": "curated",
+          "title": "Chickpea and Spinach Curry",
+          "description": "A mild, creamy curry with chickpeas and wilted spinach, served over rice.",
+          "dietaryTags": ["vegetarian", "vegan", "dairy_free", "egg_free", "gluten_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 40,
+          "timeGiven": true,
+          "score": 0.09090909090909091,
+          "scorePercent": 9,
+          "counts": {
+            "available": 1,
+            "uncertain": 1,
+            "missing": 10,
+            "total": 12
+          },
+          "summary": "1 of 12 ingredients available, 1 uncertain, 10 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000009",
+          "visibility": "curated",
+          "title": "Simple Three-Bean Chili",
+          "description": "A hearty vegetarian chili built from canned beans and pantry spices.",
+          "dietaryTags": ["vegetarian", "vegan", "dairy_free", "egg_free", "nut_free"],
+          "baseServings": 6,
+          "servings": 6,
+          "totalMinutes": 55,
+          "timeGiven": true,
+          "score": 0.08,
+          "scorePercent": 8,
+          "counts": {
+            "available": 1,
+            "uncertain": 1,
+            "missing": 11,
+            "total": 13
+          },
+          "summary": "1 of 13 ingredients available, 1 uncertain, 11 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000002",
+          "visibility": "curated",
+          "title": "Black Bean Quesadillas",
+          "description": "Crisp tortillas folded around seasoned beans and melted cheese.",
+          "dietaryTags": ["vegetarian", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 25,
+          "timeGiven": true,
+          "score": 0.06666666666666667,
+          "scorePercent": 7,
+          "counts": {
+            "available": 0,
+            "uncertain": 1,
+            "missing": 7,
+            "total": 8
+          },
+          "summary": "0 of 8 ingredients available, 1 uncertain, 7 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "<uuid:1>",
+          "visibility": "private",
+          "title": "Plain toast",
+          "description": null,
+          "dietaryTags": [],
+          "baseServings": 1,
+          "servings": 1,
+          "totalMinutes": 3,
+          "timeGiven": true,
+          "score": 0,
+          "scorePercent": 0,
+          "counts": {
+            "available": 0,
+            "uncertain": 0,
+            "missing": 1,
+            "total": 1
+          },
+          "summary": "0 of 1 ingredients available, 1 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000010",
+          "visibility": "curated",
+          "title": "Cucumber Tomato Feta Salad",
+          "description": "A crisp, no-cook salad with a simple oil-and-vinegar dressing.",
+          "dietaryTags": ["vegetarian", "gluten_free", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 15,
+          "timeGiven": true,
+          "score": 0,
+          "scorePercent": 0,
+          "counts": {
+            "available": 0,
+            "uncertain": 0,
+            "missing": 9,
+            "total": 9
+          },
+          "summary": "0 of 9 ingredients available, 9 missing.",
+          "dislikedIngredients": []
+        }
+      ],
+      "hiddenCount": 2,
+      "hidden": [
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000012",
+          "title": "Peanut Butter Banana Oat Cookies",
+          "hits": [
+            {
+              "label": "Peanuts",
+              "ingredient": "peanut butter"
+            }
+          ]
+        },
+        {
+          "recipeId": "<uuid:2>",
+          "title": "Peanut noodles",
+          "hits": [
+            {
+              "label": "Peanuts",
+              "ingredient": "peanut butter"
+            }
+          ]
+        }
+      ],
+      "pantryItemCount": 11,
+      "exclusionCount": 1
+    },
+    "listTime": {
+      "suggestions": [
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000011",
+          "visibility": "curated",
+          "title": "Soft Scrambled Eggs on Toast",
+          "description": "Creamy, slow-cooked eggs piled on buttered toast.",
+          "dietaryTags": ["vegetarian", "nut_free"],
+          "baseServings": 2,
+          "servings": 2,
+          "totalMinutes": 13,
+          "timeGiven": true,
+          "score": 0.6363636363636364,
+          "scorePercent": 64,
+          "counts": {
+            "available": 3,
+            "uncertain": 1,
+            "missing": 2,
+            "total": 6
+          },
+          "summary": "3 of 6 ingredients available, 1 uncertain, 2 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "<uuid:1>",
+          "visibility": "private",
+          "title": "Plain toast",
+          "description": null,
+          "dietaryTags": [],
+          "baseServings": 1,
+          "servings": 1,
+          "totalMinutes": 3,
+          "timeGiven": true,
+          "score": 0,
+          "scorePercent": 0,
+          "counts": {
+            "available": 0,
+            "uncertain": 0,
+            "missing": 1,
+            "total": 1
+          },
+          "summary": "0 of 1 ingredients available, 1 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000010",
+          "visibility": "curated",
+          "title": "Cucumber Tomato Feta Salad",
+          "description": "A crisp, no-cook salad with a simple oil-and-vinegar dressing.",
+          "dietaryTags": ["vegetarian", "gluten_free", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 4,
+          "totalMinutes": 15,
+          "timeGiven": true,
+          "score": 0,
+          "scorePercent": 0,
+          "counts": {
+            "available": 0,
+            "uncertain": 0,
+            "missing": 9,
+            "total": 9
+          },
+          "summary": "0 of 9 ingredients available, 9 missing.",
+          "dislikedIngredients": []
+        }
+      ],
+      "hiddenCount": 1,
+      "hidden": [
+        {
+          "recipeId": "<uuid:2>",
+          "title": "Peanut noodles",
+          "hits": [
+            {
+              "label": "Peanuts",
+              "ingredient": "peanut butter"
+            }
+          ]
+        }
+      ],
+      "pantryItemCount": 11,
+      "exclusionCount": 1
+    },
+    "listServings": {
+      "suggestions": [
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000011",
+          "visibility": "curated",
+          "title": "Soft Scrambled Eggs on Toast",
+          "description": "Creamy, slow-cooked eggs piled on buttered toast.",
+          "dietaryTags": ["vegetarian", "nut_free"],
+          "baseServings": 2,
+          "servings": 2,
+          "totalMinutes": 13,
+          "timeGiven": true,
+          "score": 0.6363636363636364,
+          "scorePercent": 64,
+          "counts": {
+            "available": 3,
+            "uncertain": 1,
+            "missing": 2,
+            "total": 6
+          },
+          "summary": "3 of 6 ingredients available, 1 uncertain, 2 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000006",
+          "visibility": "curated",
+          "title": "Fluffy Pancakes",
+          "description": "Tender stovetop pancakes from a simple batter.",
+          "dietaryTags": ["vegetarian", "nut_free"],
+          "baseServings": 4,
+          "servings": 2,
+          "totalMinutes": 25,
+          "timeGiven": true,
+          "score": 0.5625,
+          "scorePercent": 56,
+          "counts": {
+            "available": 3,
+            "uncertain": 3,
+            "missing": 2,
+            "total": 8
+          },
+          "summary": "3 of 8 ingredients available, 3 uncertain, 2 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000008",
+          "visibility": "curated",
+          "title": "Baked Apple Oatmeal",
+          "description": "A cozy, sliceable oatmeal baked with chopped apple and cinnamon.",
+          "dietaryTags": ["vegetarian", "nut_free"],
+          "baseServings": 6,
+          "servings": 2,
+          "totalMinutes": 50,
+          "timeGiven": true,
+          "score": 0.5,
+          "scorePercent": 50,
+          "counts": {
+            "available": 4,
+            "uncertain": 2,
+            "missing": 4,
+            "total": 10
+          },
+          "summary": "4 of 10 ingredients available, 2 uncertain, 4 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000004",
+          "visibility": "curated",
+          "title": "Weeknight Tomato Soup",
+          "description": "A smooth, simple tomato soup made from pantry staples.",
+          "dietaryTags": ["vegetarian", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 2,
+          "totalMinutes": 35,
+          "timeGiven": true,
+          "score": 0.17647058823529413,
+          "scorePercent": 18,
+          "counts": {
+            "available": 1,
+            "uncertain": 1,
+            "missing": 7,
+            "total": 9
+          },
+          "summary": "1 of 9 ingredients available, 1 uncertain, 7 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000001",
+          "visibility": "curated",
+          "title": "Garlic Butter Spaghetti",
+          "description": "A quick pasta tossed in garlicky butter with a little cheese and parsley.",
+          "dietaryTags": ["vegetarian", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 2,
+          "totalMinutes": 25,
+          "timeGiven": true,
+          "score": 0.16666666666666666,
+          "scorePercent": 17,
+          "counts": {
+            "available": 1,
+            "uncertain": 2,
+            "missing": 5,
+            "total": 8
+          },
+          "summary": "1 of 8 ingredients available, 2 uncertain, 5 missing.",
+          "dislikedIngredients": ["grated parmesan"]
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000005",
+          "visibility": "curated",
+          "title": "Veggie Fried Rice",
+          "description": "Day-old rice stir-fried with eggs, peas, and carrots.",
+          "dietaryTags": ["vegetarian", "dairy_free", "nut_free"],
+          "baseServings": 4,
+          "servings": 2,
+          "totalMinutes": 30,
+          "timeGiven": true,
+          "score": 0.16666666666666666,
+          "scorePercent": 17,
+          "counts": {
+            "available": 1,
+            "uncertain": 1,
+            "missing": 7,
+            "total": 9
+          },
+          "summary": "1 of 9 ingredients available, 1 uncertain, 7 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000003",
+          "visibility": "curated",
+          "title": "Sheet-Pan Lemon Chicken and Potatoes",
+          "description": "Bone-in chicken thighs roasted over lemony potatoes on a single pan.",
+          "dietaryTags": ["gluten_free", "dairy_free", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 2,
+          "totalMinutes": 60,
+          "timeGiven": true,
+          "score": 0.14285714285714285,
+          "scorePercent": 14,
+          "counts": {
+            "available": 0,
+            "uncertain": 3,
+            "missing": 8,
+            "total": 11
+          },
+          "summary": "0 of 11 ingredients available, 3 uncertain, 8 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000007",
+          "visibility": "curated",
+          "title": "Chickpea and Spinach Curry",
+          "description": "A mild, creamy curry with chickpeas and wilted spinach, served over rice.",
+          "dietaryTags": ["vegetarian", "vegan", "dairy_free", "egg_free", "gluten_free"],
+          "baseServings": 4,
+          "servings": 2,
+          "totalMinutes": 40,
+          "timeGiven": true,
+          "score": 0.09090909090909091,
+          "scorePercent": 9,
+          "counts": {
+            "available": 1,
+            "uncertain": 1,
+            "missing": 10,
+            "total": 12
+          },
+          "summary": "1 of 12 ingredients available, 1 uncertain, 10 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000009",
+          "visibility": "curated",
+          "title": "Simple Three-Bean Chili",
+          "description": "A hearty vegetarian chili built from canned beans and pantry spices.",
+          "dietaryTags": ["vegetarian", "vegan", "dairy_free", "egg_free", "nut_free"],
+          "baseServings": 6,
+          "servings": 2,
+          "totalMinutes": 55,
+          "timeGiven": true,
+          "score": 0.08,
+          "scorePercent": 8,
+          "counts": {
+            "available": 1,
+            "uncertain": 1,
+            "missing": 11,
+            "total": 13
+          },
+          "summary": "1 of 13 ingredients available, 1 uncertain, 11 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000002",
+          "visibility": "curated",
+          "title": "Black Bean Quesadillas",
+          "description": "Crisp tortillas folded around seasoned beans and melted cheese.",
+          "dietaryTags": ["vegetarian", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 2,
+          "totalMinutes": 25,
+          "timeGiven": true,
+          "score": 0.06666666666666667,
+          "scorePercent": 7,
+          "counts": {
+            "available": 0,
+            "uncertain": 1,
+            "missing": 7,
+            "total": 8
+          },
+          "summary": "0 of 8 ingredients available, 1 uncertain, 7 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "<uuid:1>",
+          "visibility": "private",
+          "title": "Plain toast",
+          "description": null,
+          "dietaryTags": [],
+          "baseServings": 1,
+          "servings": 2,
+          "totalMinutes": 3,
+          "timeGiven": true,
+          "score": 0,
+          "scorePercent": 0,
+          "counts": {
+            "available": 0,
+            "uncertain": 0,
+            "missing": 1,
+            "total": 1
+          },
+          "summary": "0 of 1 ingredients available, 1 missing.",
+          "dislikedIngredients": []
+        },
+        {
+          "recipeId": "c0ffee00-0000-4000-8000-000000000010",
+          "visibility": "curated",
+          "title": "Cucumber Tomato Feta Salad",
+          "description": "A crisp, no-cook salad with a simple oil-and-vinegar dressing.",
+          "dietaryTags": ["vegetarian", "gluten_free", "nut_free", "egg_free"],
+          "baseServings": 4,
+          "servings": 2,
+          "totalMinutes": 15,
+          "timeGiven": true,
+          "score": 0,
+          "scorePercent": 0,
+          "counts": {
+            "available": 0,
+            "uncertain": 0,
+            "missing": 9,
+            "total": 9
+          },
+          "summary": "0 of 9 ingredients available, 9 missing.",
+          "dislikedIngredients": []
+        }
+      ],
+      "hiddenCount": 2,
+      "hidden": [],
+      "pantryItemCount": 11,
+      "exclusionCount": 1
+    },
+    "explain:Fluffy Pancakes": {
+      "recipeId": "c0ffee00-0000-4000-8000-000000000006",
+      "title": "Fluffy Pancakes",
+      "baseServings": 4,
+      "servings": 4,
+      "score": 0.5625,
+      "scorePercent": 56,
+      "counts": {
+        "available": 3,
+        "uncertain": 3,
+        "missing": 2,
+        "total": 8
+      },
+      "summary": "3 of 8 ingredients available, 3 uncertain, 2 missing.",
+      "lines": [
+        {
+          "position": 1,
+          "name": "all-purpose flour",
+          "required": "1 1/2 cups",
+          "isText": false,
+          "pantryItemIds": ["<uuid:3>"],
+          "status": "uncertain",
+          "reason": "cannot_compare",
+          "matchedBy": "ingredient",
+          "message": "Needs 1 1/2 cups. Your pantry amount is in a different kind of unit, such as weight versus volume, and cannot be compared without a reviewed density."
+        },
+        {
+          "position": 2,
+          "name": "sugar",
+          "required": "2 tbsp",
+          "isText": false,
+          "pantryItemIds": ["<uuid:4>"],
+          "status": "available",
+          "reason": "enough",
+          "matchedBy": "ingredient",
+          "message": "Enough: needs 2 tbsp, you have 1/2 cup."
+        },
+        {
+          "position": 3,
+          "name": "baking powder",
+          "required": "2 tsp",
+          "isText": false,
+          "pantryItemIds": ["<uuid:5>"],
+          "status": "uncertain",
+          "reason": "unknown_amount",
+          "matchedBy": "ingredient",
+          "message": "Needs 2 tsp. Your pantry has this, but without an exact amount."
+        },
+        {
+          "position": 4,
+          "name": "salt",
+          "required": "1/2 tsp",
+          "isText": false,
+          "pantryItemIds": ["<uuid:6>"],
+          "status": "uncertain",
+          "reason": "unknown_amount",
+          "matchedBy": "ingredient",
+          "message": "Needs 1/2 tsp. Your pantry has this, but without an exact amount."
+        },
+        {
+          "position": 5,
+          "name": "milk",
+          "required": "1 1/4 cups",
+          "isText": false,
+          "pantryItemIds": ["<uuid:7>"],
+          "status": "available",
+          "reason": "enough",
+          "matchedBy": "ingredient",
+          "message": "Enough: needs 1 1/4 cups, you have 16 cups."
+        },
+        {
+          "position": 6,
+          "name": "egg",
+          "required": "1",
+          "isText": false,
+          "pantryItemIds": ["<uuid:8>"],
+          "status": "available",
+          "reason": "enough",
+          "matchedBy": "ingredient",
+          "message": "Enough: needs 1, you have 12."
+        },
+        {
+          "position": 7,
+          "name": "butter",
+          "required": "3 tbsp",
+          "isText": false,
+          "pantryItemIds": ["<uuid:9>"],
+          "status": "missing",
+          "reason": "insufficient",
+          "matchedBy": "ingredient",
+          "message": "Needs 3 tbsp, but you have 1 tbsp."
+        },
+        {
+          "position": 8,
+          "name": "vanilla extract",
+          "required": "1 tsp",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1 tsp."
+        }
+      ],
+      "exclusionHits": [],
+      "dislikedIngredients": [],
+      "exclusionCount": 1
+    },
+    "explain:Garlic Butter Spaghetti": {
+      "recipeId": "c0ffee00-0000-4000-8000-000000000001",
+      "title": "Garlic Butter Spaghetti",
+      "baseServings": 4,
+      "servings": 4,
+      "score": 0.16666666666666666,
+      "scorePercent": 17,
+      "counts": {
+        "available": 1,
+        "uncertain": 2,
+        "missing": 5,
+        "total": 8
+      },
+      "summary": "1 of 8 ingredients available, 2 uncertain, 5 missing.",
+      "lines": [
+        {
+          "position": 1,
+          "name": "spaghetti",
+          "required": "12 oz",
+          "isText": false,
+          "pantryItemIds": ["<uuid:10>"],
+          "status": "available",
+          "reason": "enough",
+          "matchedBy": "ingredient",
+          "message": "Enough: needs 12 oz, you have 1 lb."
+        },
+        {
+          "position": 2,
+          "name": "butter",
+          "required": "4 tbsp",
+          "isText": false,
+          "pantryItemIds": ["<uuid:9>"],
+          "status": "missing",
+          "reason": "insufficient",
+          "matchedBy": "ingredient",
+          "message": "Needs 4 tbsp, but you have 1 tbsp."
+        },
+        {
+          "position": 3,
+          "name": "garlic cloves",
+          "required": "4",
+          "isText": false,
+          "pantryItemIds": ["<uuid:11>"],
+          "status": "uncertain",
+          "reason": "unknown_amount",
+          "matchedBy": "ingredient",
+          "message": "Needs 4. Your pantry has this, but without an exact amount."
+        },
+        {
+          "position": 4,
+          "name": "red pepper flakes",
+          "required": "1/2 tsp",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1/2 tsp."
+        },
+        {
+          "position": 5,
+          "name": "grated parmesan",
+          "required": "1/2 cup",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1/2 cup."
+        },
+        {
+          "position": 6,
+          "name": "fresh parsley",
+          "required": "1/4 cup",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1/4 cup."
+        },
+        {
+          "position": 7,
+          "name": "salt for the pasta water",
+          "required": "1 tbsp",
+          "isText": false,
+          "pantryItemIds": ["<uuid:6>"],
+          "status": "uncertain",
+          "reason": "unknown_amount",
+          "matchedBy": "ingredient",
+          "message": "Needs 1 tbsp. Your pantry has this, but without an exact amount."
+        },
+        {
+          "position": 8,
+          "name": "black pepper",
+          "required": "to taste",
+          "isText": true,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs to taste."
+        }
+      ],
+      "exclusionHits": [],
+      "dislikedIngredients": ["grated parmesan"],
+      "exclusionCount": 1
+    },
+    "explain:Peanut Butter Banana Oat Cookies": {
+      "recipeId": "c0ffee00-0000-4000-8000-000000000012",
+      "title": "Peanut Butter Banana Oat Cookies",
+      "baseServings": 12,
+      "servings": 12,
+      "score": 0.21428571428571427,
+      "scorePercent": 21,
+      "counts": {
+        "available": 1,
+        "uncertain": 1,
+        "missing": 5,
+        "total": 7
+      },
+      "summary": "1 of 7 ingredients available, 1 uncertain, 5 missing.",
+      "lines": [
+        {
+          "position": 1,
+          "name": "bananas",
+          "required": "2 ripe",
+          "isText": false,
+          "pantryItemIds": ["<uuid:12>"],
+          "status": "uncertain",
+          "reason": "unknown_amount",
+          "matchedBy": "ingredient",
+          "message": "Needs 2 ripe. Your pantry has this, but without an exact amount."
+        },
+        {
+          "position": 2,
+          "name": "peanut butter",
+          "required": "1/2 cup",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1/2 cup."
+        },
+        {
+          "position": 3,
+          "name": "honey",
+          "required": "2 tbsp",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 2 tbsp."
+        },
+        {
+          "position": 4,
+          "name": "vanilla extract",
+          "required": "1 tsp",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1 tsp."
+        },
+        {
+          "position": 5,
+          "name": "rolled oats",
+          "required": "1 1/2 cups",
+          "isText": false,
+          "pantryItemIds": ["<uuid:13>"],
+          "status": "available",
+          "reason": "enough",
+          "matchedBy": "ingredient",
+          "message": "Enough: needs 1 1/2 cups, you have 2 cups."
+        },
+        {
+          "position": 6,
+          "name": "ground cinnamon",
+          "required": "1/2 tsp",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1/2 tsp."
+        },
+        {
+          "position": 7,
+          "name": "chocolate chips",
+          "required": "1/3 cup",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1/3 cup."
+        }
+      ],
+      "exclusionHits": [
+        {
+          "label": "Peanuts",
+          "ingredient": "peanut butter"
+        }
+      ],
+      "dislikedIngredients": [],
+      "exclusionCount": 1
+    },
+    "explain:Cucumber Tomato Feta Salad": {
+      "recipeId": "c0ffee00-0000-4000-8000-000000000010",
+      "title": "Cucumber Tomato Feta Salad",
+      "baseServings": 4,
+      "servings": 4,
+      "score": 0,
+      "scorePercent": 0,
+      "counts": {
+        "available": 0,
+        "uncertain": 0,
+        "missing": 9,
+        "total": 9
+      },
+      "summary": "0 of 9 ingredients available, 9 missing.",
+      "lines": [
+        {
+          "position": 1,
+          "name": "cucumbers",
+          "required": "2",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 2."
+        },
+        {
+          "position": 2,
+          "name": "tomatoes",
+          "required": "3",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 3."
+        },
+        {
+          "position": 3,
+          "name": "red onion",
+          "required": "1/2",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1/2."
+        },
+        {
+          "position": 4,
+          "name": "feta cheese",
+          "required": "4 oz",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 4 oz."
+        },
+        {
+          "position": 5,
+          "name": "olives",
+          "required": "1/2 cup",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1/2 cup."
+        },
+        {
+          "position": 6,
+          "name": "olive oil",
+          "required": "3 tbsp",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 3 tbsp."
+        },
+        {
+          "position": 7,
+          "name": "red wine vinegar",
+          "required": "2 tbsp",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 2 tbsp."
+        },
+        {
+          "position": 8,
+          "name": "dried oregano",
+          "required": "1 tsp",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1 tsp."
+        },
+        {
+          "position": 9,
+          "name": "salt and black pepper",
+          "required": "to taste",
+          "isText": true,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs to taste."
+        }
+      ],
+      "exclusionHits": [],
+      "dislikedIngredients": [],
+      "exclusionCount": 1
+    },
+    "explain:Sheet-Pan Lemon Chicken and Potatoes": {
+      "recipeId": "c0ffee00-0000-4000-8000-000000000003",
+      "title": "Sheet-Pan Lemon Chicken and Potatoes",
+      "baseServings": 4,
+      "servings": 4,
+      "score": 0.14285714285714285,
+      "scorePercent": 14,
+      "counts": {
+        "available": 0,
+        "uncertain": 3,
+        "missing": 8,
+        "total": 11
+      },
+      "summary": "0 of 11 ingredients available, 3 uncertain, 8 missing.",
+      "lines": [
+        {
+          "position": 1,
+          "name": "potatoes",
+          "required": "1 1/2 lb",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1 1/2 lb."
+        },
+        {
+          "position": 2,
+          "name": "olive oil",
+          "required": "2 tbsp",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 2 tbsp."
+        },
+        {
+          "position": 3,
+          "name": "salt",
+          "required": "1 tsp",
+          "isText": false,
+          "pantryItemIds": ["<uuid:6>"],
+          "status": "uncertain",
+          "reason": "unknown_amount",
+          "matchedBy": "ingredient",
+          "message": "Needs 1 tsp. Your pantry has this, but without an exact amount."
+        },
+        {
+          "position": 4,
+          "name": "garlic cloves",
+          "required": "4",
+          "isText": false,
+          "pantryItemIds": ["<uuid:11>"],
+          "status": "uncertain",
+          "reason": "unknown_amount",
+          "matchedBy": "ingredient",
+          "message": "Needs 4. Your pantry has this, but without an exact amount."
+        },
+        {
+          "position": 5,
+          "name": "bone-in chicken thighs",
+          "required": "1 1/2 lb",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1 1/2 lb."
+        },
+        {
+          "position": 6,
+          "name": "olive oil",
+          "required": "1 tbsp",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1 tbsp."
+        },
+        {
+          "position": 7,
+          "name": "salt",
+          "required": "1/2 tsp",
+          "isText": false,
+          "pantryItemIds": ["<uuid:6>"],
+          "status": "uncertain",
+          "reason": "unknown_amount",
+          "matchedBy": "ingredient",
+          "message": "Needs 1/2 tsp. Your pantry has this, but without an exact amount."
+        },
+        {
+          "position": 8,
+          "name": "dried oregano",
+          "required": "2 tsp",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 2 tsp."
+        },
+        {
+          "position": 9,
+          "name": "black pepper",
+          "required": "1/2 tsp",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1/2 tsp."
+        },
+        {
+          "position": 10,
+          "name": "lemon",
+          "required": "1",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 1."
+        },
+        {
+          "position": 11,
+          "name": "fresh parsley",
+          "required": "to garnish",
+          "isText": true,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs to garnish."
+        }
+      ],
+      "exclusionHits": [],
+      "dislikedIngredients": [],
+      "exclusionCount": 1
+    },
+    "explain:Peanut noodles": {
+      "recipeId": "<uuid:2>",
+      "title": "Peanut noodles",
+      "baseServings": 2,
+      "servings": 3,
+      "score": 0.5,
+      "scorePercent": 50,
+      "counts": {
+        "available": 1,
+        "uncertain": 0,
+        "missing": 1,
+        "total": 2
+      },
+      "summary": "1 of 2 ingredients available, 1 missing.",
+      "lines": [
+        {
+          "position": 1,
+          "name": "spaghetti",
+          "required": "12 oz",
+          "isText": false,
+          "pantryItemIds": ["<uuid:10>"],
+          "status": "available",
+          "reason": "enough",
+          "matchedBy": "ingredient",
+          "message": "Enough: needs 12 oz, you have 1 lb."
+        },
+        {
+          "position": 2,
+          "name": "peanut butter",
+          "required": "3 tbsp",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 3 tbsp."
+        }
+      ],
+      "exclusionHits": [
+        {
+          "label": "Peanuts",
+          "ingredient": "peanut butter"
+        }
+      ],
+      "dislikedIngredients": [],
+      "exclusionCount": 1
+    },
+    "explain:Plain toast": {
+      "recipeId": "<uuid:1>",
+      "title": "Plain toast",
+      "baseServings": 1,
+      "servings": 3,
+      "score": 0,
+      "scorePercent": 0,
+      "counts": {
+        "available": 0,
+        "uncertain": 0,
+        "missing": 1,
+        "total": 1
+      },
+      "summary": "0 of 1 ingredients available, 1 missing.",
+      "lines": [
+        {
+          "position": 1,
+          "name": "bread slices",
+          "required": "6",
+          "isText": false,
+          "pantryItemIds": [],
+          "status": "missing",
+          "reason": "not_in_pantry",
+          "matchedBy": "none",
+          "message": "Not in your pantry. Needs 6."
+        }
+      ],
+      "exclusionHits": [],
+      "dislikedIngredients": [],
+      "exclusionCount": 1
+    }
+  }
+}

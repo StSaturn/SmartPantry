@@ -153,6 +153,9 @@ const calls: Record<string, Call> = {
     }),
   "cooking.get": (c, i) => c.cooking.get({ id: i.cookB }),
   "cooking.undo": (c, i) => c.cooking.undo({ id: i.cookB }),
+  "equipment.types": (c) => c.equipment.types(),
+  "equipment.list": (c) => c.equipment.list(),
+  "equipment.set": (c) => c.equipment.set({ typeId: "oven", state: "unavailable" }),
 };
 
 describe("authorization boundary", () => {

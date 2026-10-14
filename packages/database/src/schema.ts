@@ -6,12 +6,13 @@ import {
   jsonb,
   numeric,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
 
-// Mirrors migrations/0001–0006. The SQL migration is authoritative;
+// Mirrors migrations/0001–0009. The SQL migration is authoritative;
 // this file gives the API layer typed queries. `numeric` is always a string.
 
 export const userProfiles = pgTable("user_profiles", {
@@ -314,3 +315,44 @@ export const cookingDeductions = pgTable("cooking_deductions", {
   beforeValue: numeric("before_value").notNull(),
   afterValue: numeric("after_value").notNull(),
 });
+
+export const EQUIPMENT_GROUP_KEYS = [
+  "heat_and_appliances",
+  "cookware",
+  "bakeware",
+  "tools",
+] as const;
+
+/** Shared, read-only reference data seeded by migration 0009 (not household-owned). */
+export const equipmentTypes = pgTable("equipment_types", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  groupKey: text("group_key", { enum: EQUIPMENT_GROUP_KEYS }).notNull(),
+  sortOrder: integer("sort_order").notNull(),
+});
+
+/** One row per household and type; "Not sure" is the absence of a row. */
+export const householdEquipment = pgTable(
+  "household_equipment",
+  {
+    householdId: uuid("household_id").notNull(),
+    equipmentTypeId: text("equipment_type_id").notNull(),
+    state: text("state", { enum: ["have", "unavailable"] }).notNull(),
+    preferred: boolean("preferred").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.householdId, t.equipmentTypeId] })],
+);
+
+/** Insert-only requirements of one immutable recipe version. */
+export const recipeEquipment = pgTable(
+  "recipe_equipment",
+  {
+    versionId: uuid("version_id").notNull(),
+    equipmentTypeId: text("equipment_type_id").notNull(),
+    requirement: text("requirement", { enum: ["required", "optional"] }).notNull(),
+    source: text("source", { enum: ["curated_unreviewed", "user"] }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.versionId, t.equipmentTypeId] })],
+);

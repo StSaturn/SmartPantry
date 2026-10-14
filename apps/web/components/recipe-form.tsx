@@ -1,8 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
+import { TRPCClientError } from "@trpc/client";
 import {
   DIETARY_TAG_LABELS,
+  EQUIPMENT_DISCLAIMER,
+  EQUIPMENT_GROUPS,
+  EQUIPMENT_GROUP_LABELS,
+  EQUIPMENT_TYPES,
   RECIPE_DIETARY_TAGS,
   type RecipeDietaryTag,
 } from "@smartpantry/domain";
@@ -19,6 +24,12 @@ interface StepRow {
   key: number;
   text: string;
 }
+
+type NeedChoice = "none" | "required" | "optional";
+const EQUIPMENT_FIELD_ERRORS: Readonly<Record<string, string>> = {
+  EQUIPMENT_UNKNOWN_TYPE: "Choose equipment from the list.",
+  EQUIPMENT_TOO_MANY: "Choose at most 20 pieces of equipment for one recipe.",
+};
 
 let nextKey = 1;
 const newIngredient = (): IngredientRow => ({
@@ -45,6 +56,9 @@ export function RecipeForm({ recipeId }: { recipeId?: string }) {
   const [tags, setTags] = useState<RecipeDietaryTag[]>([]);
   const [ingredients, setIngredients] = useState<IngredientRow[]>([newIngredient()]);
   const [steps, setSteps] = useState<StepRow[]>([newStep()]);
+  // Equipment the recipe needs; untouched means "send nothing" (create) or "keep the current" (edit).
+  const [needs, setNeeds] = useState<Record<string, NeedChoice>>({});
+  const [needsTouched, setNeedsTouched] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [error, setError] = useState<ScreenError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -76,6 +90,7 @@ export function RecipeForm({ recipeId }: { recipeId?: string }) {
           })),
         );
         setSteps(r.steps.map((s) => ({ key: nextKey++, text: s.instruction })));
+        setNeeds(Object.fromEntries(r.equipment.map((e) => [e.typeId, e.requirement])));
         setLoaded(true);
       } catch (e) {
         setLoadError(toScreenError(e));
@@ -114,6 +129,14 @@ export function RecipeForm({ recipeId }: { recipeId?: string }) {
         preparation: i.preparation.trim() === "" ? null : i.preparation,
       })),
       steps: cleanSteps.map((s) => s.text),
+      ...(needsTouched
+        ? {
+            equipment: EQUIPMENT_TYPES.flatMap((t) => {
+              const c = needs[t.id];
+              return c === "required" || c === "optional" ? [{ typeId: t.id, requirement: c }] : [];
+            }),
+          }
+        : {}),
     };
     setBusy(true);
     try {
@@ -124,7 +147,9 @@ export function RecipeForm({ recipeId }: { recipeId?: string }) {
       router.push(`/recipes/${saved.id}`);
     } catch (e) {
       // Everything the person typed stays on screen.
-      setError(toScreenError(e));
+      const specific = e instanceof TRPCClientError ? EQUIPMENT_FIELD_ERRORS[e.message] : undefined;
+      if (specific) setFieldError(specific);
+      else setError(toScreenError(e));
       setBusy(false);
     }
   }
@@ -214,6 +239,38 @@ export function RecipeForm({ recipeId }: { recipeId?: string }) {
           onChange={(e) => setTools(e.target.value)}
         />
       </div>
+
+      <details>
+        <summary>Equipment (optional)</summary>
+        <p className="hint">
+          Mark the equipment this recipe needs. Leave everything as &ldquo;Not needed&rdquo; to say
+          nothing: the recipe then shows &ldquo;equipment not given&rdquo;. A recipe that
+          &ldquo;requires&rdquo; something you mark &ldquo;Don&apos;t have&rdquo; is hidden from
+          &ldquo;What can I cook tonight?&rdquo;. {EQUIPMENT_DISCLAIMER}
+        </p>
+        {EQUIPMENT_GROUPS.map((g) => (
+          <fieldset key={g}>
+            <legend>{EQUIPMENT_GROUP_LABELS[g]}</legend>
+            {EQUIPMENT_TYPES.filter((t) => t.group === g).map((t) => (
+              <div key={t.id}>
+                <label htmlFor={`${id}-eq-${t.id}`}>{t.name} for this recipe</label>
+                <select
+                  id={`${id}-eq-${t.id}`}
+                  value={needs[t.id] ?? "none"}
+                  onChange={(e) => {
+                    setNeedsTouched(true);
+                    setNeeds((p) => ({ ...p, [t.id]: e.target.value as NeedChoice }));
+                  }}
+                >
+                  <option value="none">Not needed</option>
+                  <option value="required">Required</option>
+                  <option value="optional">Optional</option>
+                </select>
+              </div>
+            ))}
+          </fieldset>
+        ))}
+      </details>
 
       <fieldset>
         <legend>Dietary tags (your own labels, not verified)</legend>

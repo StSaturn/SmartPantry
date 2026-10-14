@@ -78,6 +78,7 @@ const recipe = (over: Record<string, unknown> = {}) => ({
   sourceAttribution: "Written by the Smart Pantry project. Original text.",
   dietaryTags: ["vegetarian"],
   isPrototypeContent: true,
+  equipment: [],
   ingredients: [
     line(1, "1 1/2 cups", "all-purpose flour"),
     line(2, "2-3 tbsp", "honey"),

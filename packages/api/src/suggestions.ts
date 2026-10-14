@@ -12,6 +12,7 @@ import {
 } from "@smartpantry/database";
 import {
   applyDislikePenalty,
+  checkEquipment,
   compareSuggestions,
   findLabelHits,
   matchRecipe,
@@ -26,6 +27,7 @@ import {
   type StoredQuantity,
 } from "@smartpantry/domain";
 import { assertFound } from "./authz";
+import { loadHouseholdEquipment, loadRequirements } from "./equipment";
 import { householdProcedure, router } from "./trpc";
 import { suggestionsExplainInput, suggestionsListInput } from "./validation";
 
@@ -167,9 +169,13 @@ export const suggestionsRouter = router({
     const byVersion = new Map<string, LineRow[]>();
     for (const l of lineRows)
       byVersion.set(l.versionId, [...(byVersion.get(l.versionId) ?? []), l]);
+    // Equipment: the household's answers and every candidate version's requirements, two queries in total.
+    const mine = await loadHouseholdEquipment(ctx.tx, ctx.householdId);
+    const requirements = await loadRequirements(ctx.tx, versionIds);
 
     const suggestions = [];
     const hidden = [];
+    const equipmentHidden = [];
     for (const { recipe, version } of rows) {
       const time = totalTime(version.prepMinutes, version.cookMinutes);
       if (!withinTimeLimit(time, input.maxMinutes ?? null)) continue;
@@ -181,10 +187,21 @@ export const suggestionsRouter = router({
         household,
         catalog,
       );
-      if (a.exclusionHits.length > 0) {
+      // The dietary exclusion filter and the equipment filter are evaluated independently: a recipe
+      // hidden by both is counted under each. Neither changes a score or the order of what remains.
+      const needs = requirements.get(version.id) ?? [];
+      const equipment = checkEquipment(needs, mine);
+      const unreviewed = needs.some((n) => n.source === "curated_unreviewed");
+      if (a.exclusionHits.length > 0)
         hidden.push({ recipeId: recipe.id, title: version.title, hits: a.exclusionHits });
-        continue;
-      }
+      if (equipment.status === "blocked")
+        equipmentHidden.push({
+          recipeId: recipe.id,
+          title: version.title,
+          missing: equipment.missing,
+          unreviewed,
+        });
+      if (a.exclusionHits.length > 0 || equipment.status === "blocked") continue;
       suggestions.push({
         recipeId: recipe.id,
         visibility: recipe.visibility,
@@ -200,6 +217,8 @@ export const suggestionsRouter = router({
         counts: a.match.counts,
         summary: a.match.summary,
         dislikedIngredients: a.dislikedIngredients,
+        equipment,
+        equipmentUnreviewed: unreviewed,
       });
     }
     suggestions.sort(compareSuggestions);
@@ -208,6 +227,8 @@ export const suggestionsRouter = router({
       hiddenCount: hidden.length,
       // Which recipes were hidden, and by which ingredient, only when asked for.
       hidden: input.includeHidden ? hidden : [],
+      equipmentHiddenCount: equipmentHidden.length,
+      equipmentHidden: input.includeHidden ? equipmentHidden : [],
       pantryItemCount: household.pantry.length,
       exclusionCount: household.exclusions.length,
     };
@@ -234,6 +255,8 @@ export const suggestionsRouter = router({
     const catalog = await loadCatalog(ctx.tx);
     const servings = input.servings ?? version.baseServings;
     const a = analyze(lines, version.baseServings, servings, household, catalog);
+    const needs = (await loadRequirements(ctx.tx, [version.id])).get(version.id) ?? [];
+    const equipment = checkEquipment(needs, await loadHouseholdEquipment(ctx.tx, ctx.householdId));
     return {
       recipeId: recipe.id,
       title: version.title,
@@ -247,6 +270,8 @@ export const suggestionsRouter = router({
       exclusionHits: a.exclusionHits,
       dislikedIngredients: a.dislikedIngredients,
       exclusionCount: household.exclusions.length,
+      equipment,
+      equipmentUnreviewed: needs.some((n) => n.source === "curated_unreviewed"),
     };
   }),
 });
