@@ -65,10 +65,10 @@ Pre-0009 state = migrations 0001 to 0008. Applying 0009 produced:
 
 No existing policy, grant, or function is modified. The anonymous role has no privilege on any of the three tables (tested, including `equipment.types` through the API).
 
-## 6. Local test results (forced past the Turborepo cache; re-run at the final SHA at the Gate 5 sign-off)
+## 6. Local test results (forced past the Turborepo cache; final figures at `fdc95af`)
 
 - `pnpm check`: lint, typecheck, and format pass.
-- `pnpm turbo run test --force`: domain 413, database 127, API 444 (1 skipped capture helper), web 206: all pass.
+- `pnpm turbo run test --force`: domain 413, database 127, API 445 (1 skipped capture helper), web 212: all pass (final counts at `fdc95af`; the earlier 444 and 206 were at `589433b`, before the review fixes added tests).
 - `pnpm build`: passes. `pnpm --filter @smartpantry/web e2e`: 20 passed.
 - Migration tests: `packages/database/test/equipment.test.ts` (17 tests: additive scan, catalog diff, row hashes, round trip twice, failure injection, missing-curated-version failure, seed equals domain constants, grant matrix, anonymous denial, cross-household RLS, requirement insert rules, insert-only, cascade).
 - Mutation sanity: six deliberate breakages (unknown treated as blocked, filter ignored, equipment check skipped for exclusion hits, copy keeping curated provenance, an extra UPDATE grant on `recipe_equipment`, always-write upsert) were each caught by a failing test and reverted.

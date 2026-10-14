@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-14 (Task 010 at Implementation; decisions T010-D1 to T010-D4 approved)
+Last updated: 2026-10-14 (Task 010 at Closure, Gate 7: Portfolio PM Closure audit PASS; merge authority pending)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
-| Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008 and 009 Done; Task 010 at Implementation) |
+| Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008 and 009 Done; Task 010 at Closure; audit PASS, merge authority pending) |
 | Active task | Task 010 (equipment inventory and recipe filtering): `../tasks/010-equipment-inventory-and-recipe-filtering.md`. Implemented, hosted-verified (migration 0009 applied once to hosted development on 2026-10-14), Closure package audited; NOT Done: PR #7 is a draft and unmerged and the migration 0009 and API-contract-owner locks are held until the merge authority is recorded. Task 009 is Done |
-| Gate | Task 010 Hosted Verification PASSED (independent QA review of the evidence: Pass with changes, all made); Closure package prepared (`../tasks/010-equipment-inventory-and-recipe-filtering.md`, "Closure package"); waiting for the Portfolio PM's Closure audit. Not Done; PR #7 stays draft and unmerged |
+| Gate | Task 010 Hosted Verification PASSED (independent QA review of the evidence: Pass with changes, all made); Closure package prepared (`../tasks/010-equipment-inventory-and-recipe-filtering.md`, "Closure package"); Portfolio PM Closure audit (Gate 7) PASS 2026-10-14 after one consolidated correction pass and an independent Release Manager completeness check (Complete with corrections, all made). Not Done: PR #7 stays a draft and unmerged until the merge authority is recorded |
 | Owner | Delivery Lead |
 | Blockers | None |
 | Decisions needed | None open. Decided 2026-10-14 by the Portfolio PM: T010-D1 to T010-D4 (see below). Earlier: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3, T009-D1 to T009-D5 |
 | Latest CI | Task 010 draft PR #7 (not merged): product commit `fdc95af`, run 38591763050 passed; `6cd5632`, run 38595419978 passed; `ad5d7f7`, run 38596222108 passed (2026-10-14). `main` is unchanged at `57e4f5d`. `main` at closure merge commit `6dedff7` (PR 5, Task 009 Done update): run 38582178357 passed (2026-10-14). Task 009 merge commit `6b47ec2` (PR 4): run 38580466377 passed; PR 4 final head `461a8f9`: run 38579444487 passed |
 | Hosted verification | Task 010 (2026-10-14): migration 0009 applied once to the development Supabase project (15:52 UTC, direct connection, one transaction, approved blobs); Gate 6 PASSED on product commit `fdc95af`: preflight and post-checks clean (nothing removed or altered, all 18 pre-existing tables row-identical, 24 types and 32 curated tag rows), API and row-security phase 57 of 57 on the direct connection and on the confirmed Session pooler, signed-in Chrome pass 29 of 29 (keyboard, visible focus, axe with colour contrast), dark and mobile pass 18 of 18, exact cleanup counts. Record: `../tasks/010-hosted-verification-record.md`. Earlier: Task 009 (2026-10-14): migration 0008 applied once; Gate 6 passed on `ff88105` |
-| Next task | Task 010 Closure audit by the Portfolio PM, then (only with authorization) the merge sequence and Done recording. Task 011 is not started |
+| Next task | Task 010: the merge authority decision (mark PR #7 ready, merge with a merge commit, green CI on it), then the Done recording and release of the migration 0009 and API-contract-owner locks. Task 011 is not started and starts only after Done |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-14 (Task 010 at Implementation; decisions T010-D1 to T010-
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 010 | Implementation | Technical Lead seat, Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | Task 010 | Closure (audit PASS; merge pending) | Technical Lead seat, Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -151,7 +151,7 @@ Accepted by the Portfolio PM on 2026-10-13 as accepted residual risks, not as re
 | R5 | H4 steps 11 to 13 (confirm, change-and-undo link, undo) have no database-verified screen-reader evidence; two prepared sessions left no cooking record | ACCEPTED by the founder, 2026-10-13, and preserved by the Portfolio PM final audit as an accepted residual risk, NOT a test pass; no further H4 run is requested. Compensating evidence is automated only (hosted Chrome pass, API tests). A database-verified VoiceOver repeat would close it |
 | R6 | Task 009 manual VoiceOver pass of the Review pantry page was NOT run | ACCEPTED by the founder, 2026-10-14, as missing manual accessibility evidence, NOT a pass. Automated keyboard, axe, labeling, focus, and alert evidence stands. The founder will not be asked for another VoiceOver check. Does not cover hosted defect 7.6 |
 | R7 | The Task 009 hosted concurrency checks ran through the direct connection and the Session pooler (port 5432) only; the transaction-mode pooler (port 6543) was NOT tested | ACCEPTED by the Portfolio PM for the current scope (final Closure audit, 2026-10-14): direct and Session-pooler verification is sufficient for Task 009. Transaction-mode pooling is untested and MUST be tested before any deployment that uses it (the app's own connection uses `prepare: false` for that reason) |
-| L-010-1 | Task 010: the database does not cap a recipe version at 20 equipment requirements and does not stop a household member from adding a requirement row to an OLDER version of their own recipe by direct SQL (insert-only pattern, same as `recipe_ingredients`/`recipe_steps`; `recipe_equipment` has no UPDATE or DELETE grant) | ACCEPTED by the Portfolio PM at the Task 010 Closure audit, 2026-10-14, as a Low residual risk (own household only; the API and domain validate every supported write path); related to `H-R1-3`; a database limit is a later, separately approved hardening |
+| L-010-1 | Task 010: the database does not cap a recipe version at 20 equipment requirements and does not stop a household member from adding a requirement row to an OLDER version of their own recipe by direct SQL (insert-only pattern, same as `recipe_ingredients`/`recipe_steps`; `recipe_equipment` has no UPDATE or DELETE grant) | ACCEPTED by the Portfolio PM at the Task 010 Closure audit (PASS, 2026-10-14) as a Low residual risk (own household only; the API and domain validate every supported write path); related to `H-R1-3`; a database limit is a later, separately approved hardening |
 
 ## HARDENING FOLLOW-UP (required before production or broader release)
 
@@ -172,7 +172,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
 | 009 | Fullness bands and reconciliation | Closure | Done (2026-10-14, merged as `6b47ec2`) |
-| 010 | Equipment inventory and recipe filtering | Closure | Hosted Verification passed; waiting for the Portfolio PM's Closure audit |
+| 010 | Equipment inventory and recipe filtering | Closure | Hosted Verification passed; Closure audit PASS; merge authority pending |
 | 011 | Barcode-assisted entry | | Proposed |
 | 012 | Mobile client foundation | | Proposed |
 | 013 | Mobile offline read cache | | Proposed |
@@ -244,8 +244,9 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-14 | 010 | Specification (reviewed) | Design/Architecture (design note written; reviews pending) | Technical Lead seat (design note author session) | Portfolio PM: T010-D1 to T010-D4 approved with clarifications. Pending: independent Technical Lead design review; Independent QA testability review | Split trigger does not fire; objective authoring trigger S1 to S6 defined; migration 0009 and the contract owner reserved; Class A expected |
 | 2026-10-14 | 010 | Design/Architecture (design note written; reviews pending) | Implementation | Technical Lead seat (design note); Domain/API Engineer, Client Engineer | Independent Technical Lead design review: Approve with changes (no Critical or High); Independent QA testability review: Approve with changes (no Critical); all changes made as amendments A1 to A15 | Split trigger does not fire; Class A boundary confirmed; objective authoring trigger S1 to S6 tightened; no founder decision reopened |
 | 2026-10-14 | 010 | Implementation | Implementation complete; Independent QA and Technical Lead code review done (changes made); awaiting Portfolio PM decision on the migration package | Domain/API Engineer, Client Engineer | Technical Lead code review (independent): Approve with changes (no Critical or High); Independent QA (Gate 5): Pass with changes (no Critical or High); all changes made, including a keyboard-focus fix in the Preferences equipment section | Split trigger S1 to S6 did not fire; AC20 hosted Chrome pass (keyboard, focus ring, contrast) still pending Gate 6; migration 0009 NOT applied |
-| 2026-10-14 | 010 | Implementation (complete; Gate 5 passed with changes) | Hosted Verification (passed) | Release Manager (apply and verification), Independent QA (evidence review) | Portfolio PM: migration 0009 approved (Class A, hosted development); Independent QA review of the hosted evidence: Pass with changes (no Critical or High; two Mediums fixed with extra evidence) | Applied once; Gate 6 on direct and Session pooler; signed-in Chrome pass incl. keyboard, focus, contrast in light, dark, and mobile; no transaction-mode pooling (R7); no VoiceOver (R6); curated tags still unreviewed (D6 open) |
+| 2026-10-14 | 010 | Implementation (complete; Gate 5 passed with changes) | Hosted Verification (passed; historical row: at that time the Closure audit had not been done) | Release Manager (apply and verification), Independent QA (evidence review) | Portfolio PM: migration 0009 approved (Class A, hosted development); Independent QA review of the hosted evidence: Pass with changes (no Critical or High; two Mediums fixed with extra evidence) | Applied once; Gate 6 on direct and Session pooler; signed-in Chrome pass incl. keyboard, focus, contrast in light, dark, and mobile; no transaction-mode pooling (R7); no VoiceOver (R6); curated tags still unreviewed (D6 open) |
+| 2026-10-14 | 010 | Hosted Verification (passed) | Closure (audit PASS; merge pending) | Delivery Lead; Portfolio PM audit | Portfolio PM Closure audit (Gate 7): PASS after one consolidated correction pass (Closure package rewritten to the 11-section format; stale statements corrected; PR #7 title and description corrected; hosted-record appendix added; residual L-010-1 recorded) and an independent Release Manager completeness check (Complete with corrections; two Medium contradictions and four Low items, all fixed). R1 to R7 and `H-R1-3` retained exactly (R6 founder-accepted missing VoiceOver evidence, not a pass; R7 blocks only transaction-mode deployment); D6, D12 and the pre-launch items remain OPEN; no text implies the curated tags were reviewed | Not Done: PR #7 is a draft and unmerged; locks held; Task 011 not started. Pass requires the merge sequence, green CI on the merge commit, and the Done recording to be completed under a recorded merge authority |
 
 ## Latest consolidated report
 
-Task 008 (Done): `../tasks/008-confirmed-cooking-deductions.md`, "Closure package" and the sections after it. Task 009 (Done): `../tasks/009-fullness-bands-and-reconciliation.md`, section "Closure package (2026-10-14)" and the sections after it. Task reports follow `phase-gates.md`.
+Task 008 (Done): `../tasks/008-confirmed-cooking-deductions.md`, "Closure package" and the sections after it. Task 009 (Done): `../tasks/009-fullness-bands-and-reconciliation.md`, section "Closure package (2026-10-14)" and the sections after it. Task 010 (Closure audit PASS, not yet Done): `../tasks/010-equipment-inventory-and-recipe-filtering.md`, section "Closure package (2026-10-14)", with `../tasks/010-hosted-verification-record.md`. Task reports follow `phase-gates.md`.
