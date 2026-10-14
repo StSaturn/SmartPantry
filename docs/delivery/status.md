@@ -17,7 +17,7 @@ Last updated: 2026-10-14 (Task 009 Done: PR 4 merged as 6b47ec2, CI green on the
 | Owner | Delivery Lead |
 | Blockers | None |
 | Decisions needed | None open for the founder. Task 010 will batch its own founder decisions (for example Q-EQUIP) at its Specification gate |
-| Latest CI | `main` at merge commit `6b47ec2` (PR 4, Task 009): run 38580466377 passed (2026-10-14). PR 4 final head `461a8f9`: run 38579444487 passed. The Done documentation update is checked by its own pull request; its merge-commit run is recorded in the task file |
+| Latest CI | `main` at closure merge commit `6dedff7` (PR 5, Task 009 Done update): run 38582178357 passed (2026-10-14). Task 009 merge commit `6b47ec2` (PR 4): run 38580466377 passed; PR 4 final head `461a8f9`: run 38579444487 passed |
 | Hosted verification | Task 009 (2026-10-14): migration 0008 applied once to the development Supabase project; Gate 6 PASSED on the final product code `ff88105` (direct and confirmed Session pooler, Task 008 regression, fresh-server browser pass, lock timeout verified on the real service); manual VoiceOver NOT RUN (founder-accepted, R6); cleanup exact. Migrations 0001 to 0008 are applied there. Task 008 (2026-10-13): migration 0007 applied, hosted verification passed |
 | Next task | Task 010 (equipment inventory and recipe filtering) is named next. It is NOT started and begins at Intake with its own approvals |
 
