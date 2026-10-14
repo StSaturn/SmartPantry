@@ -34,8 +34,11 @@ size and usable amount are known.
 ## Equipment
 
 - `EquipmentType`: oven, grill, knife, Dutch oven, sheet pan, mixer, etc.
+  (Task 010 implements 24 project-authored types as shared, read-only reference data; names and groups only.)
 - `HouseholdEquipment`: type, count, size/capacity, material, capabilities,
   preferred flag, and notes
+  (Task 010 implements only the state per type: Have, Have and preferred, Don't have, or Not sure
+  (no record). Counts, sizes, materials, capabilities, and notes are deferred.)
 
 ## Recipes
 
@@ -44,6 +47,7 @@ size and usable amount are known.
 - `RecipeIngredient`: ingredient, amount, unit, preparation, optional group
 - `RecipeStep`: ordered instruction with timing and equipment references
 - `RecipeEquipment`: required or optional capability
+  (Task 010 implements `RecipeEquipment` per recipe VERSION as required or optional equipment TYPES, with a source of `curated_unreviewed` or `user`; it does not implement capabilities.)
 - `RecipeConstraint`: diet, allergen, cuisine, time, or skill metadata
 
 ## Planning and shopping

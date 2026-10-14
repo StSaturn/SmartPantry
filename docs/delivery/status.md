@@ -13,13 +13,13 @@ Last updated: 2026-10-14 (Task 010 at Implementation; decisions T010-D1 to T010-
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008 and 009 Done; Task 010 at Implementation) |
 | Active task | Task 010 (equipment inventory and recipe filtering): `../tasks/010-equipment-inventory-and-recipe-filtering.md`. Intake only: no migration number reserved, no code changed. Task 009 is Done |
-| Gate | Task 010 Implementation (slice A first). Design/Architecture passed: independent Technical Lead and QA testability reviews both Approve with changes, all changes made (design amendments A1 to A15). Split trigger does not fire; Class A expected |
+| Gate | Task 010 Implementation complete locally (slices A and B, split trigger S1 to S6 did not fire); independent Technical Lead code review and Independent QA (Gate 5) pending; migration 0009 approval package prepared, NOT applied to hosted |
 | Owner | Delivery Lead |
 | Blockers | None |
 | Decisions needed | None open. Decided 2026-10-14 by the Portfolio PM: T010-D1 to T010-D4 (see below). Earlier: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3, T009-D1 to T009-D5 |
 | Latest CI | `main` at closure merge commit `6dedff7` (PR 5, Task 009 Done update): run 38582178357 passed (2026-10-14). Task 009 merge commit `6b47ec2` (PR 4): run 38580466377 passed; PR 4 final head `461a8f9`: run 38579444487 passed |
 | Hosted verification | Task 009 (2026-10-14): migration 0008 applied once to the development Supabase project; Gate 6 PASSED on the final product code `ff88105` (direct and confirmed Session pooler, Task 008 regression, fresh-server browser pass, lock timeout verified on the real service); manual VoiceOver NOT RUN (founder-accepted, R6); cleanup exact. Migrations 0001 to 0008 are applied there. Task 008 (2026-10-13): migration 0007 applied, hosted verification passed |
-| Next task | Task 010 Implementation, only after the design reviews pass. Hosted application of 0009 only after the Portfolio PM approves the exact prepared migration package. Task 011 is not started |
+| Next task | Task 010: independent reviews, then the Portfolio PM's decision on the exact migration 0009 package (`../tasks/010-migration-0009-approval-package.md`); nothing is applied to hosted before that approval. Task 011 is not started |
 
 ## Oversight
 

@@ -1,6 +1,6 @@
 # Task 010: Equipment inventory and recipe filtering
 
-- Status: Design/Architecture passed 2026-10-14 (T010-D1 to T010-D4 approved by the Portfolio PM; independent Technical Lead and QA testability reviews: Approve with changes, all resolved); ready for Implementation
+- Status: Implementation complete locally 2026-10-14 (slices A and B within the split trigger); independent Technical Lead code review and Independent QA pending; migration 0009 approval package prepared, NOT applied to hosted
 - Owner:
 - Related decision/docs: `product/roadmap.md` (Phase 2, P1; D4), `product/user-stories.md` US-2.3, `product/mvp.md` ("Equipment (Phase 2)"), `product/user-flows.md` (first useful recipe), `architecture/data-model.md` (Equipment, Recipes), `delivery/phase-2-plan.md` (Task 010, Q-EQUIP, acceptance journey steps 1 and 4), `tasks/005-recipes-and-servings.md` and `tasks/006-pantry-matching-and-suggestions.md` (recipes, suggestions, the time-filter rule this task mirrors), `delivery/status.md` (residual risks R1 to R7, `H-R1-3`)
 
@@ -279,6 +279,64 @@ Independent Technical Lead design review (Approve with changes; no Critical or H
 - A13 (TL 4, 5). Section 1 corrected: the only foreign keys are from `recipe_equipment` to `recipe_versions` and `equipment_types`, and from `household_equipment` to `households` and `equipment_types`; `CREATE TABLE` takes a brief lock on the referenced tables, harmless on hosted development. `equipment_types.sort_order` uses gapped values (10, 20, ... 240) with NO unique constraint so a later type (a Wok or Griddle) can be inserted without renumbering.
 - A14 (TL 8, 9). `optionalLacking` includes unrecorded optional types, so "works without <type>" does not imply the household lacks it; the wording tests record this as intentional. A copy of a curated recipe stores the project-authored tags as `source = 'user'` with no unreviewed label (AC11); they remain project-authored guesses that the user can see and, with slice B, edit.
 - A15 (QA F13, F14). Hosted additions for the later Gate 6 script: a `recipe_equipment` insert-denial check for a curated version; the grant matrix read from `information_schema` on hosted; 24 type rows and 32 curated tag rows post-apply; object hashes of 0001 to 0008 compared to the pre-apply snapshot; cleanup counts proving the 32 curated tag rows are untouched (they are not test data). Wording and accessibility oracles: the "safe" and "allergen" scan covers every exported constant AND the rendered text of the four screens (only the disclaimer may contain "safe"); state words are asserted as text; jsdom axe does not evaluate contrast (the existing tests disable it), so contrast is covered in the hosted Chrome pass.
+
+## Implementation status (2026-10-14)
+
+Branch `task-010-intake`; slice A tip tagged `task-010-slice-a` (`21ac876`), product tip `589433b` at the time of writing. Nothing applied to hosted. The binding split trigger was checked at the slice boundary and at the end:
+
+| Trigger | Evidence | Result |
+| --- | --- | --- |
+| S1 (Class B element, or any change to `recipes`, `recipe_versions`, an existing policy, grant, constraint, or trigger) | migrations diff vs `main` is two new files; additive scan, catalog diff, and row hashes in `packages/database/test/equipment.test.ts`; migrations `0001` to `0008` tree unchanged | does not fire |
+| S2 (existing `recipes.*` procedure meaning changed) | `recipes.create` and `recipes.update` gained one OPTIONAL input; all earlier `recipes` tests pass unmodified | does not fire |
+| S3 (slice B files and size) | `git diff --numstat task-010-slice-a..HEAD -- . ':!**/*.test.*' ':!**/test/**' ':!docs/**'`: `recipe-form.tsx` +58/-1, `recipes.ts` +27/-5, `validation.ts` +11/-0 = 96 added lines, exactly the three allowed files | does not fire |
+| S4 (slice A green and committed first) | tag `task-010-slice-a` at `21ac876`: `pnpm check`, forced tests (domain 413, database 127, API 435, web 200), build, e2e 19 passed | does not fire |
+| S5 (a slice A test edited or failing) | `git diff --name-status --diff-filter=M task-010-slice-a..HEAD` lists no test file; every slice A test passes at HEAD | does not fire |
+| S6 (table, route, dependency) | no `package.json` or lockfile diff; no new table beyond 0009 or route | does not fire |
+
+Go/no-go: slice A complete 2026-10-14 (go for slice B); slice B complete 2026-10-14 within S1 to S6. Authoring stays in 010 and does not move to 010b.
+
+### What was built
+
+- Migration `0009_equipment.sql` and `.down.sql` (three new tables, policies, grants, 24 type rows, 32 curated tag rows); Drizzle mirror in `packages/database/src/schema.ts`.
+- `packages/domain/src/equipment.ts`: catalog, `normalizeRequirements`, `chooseEquipmentState`, `checkEquipment`, wording constants, `describeEquipment`, and the curated tags; exports in `index.ts`.
+- `packages/api/src/equipment.ts` (`equipment.types`, `list`, `set`), the filter and new fields in `suggestions.list` and `suggestions.explain`, requirements in `recipes.get`, copied by `recipes.copy`, carried by `recipes.update`, and (slice B) the optional `equipment` input on `recipes.create` and `recipes.update`.
+- Web: `EquipmentSection` on the Preferences page, equipment labels, the hidden list and the "every recipe is hidden" state on "What can I cook tonight?", the Equipment section on recipe detail, and (slice B) the Equipment field in the recipe form.
+- Tests: domain `equipment.test.ts`; database `equipment.test.ts`; API `equipment.test.ts`, `equipment-equivalence.test.ts` (golden captured from the Task 009 product code), `equipment-authoring.test.ts`, and three new rows in `boundary.test.ts`; web `equipment-ui.test.tsx`, `equipment-authoring-ui.test.tsx`; one more signed-out e2e spec. Existing web fixtures gained the new response fields.
+- Unchanged and pinned (identical blobs on `main` and the branch): `packages/api/src/{cooking,pantry,shopping}.ts`, `packages/domain/src/{matching,cooking,reconcile,shortfall,shopping,fullness,pantry}.ts`, migrations `0001` to `0008`.
+
+### Assumptions and deviations from the design (recorded)
+
+- The N+1 test compares 12 and 42 candidate recipes (the curated set is always 12, so the design's "3 and 30" is not constructible); it asserts exactly one query on each equipment table at both sizes.
+- The golden fixture was captured in the working tree before any product change (`git diff 57e4f5d -- packages apps` empty at capture time, so the product code is that of `57e4f5d`), not from a separate worktree.
+- On "What can I cook tonight?" the unreviewed-tags note shows when a SHOWN recipe carries curated tags; when only hidden recipes are curated-tagged and the hidden list is closed, the note is not shown until the list is opened (the hidden list itself carries the per-recipe flag).
+- Playwright e2e stays signed-out only (design amendment A3); the signed-in keyboard pass, visible focus, and contrast are for the hosted Chrome pass.
+- Sort orders are 10 to 240 with no unique constraint (A13).
+
+### Traceability matrix (draft; Independent QA confirms at Gate 5)
+
+| AC | Evidence |
+| --- | --- |
+| AC1 | database `equipment.test.ts` (grants, write denial, anon denial); API `equipment.types`; `boundary.test.ts`; domain catalog tests |
+| AC2 | API `equipment.set` tests; web `EquipmentSection` tests (save, polite status) |
+| AC3 | domain `chooseEquipmentState`; database `check` test; API preferred refusals; web checkbox tests |
+| AC4 | API "hides nothing for a household that has recorded nothing"; domain "never blocks an empty household" |
+| AC5 | API block, independence, and time-filter tests; domain required-wins and blocking tests |
+| AC6 | API counts and `includeHidden`; web hidden list, all-hidden, and mixed variants; equivalence test for the unchanged fields |
+| AC7, AC8 | domain `describeEquipment`; API labels; web labels |
+| AC9 | API soft-equipment and same-order tests; web labels; equivalence test |
+| AC10 | API `recipes.get`; web recipe detail tests (words, "equipment not given", archived) |
+| AC11 | API copy and edit tests; database cascade; authoring tests (slice B clause: requirements-only edit) |
+| AC12 | database seed-vs-constants and row-hash tests; domain tag tests |
+| AC13 | `equipment-authoring.test.ts`; `equipment-authoring-ui.test.tsx` |
+| AC14 | domain wording tests; web safety-claim scans of the equipment text |
+| AC15 | `boundary.test.ts` (signed-out, expired, per procedure); database RLS tests; API isolation, no-household, and log-capture tests; signed-out e2e |
+| AC16 | domain `checkEquipment` tests |
+| AC17 | `equipment-equivalence.test.ts` (three households against the Task 009 golden) and every earlier suite passing unmodified |
+| AC18 | database migration tests; approval package section 4 |
+| AC19 | domain order-independence tests; API no-op test (row count and `updated_at`) |
+| AC20 | web axe, roles, keyboard, polite-status tests; hosted Chrome pass (pending Gate 6) |
+
+### Hosted items not yet shown (Gate 6, after the Portfolio PM approves the migration package): preflight and apply, catalog snapshots, grant matrix on hosted, anonymous and cross-household denial on hosted, the filter on real data through direct and Session pooler, the signed-in Chrome pass (keyboard, focus ring, contrast), and exact cleanup counts.
 
 ## Claude implementation prompt
 
