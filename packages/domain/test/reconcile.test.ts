@@ -102,7 +102,6 @@ describe("estimateFromFullness (AC2, AC3, AC17)", () => {
     ["mostly_full", "750"],
     ["half", "500"],
     ["low", "200"],
-    ["empty", "0"],
   ] as const)("%s of 1 kg is %s g, exactly and labelled estimated", (band, value) => {
     const q = estimateFromFullness(band, size("1 kg"));
     expect(q).toMatchObject({
@@ -114,6 +113,31 @@ describe("estimateFromFullness (AC2, AC3, AC17)", () => {
       issues: [],
     });
     expect(isFullnessDerived(q)).toBe(true);
+  });
+
+  it("empty is a confirmed zero, not an estimate, with or without a package size (Technical Lead finding 1)", () => {
+    const withSize = estimateFromFullness("empty", size("1 kg"));
+    expect(withSize).toMatchObject({
+      value: "0",
+      unit: "g",
+      confidence: "confirmed",
+      fullness: "empty",
+      issues: [],
+    });
+    expect(isKnownEmpty(withSize)).toBe(true);
+    expect(isFullnessDerived(withSize)).toBe(false);
+    const without = estimateFromFullness("empty", null);
+    expect(without).toMatchObject({ value: null, confidence: "confirmed", fullness: "empty" });
+    expect(isKnownEmpty(without)).toBe(true);
+    const viaBand = ok(
+      applyFullnessBand({ ...state("700 g"), packageSize: size("1 kg") }, "empty", {
+        acknowledged: true,
+        strict: false,
+      }),
+    );
+    expect(viaBand.quantity).toEqual(withSize);
+    // A size change never turns a known empty back into an estimate.
+    expect(ok(applyPackageSize(viaBand, size("2 kg"))).quantity).toEqual(withSize);
   });
 
   it("is exact for awkward sizes and never rounds in storage", () => {
@@ -307,6 +331,33 @@ describe("reconcileItem (AC10, AC11)", () => {
       ok(reconcileItem(sized, { kind: "adjust", fullness: "low", acknowledgeReplaceExact: true }))
         .quantity.value,
     ).toBe("200");
+  });
+
+  it("adjust with fullness text uses the stored package size, and needs the acknowledgement over an exact amount (Technical Lead finding 2)", () => {
+    const sized = { ...state(""), packageSize: size("1 kg") };
+    const r = ok(reconcileItem(sized, { kind: "adjust", amount: "half full" }));
+    expect(r.quantity).toMatchObject({ value: "500", confidence: "estimated", fullness: "half" });
+    const exact = { ...state("700 g"), packageSize: size("1 kg") };
+    expect(reconcileItem(exact, { kind: "adjust", amount: "half full" })).toEqual({
+      ok: false,
+      error: "REPLACE_EXACT_ACK_REQUIRED",
+    });
+    expect(
+      ok(
+        reconcileItem(exact, {
+          kind: "adjust",
+          amount: "half full",
+          acknowledgeReplaceExact: true,
+        }),
+      ).quantity.value,
+    ).toBe("500");
+    expect(
+      reconcileItem(state("700 g"), {
+        kind: "adjust",
+        amount: "half full",
+        acknowledgeReplaceExact: true,
+      }),
+    ).toEqual({ ok: false, error: "PACKAGE_SIZE_REQUIRED" });
   });
 
   it("empty is zero when the unit is known, and a known empty otherwise (AC10)", () => {

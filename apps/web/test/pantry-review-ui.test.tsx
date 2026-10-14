@@ -204,6 +204,32 @@ describe("PantryReview", () => {
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("confirmed"));
   });
 
+  it("a write that committed is reported as saved even if the refresh then fails, and the tick resets with the fullness", async () => {
+    const user = userEvent.setup();
+    api.pantry.reviewList.query
+      .mockResolvedValueOnce([item()])
+      .mockRejectedValueOnce(new TypeError("fetch failed"));
+    render(<PantryReview />);
+    await screen.findByRole("heading", { name: "Pantry" });
+    await user.click(screen.getByRole("button", { name: /Confirm/ }));
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        /Flour confirmed.*could not be refreshed/,
+      ),
+    );
+    cleanup();
+    api.pantry.reviewList.query.mockResolvedValue([
+      item({ quantity: toStoredQuantity(parseQuantity("700 g")), packageSize: size("1 kg") }),
+    ]);
+    render(<PantryReview />);
+    await screen.findByRole("heading", { name: "Pantry" });
+    await user.click(screen.getByRole("button", { name: /Adjust/ }));
+    await user.selectOptions(screen.getByLabelText("Or how full it is"), "half");
+    await user.click(screen.getByLabelText(/Replace the exact amount/));
+    await user.selectOptions(screen.getByLabelText("Or how full it is"), "low");
+    expect(screen.getByLabelText(/Replace the exact amount/)).not.toBeChecked();
+  });
+
   it("explains a stale row with an alert, reloads, and nothing is announced as saved", async () => {
     const user = userEvent.setup();
     api.pantry.reconcile.mutate.mockRejectedValue(apiError("CONFLICT", "STALE"));

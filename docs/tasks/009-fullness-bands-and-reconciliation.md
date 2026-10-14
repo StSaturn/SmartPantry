@@ -292,3 +292,16 @@ Traceability (AC -> local evidence; QA rows are added by Independent QA):
 - AC16: database `package-size.test.ts` (additive scan, catalog diff, down and up, mid-failure).
 - AC17: domain exact-decimal tests; fold equals stored in API tests.
 - AC18: web axe tests, keyboard test; manual VoiceOver is a Hosted Verification item with database verification before cleanup.
+
+### Technical Lead code review (independent session, 2026-10-13): Approve with changes, all required changes made
+
+Reviewed the diff against `main` at `2157172`. No Blocker or High finding. Required changes and dispositions:
+
+- Finding 1 (Medium): "empty" behaved differently with and without a package size (an estimate versus a confirmed zero). Fixed: an explicit empty is always a confirmed zero (a number only when the unit is known) through every path, including a size change afterwards; tested. This clarifies AC2: the empty band is not an estimate.
+- Finding 2 (Medium): reconcile "adjust" with typed fullness text such as "half full" ignored a stored package size. Fixed: it follows the band rules (estimate with the stored size, acknowledgement over an exact amount, `PACKAGE_SIZE_REQUIRED` without a size); tested.
+- Finding 3 (Low): a failed list refresh after a committed write was shown as a failed write. Fixed: the write is reported as saved, with a refresh message; tested.
+- Finding 4 (Low): the replace-exact tick stayed ticked when the fullness changed. Fixed; tested.
+- Finding 5 (Low, accepted): `updatePayload` sends the acknowledgement whenever a band replaces a numeric amount, even if no size is present; the server then leaves the exact amount unchanged without an error. Recorded as a known small silent case in the pantry form.
+- Finding 6 (Low, recorded deviation from design section 4): `reviewList` orders `needsReview` first, then name; it does not separate approximate, estimated, and unknown within the first group. The review page groups by location.
+
+Local gates after the fixes: `pnpm check` pass; tests domain 375, database 102, API 267, web 135; build pass; Playwright 19 of 19.

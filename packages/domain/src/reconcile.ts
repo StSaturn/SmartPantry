@@ -86,6 +86,19 @@ function sizeToQuantity(size: PackageSize): Quantity {
 
 /** The estimate for a fullness band, or the uncertain quantity when no size is known (AC2, AC3). */
 export function estimateFromFullness(band: FullnessBand, size: PackageSize | null): StoredQuantity {
+  // Empty is not an estimate: the user is saying there is none. It is a confirmed zero, with a
+  // number only when the unit is known, so every path to "empty" behaves the same.
+  if (band === "empty") {
+    return {
+      value: size === null ? null : "0",
+      unit: size === null ? null : size.unit,
+      displayUnit: size === null ? null : size.displayUnit,
+      fullness: "empty",
+      confidence: "confirmed",
+      issues: [],
+      originalText: FULLNESS_LABELS.empty,
+    };
+  }
   const q = toStoredQuantity(
     quantityFromFullness(band, size === null ? null : sizeToQuantity(size), FULLNESS_LABELS[band]),
   );
@@ -279,6 +292,13 @@ export function reconcileItem(
   if (action.amount === undefined) return err("AMOUNT_INVALID");
   const built = buildStoredQuantity(action.amount, undefined, action.ounceKind);
   if (built.value === null && built.fullness === "unknown") return err("AMOUNT_INVALID");
+  if (built.value === null) {
+    // Text such as "half full": a fullness choice, so it follows the same rules as the band selector.
+    return applyFullnessBand(state, built.fullness, {
+      acknowledged: action.acknowledgeReplaceExact === true,
+      strict: true,
+    });
+  }
   const next = { ...state, quantity: built };
   if (!dimensionsAgree(built, state.packageSize ?? null)) return err("PACKAGE_SIZE_UNIT_MISMATCH");
   return ok(next);

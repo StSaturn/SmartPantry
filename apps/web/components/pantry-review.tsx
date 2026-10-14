@@ -122,7 +122,10 @@ function Row({
                 <select
                   id={`${id}-band`}
                   value={fullness}
-                  onChange={(e) => setFullness(e.target.value as Band)}
+                  onChange={(e) => {
+                    setFullness(e.target.value as Band);
+                    setAck(false);
+                  }}
                 >
                   {(Object.keys(FULLNESS_LABELS) as Band[]).map((k) => (
                     <option key={k} value={k}>
@@ -193,19 +196,29 @@ export function PantryReview() {
     if (busyId !== null) return;
     setBusyId(item.id);
     setActionError(null);
+    let saved: PantryItemDTO | null = null;
     try {
       const r = await api.pantry.reconcile.mutate({
         id: item.id,
         expectedUpdatedAt: item.updatedAt,
         action,
       });
+      saved = r.item;
       setStatus(done(r.item));
-      setItems((await api.pantry.reviewList.query()) as ReviewItem[]);
     } catch (e) {
       const err = toScreenError(e);
       setActionError(err);
       setStatus("");
       if (err.kind === "stale") await load();
+    }
+    if (saved !== null) {
+      // The write already committed; a failed refresh must not be reported as a failed write.
+      try {
+        setItems((await api.pantry.reviewList.query()) as ReviewItem[]);
+      } catch {
+        setStatus(`${done(saved)} The list could not be refreshed; use Refresh the list.`);
+        setActionError({ kind: "offline" });
+      }
     }
     setBusyId(null);
   }
