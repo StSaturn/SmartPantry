@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, isNull, or } from "drizzle-orm";
 import {
   ingredients,
   preferenceProfiles,
+  recipeEquipment,
   recipeIngredients,
   recipeSteps,
   recipeVersions,
@@ -10,14 +11,18 @@ import {
   type Db,
 } from "@smartpantry/database";
 import {
+  EQUIPMENT_TYPE_IDS,
+  equipmentName,
   matchIngredient,
   normalizeRecipeAmount,
   parseRecipeAmount,
+  type EquipmentRequirement,
   type IngredientRef,
   type MeasurementSystem,
   type RecipeDietaryTag,
 } from "@smartpantry/domain";
 import { assertFound } from "./authz";
+import { loadHouseholdEquipment, loadRequirements } from "./equipment";
 import { householdProcedure, router } from "./trpc";
 import {
   MAX_PRIVATE_RECIPES,
@@ -117,6 +122,7 @@ async function writeVersion(
   recipeId: string,
   versionNumber: number,
   content: Content,
+  requirements: readonly EquipmentRequirement[] = [],
 ): Promise<void> {
   const lines = await prepareLines(tx, content);
   const [version] = await tx
@@ -142,6 +148,17 @@ async function writeVersion(
   await tx
     .insert(recipeSteps)
     .values(content.steps.map((instruction, i) => ({ versionId, position: i + 1, instruction })));
+  // Requirements belong to this version (immutable like its lines); they are user data, so a copy
+  // of a curated recipe does not carry the curated "unreviewed" provenance.
+  if (requirements.length > 0)
+    await tx.insert(recipeEquipment).values(
+      requirements.map((r) => ({
+        versionId,
+        equipmentTypeId: r.typeId,
+        requirement: r.requirement,
+        source: "user" as const,
+      })),
+    );
   await tx
     .update(recipes)
     .set({ currentVersionId: versionId, updatedAt: new Date() })
@@ -174,7 +191,8 @@ async function loadContent(tx: Db, versionId: string) {
     .from(recipeSteps)
     .where(eq(recipeSteps.versionId, versionId))
     .orderBy(asc(recipeSteps.position));
-  return { version: assertFound(version), lines, steps };
+  const requirements = (await loadRequirements(tx, [versionId])).get(versionId) ?? [];
+  return { version: assertFound(version), lines, steps, requirements };
 }
 
 function contentFrom(loaded: Awaited<ReturnType<typeof loadContent>>): Content {
@@ -217,7 +235,13 @@ async function nextVersionNumber(tx: Db, recipeId: string): Promise<number> {
   return (latest?.n ?? 0) + 1;
 }
 
-async function createPrivate(tx: Db, access: Access, content: Content, copiedFrom: string | null) {
+async function createPrivate(
+  tx: Db,
+  access: Access,
+  content: Content,
+  copiedFrom: string | null,
+  requirements: readonly EquipmentRequirement[] = [],
+) {
   const [{ n } = { n: 0 }] = await tx
     .select({ n: count() })
     .from(recipes)
@@ -233,7 +257,7 @@ async function createPrivate(tx: Db, access: Access, content: Content, copiedFro
     })
     .returning({ id: recipes.id });
   const id = assertFound(row).id;
-  await writeVersion(tx, access, id, 1, content);
+  await writeVersion(tx, access, id, 1, content, requirements);
   return { id, versionNumber: 1 };
 }
 
@@ -290,6 +314,9 @@ export const recipesRouter = router({
       .from(preferenceProfiles)
       .where(eq(preferenceProfiles.householdId, ctx.householdId));
     const v = loaded.version;
+    const mine = new Map(
+      (await loadHouseholdEquipment(ctx.tx, ctx.householdId)).map((h) => [h.typeId, h] as const),
+    );
     return {
       id: recipe.id,
       visibility: recipe.visibility,
@@ -323,6 +350,20 @@ export const recipesRouter = router({
         linked: l.ingredientId !== null,
       })),
       steps: loaded.steps.map((s) => ({ position: s.position, instruction: s.instruction })),
+      // Requirements of THIS version, in catalog order, with the household's answer for each.
+      equipment: [...loaded.requirements]
+        .sort((a, b) => EQUIPMENT_TYPE_IDS.indexOf(a.typeId) - EQUIPMENT_TYPE_IDS.indexOf(b.typeId))
+        .map((r) => {
+          const h = mine.get(r.typeId);
+          return {
+            typeId: r.typeId,
+            name: equipmentName(r.typeId),
+            requirement: r.requirement,
+            source: r.source,
+            state: h ? h.state : ("unsure" as const),
+            preferred: h?.preferred ?? false,
+          };
+        }),
     };
   }),
 
@@ -363,7 +404,8 @@ export const recipesRouter = router({
       return { id, versionNumber: current.version.versionNumber, changed: false };
     }
     const next = await nextVersionNumber(ctx.tx, id);
-    await writeVersion(ctx.tx, ctx, id, next, content as Content);
+    // The edit does not change requirements (slice A): the new version carries the current ones forward.
+    await writeVersion(ctx.tx, ctx, id, next, content as Content, current.requirements);
     return { id, versionNumber: next, changed: true };
   }),
 
@@ -377,6 +419,7 @@ export const recipesRouter = router({
       ctx,
       { ...content, title: `${content.title} (copy)`.slice(0, 120) },
       source.id,
+      loaded.requirements,
     );
     return copy;
   }),

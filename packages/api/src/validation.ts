@@ -210,6 +210,16 @@ export const listRecipesInput = z
   .object({ scope: z.enum(["all", "curated", "mine"]).default("all") })
   .default({ scope: "all" });
 
+// ---- Equipment --------------------------------------------------------------
+
+/** `typeId` is a bounded string checked against the catalog by the domain, so errors are stable codes. */
+export const equipmentSetInput = z.object({
+  typeId: z.string().min(1).max(80),
+  state: z.enum(["have", "unavailable", "unsure"]),
+  /** Omitted means false. Only valid with `have`. */
+  preferred: z.boolean().optional(),
+});
+
 // ---- Suggestions ------------------------------------------------------------
 
 const servingsField = z.number().int("Servings must be a whole number.").min(1).max(100);
