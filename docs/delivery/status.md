@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-14 (Task 009 hosted verification found defect 7.6; Implementation reopened; migration 0008 applied to hosted development)
+Last updated: 2026-10-14 (Task 009 defect 7.6 fixed and re-verified on hosted; waiting for the Portfolio PM delta audit)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 Done; Task 009 through Gate 5, migration 0008 approved, Hosted Verification next) |
-| Active task | Task 009: `../tasks/009-fullness-bands-and-reconciliation.md`. Migration `0008_package_size` was APPLIED once to hosted development on 2026-10-14 (not reapplied or edited). Implementation is REOPENED for hosted defect 7.6 (lock timeout) and two Low UI findings; fix at product commit `ff88105`; draft pull request 4 |
-| Gate | Task 009 Implementation (reopened): independent Technical Lead review and Independent QA verification, then a hosted rerun on both connection modes, then a focused Portfolio PM delta audit. The migration approval lineage is superseded for the changed product files; the two 0008 blobs are unchanged |
+| Active task | Task 009: `../tasks/009-fullness-bands-and-reconciliation.md`. Migration `0008_package_size` applied once to hosted development on 2026-10-14 (blobs unchanged, not reapplied). Defect 7.6 fixed at product commit `ff88105` and re-verified on hosted. Draft pull request 4, not merged |
+| Gate | Task 009 awaiting the Portfolio PM focused delta audit (`../tasks/009-delta-audit-package.md`). Gates 1 to 5 re-passed for the reopened scope; Gate 6 passed on the final code; manual VoiceOver NOT RUN (founder-accepted, R6) |
 | Owner | Delivery Lead |
-| Blockers | Defect 7.6 fix must be reviewed, verified by QA, and re-verified on hosted (direct and Session pooler); Task 008 regression reruns to finish; Portfolio PM delta audit of the changed product files |
+| Blockers | Portfolio PM delta audit of the three changed product files (renews the superseded lineage); then Closure review. Nothing else |
 | Decisions needed | None open for the founder. Decided 2026-10-13: T009-D1 to T009-D5 (see below), and earlier Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3 |
 | Latest CI | Task 009 draft pull request 4 head `2aa5f95`: run 38490936720 passed (2026-10-13). `main` at `fbbec12`: run 38484635256 passed (Task 008 final documentation) |
 | Hosted verification | Task 008 (2026-10-13): migration 0007 applied to the development Supabase project; hosted checks, concurrency (direct and Session pooler), signed-in Chrome pass, and exact cleanup complete; accepted residual risks R1 to R5. Migrations 0001 to 0007 are applied there |
-| Next task | Task 009 Hosted Verification, then Closure. PR 4 is not merged and Task 009 is not Done |
+| Next task | Task 009 Closure review after the delta audit. PR 4 is not merged and Task 009 is not Done |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-14 (Task 009 hosted verification found defect 7.6; Impleme
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 009 | Implementation (reopened) | Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | Task 009 | Awaiting Portfolio PM delta audit | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -146,7 +146,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
-| 009 | Fullness bands and reconciliation | Implementation (reopened) | Active; migration 0008 applied to hosted development; hosted defect 7.6 being fixed |
+| 009 | Fullness bands and reconciliation | Awaiting delta audit | Active; migration 0008 applied; defect 7.6 fixed and verified on hosted |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
 | 012 | Mobile client foundation | | Proposed |
@@ -208,6 +208,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 009 | Implementation | Independent QA, passed; awaiting Portfolio PM approval | Domain/API Engineer, Client Engineer; Independent QA | Separate Technical Lead reviewer: code review Approve with changes (made); Gate 5 Approve with changes (made) | Task file 'Independent QA' and 'Gate 5 sign-off'; QA-1 to QA-6 dispositions; product code `0c4f41d` |
 | 2026-10-13 | 009 | Awaiting Portfolio PM approval | Hosted Verification (starting) | Release Manager seat | Portfolio PM: migration 0008 APPROVED as Class A, hosted development only | Approval package `../tasks/009-migration-0008-approval-package.md`; blobs, grant interpretation, accepted Low residual risk, and rollback evidence in "Migration 0008 approval scope" above; CI green on PR 4 head `2aa5f95` (run 38490936720) |
 | 2026-10-14 | 009 | Hosted Verification | Implementation (reopened) | Release Manager seat; Domain/API Engineer | Portfolio PM: lock timeout is a blocking product defect; founder: VoiceOver pass not required (risk accepted, not a pass) | Defect 7.6 on direct and Session pooler (BUSY 0 of 3, applied after ~8.2 s); fix `ff88105`; migration blobs unchanged |
+| 2026-10-14 | 009 | Implementation (reopened) | Awaiting Portfolio PM delta audit | Domain/API Engineer, Client Engineer; Independent QA; Release Manager seat | Technical Lead: Approve; Independent QA: no findings above Info; Gate 5 approver: Approve with changes (made) | Final serial hosted rerun on direct and Session pooler passes; lock timeout verified (BUSY at ~5.5 s, nothing written, retry succeeds); `../tasks/009-hosted-verification-record.md`, `../tasks/009-delta-audit-package.md` |
 
 ## Latest consolidated report
 

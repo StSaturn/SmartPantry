@@ -247,12 +247,15 @@ describe("QA: only a lock timeout becomes BUSY", () => {
     it(`${label} is not reported as BUSY and writes nothing`, async () => {
       const item = await make(`QA other ${label}`, "500 g");
       const before = await snapshot();
-      const { caller } = injecting(mk);
+      const original = mk();
+      const { caller } = injecting(() => original);
       const e = await caller.pantry.adjust({ id: item.id, direction: "up" }).then(
         () => null,
-        (x: unknown) => x as { code?: string; message?: string },
+        (x: unknown) => x as { code?: string; message?: string; cause?: unknown },
       );
       expect(e).not.toBeNull();
+      // The ORIGINAL error propagates (itself or as the cause), not some other failure.
+      expect(e === (original as unknown) || e!.cause === original).toBe(true);
       expect(e!.message).not.toBe("BUSY");
       expect(e!.code === "CONFLICT" && e!.message === "BUSY").toBe(false);
       expect(await snapshot()).toEqual(before);
