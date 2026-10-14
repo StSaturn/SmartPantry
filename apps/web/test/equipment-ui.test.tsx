@@ -87,11 +87,8 @@ const radio = (name: string, label: string) =>
 describe("EquipmentSection", () => {
   it("loads, lists every type in groups as real lists, and states the disclaimer", async () => {
     render(<EquipmentSection />);
-    expect(
-      screen
-        .getAllByRole("status")
-        .some((n) => /loading your equipment/i.test(n.textContent ?? "")),
-    ).toBe(true);
+    expect(screen.getByText(/loading your equipment/i)).toBeInTheDocument();
+    expect(screen.getAllByRole("status")).toHaveLength(1); // one live region only
     expect(await screen.findByRole("heading", { level: 3, name: "Cookware" })).toBeInTheDocument();
     for (const g of ["Heat sources and appliances", "Cookware", "Bakeware", "Tools"]) {
       const list = screen.getByRole("list", { name: g });
@@ -200,12 +197,16 @@ describe("EquipmentSection", () => {
     render(<EquipmentSection />);
     await screen.findByRole("group", { name: "Oven" });
     await user.click(radio("Oven", "Have"));
-    expect(screen.getByRole("group", { name: "Oven" })).toBeDisabled();
-    expect(radio("Stovetop", "Have")).toBeDisabled();
+    // Busy: controls stay focusable (so keyboard focus is never lost) but changes are ignored.
+    expect(radio("Oven", "Have")).toHaveAttribute("aria-disabled", "true");
+    expect(radio("Stovetop", "Have")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("group", { name: "Oven" })).toHaveAttribute("aria-busy", "true");
+    expect(radio("Oven", "Have")).not.toBeDisabled();
     await user.click(radio("Stovetop", "Have"));
     expect(api.equipment.set.mutate).toHaveBeenCalledTimes(1);
+    expect(radio("Stovetop", "Not sure")).toBeChecked();
     finish();
-    await waitFor(() => expect(radio("Stovetop", "Have")).toBeEnabled());
+    await waitFor(() => expect(radio("Stovetop", "Have")).not.toHaveAttribute("aria-disabled"));
   });
 
   it("works by keyboard alone: tab to a group, arrow to change the choice", async () => {
@@ -223,6 +224,12 @@ describe("EquipmentSection", () => {
       }),
     );
     await waitFor(() => expect(radio("Oven", "Don't have")).toBeChecked());
+    // Keyboard focus stays on the radio that was changed (it is never disabled while saving).
+    expect(radio("Oven", "Don't have")).toHaveFocus();
+    // A second arrow press keeps working from there.
+    await user.keyboard("{ArrowUp}"); // Don't have -> Have
+    await waitFor(() => expect(radio("Oven", "Have")).toBeChecked());
+    expect(radio("Oven", "Have")).toHaveFocus();
   });
 
   it("shows every state as words, never color alone", async () => {
@@ -431,6 +438,36 @@ describe("CookTonight and equipment", () => {
     expect(banner).not.toHaveTextContent(EQUIPMENT_ALL_HIDDEN);
   });
 
+  it("does not claim 'every recipe' when a time limit is active", async () => {
+    const user = userEvent.setup();
+    api.suggestions.list.query.mockResolvedValue(listResult({ equipmentHiddenCount: 0 }));
+    render(<CookTonight />);
+    await screen.findByRole("list", { name: "Recipes ranked by pantry match" });
+    api.suggestions.list.query.mockResolvedValue(
+      listResult({ suggestions: [], equipmentHiddenCount: 2 }),
+    );
+    await user.selectOptions(screen.getByLabelText("Time available"), "30");
+    const banner = await screen.findByText(/No recipes to show\./);
+    expect(banner).toHaveTextContent("2 recipes hidden by your equipment");
+    expect(banner).not.toHaveTextContent(EQUIPMENT_ALL_HIDDEN);
+  });
+
+  it("shows an error with a retry, and a sign-in link when the session expired", async () => {
+    const user = userEvent.setup();
+    api.suggestions.list.query.mockRejectedValueOnce(new TypeError("fetch failed"));
+    render(<CookTonight />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/could not reach the server/i);
+    api.suggestions.list.query.mockResolvedValue(listResult());
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("list", { name: "Recipes ranked by pantry match" }),
+    ).toBeInTheDocument();
+    cleanup();
+    api.suggestions.list.query.mockRejectedValueOnce(apiError("UNAUTHORIZED", "SESSION_EXPIRED"));
+    render(<CookTonight />);
+    expect(await screen.findByRole("link", { name: "Sign in again" })).toBeInTheDocument();
+  });
+
   it("keeps the existing empty message when nothing is hidden by equipment", async () => {
     api.suggestions.list.query.mockResolvedValue(listResult({ suggestions: [] }));
     render(<CookTonight />);
@@ -632,6 +669,40 @@ describe("RecipeDetail and equipment", () => {
     expect(
       await screen.findByText(/needs Oven, which you said you don't have/),
     ).toBeInTheDocument();
+  });
+
+  it("makes no safety or allergen claim in its equipment text", async () => {
+    api.recipes.get.query.mockResolvedValue(
+      recipe({
+        equipment: [
+          {
+            typeId: "oven",
+            name: "Oven",
+            requirement: "required",
+            source: "curated_unreviewed",
+            state: "have",
+            preferred: true,
+          },
+        ],
+      }),
+    );
+    render(<RecipeDetail id="r1" />);
+    const section = (await screen.findByRole("heading", { name: "Equipment" })).closest("section")!;
+    expect(section.textContent!.replace(EQUIPMENT_DISCLAIMER, "")).not.toMatch(/safe|allerg/i);
+  });
+
+  it("shows an error with a retry when the recipe cannot load, and a sign-in link when expired", async () => {
+    const user = userEvent.setup();
+    api.recipes.get.query.mockRejectedValueOnce(new TypeError("fetch failed"));
+    render(<RecipeDetail id="r1" />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/could not reach the server/i);
+    api.recipes.get.query.mockResolvedValue(recipe());
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Equipment" })).toBeInTheDocument();
+    cleanup();
+    api.recipes.get.query.mockRejectedValueOnce(apiError("UNAUTHORIZED", "SESSION_EXPIRED"));
+    render(<RecipeDetail id="r1" />);
+    expect(await screen.findByRole("link", { name: "Sign in again" })).toBeInTheDocument();
   });
 
   it("has no detectable accessibility violations", async () => {

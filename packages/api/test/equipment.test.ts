@@ -47,7 +47,11 @@ describe("equipment.types and equipment.list", () => {
     const list = await as(a).equipment.list();
     expect(list).toHaveLength(24);
     expect(list.every((e) => e.state === "unsure" && e.preferred === false)).toBe(true);
-    expect(await rows("select count(*)::int n from household_equipment")).toBeDefined();
+    const stored = await rows<{ n: number }>(
+      `select count(*)::int n from household_equipment he join household_members m on m.household_id = he.household_id
+         join user_profiles p on p.id = m.user_id where p.auth_user_id = '${a}'`,
+    );
+    expect(stored[0]!.n).toBe(0);
   });
 });
 

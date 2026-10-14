@@ -198,7 +198,7 @@ const recipeContentObject = z.object({
    * Optional. On create, omitted records no requirements. On update, omitted keeps the current
    * version's requirements and an explicit empty array clears them.
    */
-  equipment: z.array(recipeEquipmentInput).max(60).optional(),
+  equipment: z.array(recipeEquipmentInput).max(1000).optional(),
 });
 
 const stepRefsValid = (r: { steps: string[]; ingredients: unknown[] }) =>

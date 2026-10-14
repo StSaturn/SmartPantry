@@ -157,6 +157,23 @@ describe("RecipeForm equipment field", () => {
     );
   });
 
+  it("makes no safety or allergen claim in the field text", async () => {
+    render(<RecipeForm />);
+    const details = (await screen.findByText("Equipment (optional)")).closest("details")!;
+    expect(details.textContent!.replace(EQUIPMENT_DISCLAIMER, "")).not.toMatch(/safe|allerg/i);
+  });
+
+  it("shows a sign-in link when saving after the session expired, keeping what was typed", async () => {
+    api.recipes.create.mutate.mockRejectedValue(apiError("UNAUTHORIZED", "SESSION_EXPIRED"));
+    const user = userEvent.setup();
+    render(<RecipeForm />);
+    await fill(user);
+    await choose("Oven", "required");
+    await user.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(await screen.findByRole("link", { name: "Sign in again" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Oven for this recipe")).toHaveValue("required");
+  });
+
   it("works by keyboard alone and has no detectable accessibility violations", async () => {
     const user = userEvent.setup();
     const { container } = render(

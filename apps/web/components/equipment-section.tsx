@@ -96,9 +96,7 @@ export function EquipmentSection() {
       </p>
       {actionError ? <ErrorMessage error={actionError} /> : null}
       {items === null ? (
-        <p role="status" aria-busy="true">
-          Loading your equipment…
-        </p>
+        <p aria-busy="true">Loading your equipment…</p>
       ) : (
         EQUIPMENT_GROUPS.map((g: EquipmentGroup) => {
           const group = items.filter((e) => e.group === g);
@@ -112,7 +110,7 @@ export function EquipmentSection() {
               >
                 {group.map((e) => (
                   <li key={e.id}>
-                    <fieldset disabled={busy}>
+                    <fieldset aria-busy={busy}>
                       <legend>{e.name}</legend>
                       <div className="row">
                         {CHOICES.map((c) => (
@@ -122,6 +120,7 @@ export function EquipmentSection() {
                               name={`equipment-${e.id}`}
                               value={c.value}
                               checked={e.state === c.value}
+                              aria-disabled={busy || undefined}
                               onChange={() => void choose(e, c.value, false)}
                             />{" "}
                             {c.label}
@@ -133,6 +132,7 @@ export function EquipmentSection() {
                             type="checkbox"
                             checked={e.preferred}
                             disabled={e.state !== "have"}
+                            aria-disabled={busy || undefined}
                             onChange={(ev) => void choose(e, "have", ev.target.checked)}
                           />{" "}
                           Preferred

@@ -410,9 +410,9 @@ export const recipesRouter = router({
   /** Editing never changes an existing version: it adds the next one. */
   update: householdProcedure.input(updateRecipeInput).mutation(async ({ ctx, input }) => {
     const { id, equipment, ...content } = input;
+    const recipe = await writableRecipe(ctx.tx, ctx.householdId, id);
     // Omitted keeps the current requirements; an explicit list (even empty) replaces them.
     const wanted = equipment === undefined ? undefined : requirementsFrom(equipment);
-    const recipe = await writableRecipe(ctx.tx, ctx.householdId, id);
     if (recipe.archivedAt !== null) throw fail("CONFLICT", "ARCHIVED");
     const current = await loadContent(ctx.tx, assertFound(recipe.currentVersionId ?? undefined));
     // Re-saving identical content creates nothing.

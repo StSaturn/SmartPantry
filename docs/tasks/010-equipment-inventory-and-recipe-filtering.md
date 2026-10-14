@@ -143,17 +143,17 @@ Ordinary choices with documented defaults (reversible, recorded as assumptions):
 ## Delivery record
 
 ```text
-- Gate: Design/Architecture (2026-10-14): design note written, both independent reviews Approve with changes (Technical Lead: no Critical or High; QA: no Critical), all changes made as design amendments A1 to A15. Split trigger checked: does not fire. Class A expected. Gate passed to Implementation
+- Gate: Implementation complete (2026-10-14) after Design/Architecture (both reviews Approve with changes, amendments A1 to A15); Technical Lead code review and Independent QA Gate 5 done with changes made; waiting for the Portfolio PM's decision on the migration package. Split trigger did not fire. Class A
 - Roles held: Delivery Lead and Product/UX Designer (author session); Technical Lead seat for the Intake review (independent reviewer session)
 - Locks (migration number, API contract owner): migration 0009 reserved and the API contract owner named at Design/Architecture 2026-10-14 (see `delivery/status.md`, Locks)
 - Migration class (A or B) and delegation: expected Class A (new tables and seed rows only). Delegation approved by the Portfolio PM 2026-10-14 (T010-D4), limited to hosted development; hosted apply needs approval of the exact prepared package
 - Decisions: T010-D1 to T010-D4 approved by the Portfolio PM 2026-10-14 as recommended (clarifications recorded under Decisions); resolved-from-policy and ordinary defaults listed above
 - Gate log: Intake drafted and passed with changes (independent Technical Lead review, six changes made) 2026-10-14; Specification drafted 2026-10-14 and passed an independent Technical Lead review with changes (six made); Design/Architecture entered 2026-10-14 after the approvals
-- Traceability (AC -> evidence): not started
-- Findings: none yet
+- Traceability (AC -> evidence): matrix in "Implementation status"; confirmed by Independent QA 2026-10-14 (AC20 pending the hosted Chrome pass)
+- Findings: Technical Lead code review (Approve with changes, none above Medium) and Independent QA Gate 5 (Pass with changes, none above Medium); dispositions below
 - Hosted verification, browser record, and cleanup: not started
 - Portfolio PM audit: not started
-- CI: draft pull request not yet opened (docs only so far)
+- CI: draft pull request #7 (do not merge); runs recorded in status.md
 - Follow-ups and residual risks: carried in status.md (R1 to R7; R6 founder-accepted missing VoiceOver evidence, no further VoiceOver run to be requested; R7 blocks any deployment using transaction-mode pooling until tested; R4 hardening before beta; H-R1-3 outside this task); curated tags are unreviewed content
 ```
 
@@ -337,6 +337,26 @@ Go/no-go: slice A complete 2026-10-14 (go for slice B); slice B complete 2026-10
 | AC20 | web axe, roles, keyboard, polite-status tests; hosted Chrome pass (pending Gate 6) |
 
 ### Hosted items not yet shown (Gate 6, after the Portfolio PM approves the migration package): preflight and apply, catalog snapshots, grant matrix on hosted, anonymous and cross-household denial on hosted, the filter on real data through direct and Session pooler, the signed-in Chrome pass (keyboard, focus ring, contrast), and exact cleanup counts.
+
+### Review dispositions (2026-10-14)
+
+Independent Technical Lead code review: Approve with changes (no Critical or High). Independent QA Gate 5: Pass with changes (no Critical or High); QA rebuilt the Task 009 golden independently from a `git archive` of `57e4f5d` and it is JSON-deep-equal to the committed fixture, ran forced tests, check, and build (all pass, counts as in the approval package).
+
+| Finding | Disposition |
+| --- | --- |
+| TL 2, QA 1 (Medium): `fieldset disabled` drops keyboard focus after each arrow-key save | Fixed: the fieldset is `aria-busy`, controls use `aria-disabled` and ignore changes while saving, so focus stays; a focus assertion (and a second arrow press) was added. Still verified again in the hosted keyboard pass |
+| QA 2 (Medium): AC20 lacks signed-in evidence | Accepted as designed (amendment A3): AC20 stays "pending Gate 6" until the hosted Chrome pass records keyboard, focus ring, and contrast |
+| TL 1 (Medium): stale status and delivery-record lines | Fixed |
+| TL 3 (Low): vacuous "stores nothing" assertion | Fixed: asserts zero `household_equipment` rows for the household |
+| TL 4 (Low): two status roles while loading | Fixed: one live region only (asserted) |
+| TL 5 (Low): raw zod message above 60 raw entries | Fixed: cap raised to 1000 so the domain returns `EQUIPMENT_TOO_MANY`; tested |
+| TL 6 (Low): "works without X" for unanswered optional types | Accepted UX trade-off (A14), recorded: a household that has answered nothing sees "works without <optional type>" on recipes with optional equipment; it never hides anything |
+| TL 7 (Low): golden not reproducible from the repo / constraint count / re-run line | Noted: QA reproduced the golden from `57e4f5d`; the package states the 27 constraints include NOT NULL entries; counts are re-run at the final SHA at Gate 5 sign-off |
+| QA 3 to 5 (Low): missing state, time-limit, and scan tests | Fixed: error/retry and expired-session tests for CookTonight, RecipeDetail, and RecipeForm; the time-limit "every recipe" variant; safety-claim scans for RecipeDetail and the form field |
+| QA 6 (Low): stray map argument | Checked: none in the file (formatting only); no change |
+| QA 7 (Low): no explicit no-household test for changed procedures | Accepted: they use `householdProcedure`, covered by the guard tests of earlier tasks and the router-wide boundary table |
+| QA 8 (Low): ownership checked after validating the list | Fixed: ownership first; tested (foreign id with an invalid list is `NOT_FOUND`) |
+| TL 8 (Low): residual direct-SQL gaps | Already recorded (design section 2, package section 8) |
 
 ## Claude implementation prompt
 

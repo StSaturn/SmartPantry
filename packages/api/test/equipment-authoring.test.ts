@@ -191,6 +191,29 @@ describe("update with equipment", () => {
     expect(await as(a).recipes.versions({ id })).toHaveLength(1);
   });
 
+  it("checks ownership before validating the list (a foreign id is NOT_FOUND, not BAD_REQUEST)", async () => {
+    const a = await user("auth-order-a");
+    const b = await user("auth-order-b");
+    const mine = await as(a).recipes.create(content("Mine"));
+    const r = await as(a).recipes.get({ id: mine.id });
+    await expect(
+      as(b).recipes.update({ ...same(r, mine.id), equipment: [eq("wok")] } as never),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    // 61 raw entries are normalised first: repeats collapse, and too many distinct types give the stable code.
+    await expect(
+      as(a).recipes.update({
+        ...same(r, mine.id),
+        equipment: Array.from({ length: 61 }, () => eq("oven")),
+      } as never),
+    ).resolves.toMatchObject({ changed: true });
+    await expect(
+      as(a).recipes.update({
+        ...same(r, mine.id),
+        equipment: Array.from({ length: 61 }, (_, i) => eq(EQUIPMENT_TYPE_IDS[i % 24]!)),
+      } as never),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "EQUIPMENT_TOO_MANY" });
+  });
+
   it("cannot change a curated recipe or another household's recipe, and writes nothing", async () => {
     const a = await user("auth-own");
     const b = await user("auth-other");

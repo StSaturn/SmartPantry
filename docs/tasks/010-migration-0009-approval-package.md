@@ -50,7 +50,7 @@ Pre-0009 state = migrations 0001 to 0008. Applying 0009 produced:
 
 - Removed or altered in ANY catalog view (tables, columns, table and column privileges, row security flags, policies, constraints, indexes, triggers, functions in `public` and `private`): NONE.
 - Row hashes (`md5` of every row, ordered) of all 18 pre-existing public tables, including the 12 curated recipes with their ingredient lines and steps: IDENTICAL before and after.
-- Added objects: 3 tables; 14 columns (all on the three tables); 3 primary-key indexes; 27 constraints, all on the three tables (the two foreign keys into existing tables are `household_equipment -> households` and `recipe_equipment -> recipe_versions`); 7 policies; row security enabled on exactly the three tables; no trigger; no function.
+- Added objects: 3 tables; 14 columns (all on the three tables); 3 primary-key indexes; 27 constraint entries (this count includes the NOT NULL entries the catalog lists), all on the three tables (the two foreign keys into existing tables are `household_equipment -> households` and `recipe_equipment -> recipe_versions`); 7 policies; row security enabled on exactly the three tables; no trigger; no function.
 - Grants to `authenticated`: `equipment_types` SELECT; `household_equipment` SELECT, INSERT, DELETE and column-level UPDATE on `state`, `preferred`, `updated_at`; `recipe_equipment` SELECT, INSERT. NONE to `anon` or `PUBLIC`. (The `postgres` owner rows in the catalog are the table owner's implicit privileges, as for every table.)
 - Seed counts: 24 `equipment_types`, 32 `recipe_equipment`, 0 rows with a source other than `curated_unreviewed`.
 - Rollback: `0009_equipment.down.sql` then up then down again: the catalog snapshot after each down is IDENTICAL to the 0001 to 0008 snapshot, and all pre-existing row hashes are identical. Mid-migration failure injection (a failing statement before `commit`) leaves no new object. A missing curated version makes the migration fail loudly with nothing applied.
@@ -65,7 +65,7 @@ Pre-0009 state = migrations 0001 to 0008. Applying 0009 produced:
 
 No existing policy, grant, or function is modified. The anonymous role has no privilege on any of the three tables (tested, including `equipment.types` through the API).
 
-## 6. Local test results (product commit `589433b`, forced past the Turborepo cache)
+## 6. Local test results (forced past the Turborepo cache; re-run at the final SHA at the Gate 5 sign-off)
 
 - `pnpm check`: lint, typecheck, and format pass.
 - `pnpm turbo run test --force`: domain 413, database 127, API 444 (1 skipped capture helper), web 206: all pass.
