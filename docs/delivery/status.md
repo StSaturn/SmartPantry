@@ -5,7 +5,7 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-14 (Task 010 started at Intake; Tasks 008 and 009 Done)
+Last updated: 2026-10-14 (Task 010 at Design/Architecture; decisions T010-D1 to T010-D4 approved)
 
 ## Dashboard
 
