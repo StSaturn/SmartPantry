@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-14 (Task 009 final Portfolio PM Closure audit PASSED; merge sequence in progress; not yet Done)
+Last updated: 2026-10-14 (Task 009 Done: PR 4 merged as 6b47ec2, CI green on the merge commit; locks released; Task 010 named next, not started)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
-| Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 Done; Task 009 Gate 6 passed, Closure review next) |
-| Active task | Task 009: `../tasks/009-fullness-bands-and-reconciliation.md`. Migration `0008_package_size` applied once to hosted development on 2026-10-14 (blobs unchanged, not reapplied). Defect 7.6 fixed at product commit `ff88105` and re-verified on hosted. Draft pull request 4, not merged |
-| Gate | Task 009 Closure: the final Portfolio PM Closure audit PASSED (2026-10-14). Merge of PR 4, CI on the merge commit, and the Done update with lock release follow in order; Task 009 is NOT yet Done and the locks are still held until then |
+| Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008 and 009 Done; Task 010 is next and is not started) |
+| Active task | None. Task 009 (fullness bands in calculations, and pantry reconciliation) is Done: `../tasks/009-fullness-bands-and-reconciliation.md`; merged as `6b47ec2`. Migrations 0001 to 0008 are applied to hosted development |
+| Gate | None active. Task 009 passed Closure and is Done |
 | Owner | Delivery Lead |
-| Blockers | None. Remaining mechanical steps: merge PR 4 (merge commit), green CI on it, then the docs-only Done update with lock release |
-| Decisions needed | None open for the founder. Decided 2026-10-13: T009-D1 to T009-D5 (see below), and earlier Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3 |
-| Latest CI | Task 009 draft pull request 4 head `06ceda7` (product code `ff88105`): run 38576650762 passed (2026-10-14). Earlier PR 4 heads `c254a76` (run 38576400769), `d8d07fa` (run 38575549170), `c3492bd` (run 38508523049) passed. `main` at `fbbec12`: run 38484635256 passed (Task 008 final documentation) |
+| Blockers | None |
+| Decisions needed | None open for the founder. Task 010 will batch its own founder decisions (for example Q-EQUIP) at its Specification gate |
+| Latest CI | `main` at merge commit `6b47ec2` (PR 4, Task 009): run 38580466377 passed (2026-10-14). PR 4 final head `461a8f9`: run 38579444487 passed. The Done documentation update is checked by its own pull request; its merge-commit run is recorded in the task file |
 | Hosted verification | Task 009 (2026-10-14): migration 0008 applied once to the development Supabase project; Gate 6 PASSED on the final product code `ff88105` (direct and confirmed Session pooler, Task 008 regression, fresh-server browser pass, lock timeout verified on the real service); manual VoiceOver NOT RUN (founder-accepted, R6); cleanup exact. Migrations 0001 to 0008 are applied there. Task 008 (2026-10-13): migration 0007 applied, hosted verification passed |
-| Next task | Task 010 (equipment inventory and recipe filtering) is named next after Task 009 is Done. It is NOT started and begins at Intake with its own approvals |
+| Next task | Task 010 (equipment inventory and recipe filtering) is named next. It is NOT started and begins at Intake with its own approvals |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-14 (Task 009 final Portfolio PM Closure audit PASSED; merg
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 009 | Closure review | Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | None | | |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -43,8 +43,8 @@ Last updated: 2026-10-14 (Task 009 final Portfolio PM Closure audit PASSED; merg
 | Lock | Holder | Since |
 | --- | --- | --- |
 | Migration 0007 | RELEASED at Closure (2026-10-13) | |
-| Migration 0008 | Reserved by Task 009 (`0008_package_size.sql` and `.down.sql`); one author at a time | 2026-10-13 |
-| API contract owner | Task 009: the Domain/API Engineer session owns the `pantry.reconcile` and `pantry.reviewList` contract, package-size validation, and the `packages/api/src/pantry.ts` and `validation.ts` changes. The Client Engineer consumes it only after the contract freeze | 2026-10-13 |
+| Migration 0008 | RELEASED at Closure (2026-10-14). Next free migration number: 0009 | |
+| API contract owner | RELEASED at Closure (2026-10-14). None held | |
 
 The Technical Lead reserves a migration number and names the contract owner at
 Design/Architecture. Released at Closure.
@@ -159,7 +159,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
-| 009 | Fullness bands and reconciliation | Closure review | Active; Gate 6 passed; delta audit approved with documentation corrections |
+| 009 | Fullness bands and reconciliation | Closure | Done (2026-10-14, merged as `6b47ec2`) |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
 | 012 | Mobile client foundation | | Proposed |
@@ -225,7 +225,8 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-14 | 009 | Awaiting Portfolio PM delta audit | Closure review (next) | Delivery Lead | Portfolio PM: focused delta audit APPROVED with documentation corrections; product lineage renewed at `ff88105` (trees above); defect 7.6 CLOSED; R6, accepted Lows, and the `lock_timeout` Low note carried | `../tasks/009-delta-audit-package.md`, `../tasks/009-hosted-verification-record.md`; CI green on PR 4 head `c3492bd` (run 38508523049); the Task 008 section 7 pooler rows were found stale (a leftover hard-coded line, and rows that did not record the connection); section 7 was rerun on both modes with self-evidencing rows, both pass with identical outcomes, and the hosted record is reconciled |
 | 2026-10-14 | 009 | Closure review (next) | Closure package prepared (not Done) | Delivery Lead | Release Manager completeness check: complete with corrections (made); final Portfolio PM Closure audit pending | Task file last section "Closure package (2026-10-14)"; CI green on PR 4 heads `c3492bd` (run 38508523049) and `d8d07fa` (run 38575549170); locks held, PR 4 unmerged, Task 010 not started |
 | 2026-10-14 | 009 | Closure package prepared (not Done) | Final Portfolio PM Closure audit PASSED; merge sequence | Delivery Lead | Portfolio PM: Closure audit PASS; R1 to R7 and `H-R1-3` retained exactly as documented; R6 remains founder-accepted missing VoiceOver evidence (no further VoiceOver run); R7 accepted for the current scope | Task file "Closure package (2026-10-14)"; PR 4 head `06ceda7` run 38576650762 passed; product trees and migration blobs re-checked identical to the renewed lineage |
+| 2026-10-14 | 009 | Closure review (final audit passed; merged) | Done | Delivery Lead | Portfolio PM final Closure audit: PASS (R1 to R7 and `H-R1-3` retained; R6 founder-accepted missing VoiceOver evidence; R7 accepted for the current scope) | PR 4 merged as `6b47ec2`; CI run 38580466377 green on the merge commit; migration 0008 and the API-contract-owner locks released; Task 010 named next, not started |
 
 ## Latest consolidated report
 
-Task 008 (Done): `../tasks/008-confirmed-cooking-deductions.md`, "Closure package" and the sections after it. Task 009 (Closure package prepared, not Done): `../tasks/009-fullness-bands-and-reconciliation.md`, last section "Closure package (2026-10-14)". Task reports follow `phase-gates.md`.
+Task 008 (Done): `../tasks/008-confirmed-cooking-deductions.md`, "Closure package" and the sections after it. Task 009 (Done): `../tasks/009-fullness-bands-and-reconciliation.md`, section "Closure package (2026-10-14)" and the sections after it. Task reports follow `phase-gates.md`.
