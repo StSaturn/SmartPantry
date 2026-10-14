@@ -13,13 +13,13 @@ Last updated: 2026-10-13 (Task 009 started at Intake; Task 008 Done)
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 Done; Task 009 at Intake) |
 | Active task | Task 009 (fullness bands in calculations, and pantry reconciliation): `../tasks/009-fullness-bands-and-reconciliation.md`. Intake only: no migration number reserved, no code changed. Task 008 is Done (migration 0007 applied to hosted development) |
-| Gate | Task 009 Implementation: design approved by the independent Technical Lead and Independent QA reviewers (amendments A1 to A15). Split trigger does not fire; Class A expected. Hosted application of 0008 only after the Portfolio PM sees the exact migration lineage and rollback evidence |
+| Gate | Task 009 Awaiting Portfolio PM approval of migration 0008 (Class A, T009-D5) before Hosted Verification. Gates 1 to 5 passed; Gate 5 approved at product code `0c4f41d`. Package: `../tasks/009-migration-0008-approval-package.md` |
 | Owner | Delivery Lead |
-| Blockers | None |
+| Blockers | Portfolio PM approval of the exact migration 0008 lineage and rollback evidence; a genuine Session pooler connection string for the hosted concurrency section |
 | Decisions needed | None open for the founder. Decided 2026-10-13: T009-D1 to T009-D5 (see below), and earlier Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3 |
 | Latest CI | `main` at merge commit `fbbec12` (PR #3, Task 008 final documentation): run 38484635256 passed (2026-10-13). Earlier: PR #2 merge commit `f870a5a`, run 38483085151 passed. Task 009 branch `task-009-intake`: docs only, not yet merged |
 | Hosted verification | Task 008 (2026-10-13): migration 0007 applied to the development Supabase project; hosted checks, concurrency (direct and Session pooler), signed-in Chrome pass, and exact cleanup complete; accepted residual risks R1 to R5. Migrations 0001 to 0007 are applied there |
-| Next task | Task 009 Implementation, only after the design reviews pass. Hosted application of 0008 only after the Portfolio PM sees the exact migration lineage and rollback evidence |
+| Next task | Task 009 Hosted Verification, only after the Portfolio PM approval of migration 0008 is recorded. Nothing is applied to any hosted database before then |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-13 (Task 009 started at Intake; Task 008 Done)
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 009 | Implementation | Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | Task 009 | Waiting for Portfolio PM approval | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -71,6 +71,7 @@ Manager applies. Class B approvals by the founder are recorded here too.
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-10-13 | 008 | 0007 | `eca74cb` | A (claimed, superseded: migration rewritten) | Portfolio PM: WITHHELD. Reason: QA-2 integrity gap (direct authenticated writes could forge a cook or an undo); QA reopened after a production-code change | Yes (local) |
 | 2026-10-13 | 008 | 0007 | `429f651` (tested lineage through `17cb3db`; head `d2cdfea` is tests and docs only) | A | Codex Portfolio PM - Smart Pantry project thread | Yes, locally |
+| 2026-10-13 | 009 | 0008 | `0c4f41d` (lineage in `../tasks/009-migration-0008-approval-package.md`) | A (claimed under T009-D5) | PENDING: requested from the Portfolio PM | Yes, locally |
 
 ## Migration 0007 approval scope (2026-10-13)
 
@@ -122,7 +123,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
-| 009 | Fullness bands and reconciliation | Implementation | Active; design approved |
+| 009 | Fullness bands and reconciliation | Awaiting Portfolio PM approval | Active; Gates 1 to 5 passed; migration 0008 approval requested |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
 | 012 | Mobile client foundation | | Proposed |
@@ -181,6 +182,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 009 | Specification (drafted) | Design/Architecture | Delivery Lead (records go) | Founder: T009-D1 to T009-D5 approved exactly as recommended | Decisions below; delegation limited as stated; split trigger enforced as written |
 | 2026-10-13 | 009 | Design/Architecture | Design/Architecture (design note written; reviews pending) | Technical Lead seat (design note author session) | Pending: independent Technical Lead design review; Independent QA testability review | Split trigger does not fire; migration 0008 and the contract owner reserved; Class A expected |
 | 2026-10-13 | 009 | Design/Architecture | Implementation | Technical Lead seat (design note); Domain/API Engineer, Client Engineer | Independent Technical Lead and Independent QA testability reviewers: Approve with changes (all made), then confirmed | Design note section 11 (A1 to A15); migration 0008 and the contract owner reserved |
+| 2026-10-13 | 009 | Implementation | Independent QA, passed; awaiting Portfolio PM approval | Domain/API Engineer, Client Engineer; Independent QA | Separate Technical Lead reviewer: code review Approve with changes (made); Gate 5 Approve with changes (made) | Task file 'Independent QA' and 'Gate 5 sign-off'; QA-1 to QA-6 dispositions; product code `0c4f41d` |
 
 ## Latest consolidated report
 
