@@ -199,6 +199,8 @@ describe("events, adjust, archive, undo", () => {
       expiryDate: current.expiryDate,
       notes: current.notes,
       archived: current.archived,
+      // Events record the package size explicitly (null when none); see Task 009 design A2.
+      packageSize: current.packageSize,
     });
   });
 
