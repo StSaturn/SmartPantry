@@ -13,7 +13,7 @@ Last updated: 2026-10-14 (Task 010 started at Intake; Tasks 008 and 009 Done)
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008 and 009 Done; Task 010 at Intake) |
 | Active task | Task 010 (equipment inventory and recipe filtering): `../tasks/010-equipment-inventory-and-recipe-filtering.md`. Intake only: no migration number reserved, no code changed. Task 009 is Done |
-| Gate | Task 010 Specification drafted; Intake passed with changes (six changes made). Waiting for an independent Specification review, then the founder decision package T010-D1 to T010-D4 before Design/Architecture |
+| Gate | Task 010 Specification drafted; Intake passed with changes (six changes made). The independent Specification review passed with changes (six made). Waiting for the founder decision package T010-D1 to T010-D4 before Design/Architecture |
 | Owner | Delivery Lead |
 | Blockers | None |
 | Decisions needed | Founder: Task 010 decision package T010-D1 (Q-EQUIP), T010-D2 (tag the 12 curated recipes), T010-D3 (equipment on user recipes), T010-D4 (migration delegation), each with a recommended default in `../tasks/010-equipment-inventory-and-recipe-filtering.md`. Decided earlier: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to D3, T009-D1 to D5 |
@@ -228,6 +228,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-14 | 009 | Closure review (final audit passed; merged) | Done | Delivery Lead | Portfolio PM final Closure audit: PASS (R1 to R7 and `H-R1-3` retained; R6 founder-accepted missing VoiceOver evidence; R7 accepted for the current scope) | PR 4 merged as `6b47ec2`; CI run 38580466377 green on the merge commit; migration 0008 and the API-contract-owner locks released; Task 010 named next, not started |
 | 2026-10-14 | 010 | n/a | Intake | Delivery Lead | Technical Lead seat (independent review pending) | Classified schema-spanning, no external provider; founder triggers: content (curated recipes unreviewed) and product scope; depends on 005 and 006 (Done); no migration reserved; `../tasks/010-equipment-inventory-and-recipe-filtering.md` |
 | 2026-10-14 | 010 | Intake | Specification (drafted) | Delivery Lead | Technical Lead seat: Pass with changes (independent review), six changes made | Stop conditions for recipe_versions and curated rows, curated tag provenance, any-of question answered, unset distinct from lacking, pre-ranking exclusion leaving D17 unchanged, not a safety claim; `../tasks/010-equipment-inventory-and-recipe-filtering.md` |
+| 2026-10-14 | 010 | Specification (drafted) | Specification (reviewed; awaiting founder decisions) | Delivery Lead | Technical Lead seat: Pass with changes (independent Specification review), six changes made | Tags corrected for X-or-Y notes, measurable criteria, independent filters with new response fields, copy provenance, policy and grant sketch, D4 reframed as the standard delegation line |
 
 ## Latest consolidated report
 
