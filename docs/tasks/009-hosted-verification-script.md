@@ -7,7 +7,9 @@ plan required by Gate 5. Commit under test: product code at `ff88105` (reopened 
 `009-fullness-bands-and-reconciliation.md`. Model: `008-hosted-verification-script.md` and the
 lessons recorded in the Task 008 closure sections.
 
-Migration `0008_package_size` has NEVER been applied anywhere. Nothing in this document contains a
+> HISTORICAL as to this sentence: when this script was written migration `0008_package_size` had never been applied. It was applied once to hosted development on 2026-10-14 after the Portfolio PM approval (see `009-hosted-verification-record.md`); the preconditions below were followed.
+
+Migration `0008_package_size` has NEVER been applied anywhere (at the time of writing). Nothing in this document contains a
 credential, token, link, or session value, and none may be added. Do not print, log, screenshot, or
 persist any value read from the environment secret store.
 

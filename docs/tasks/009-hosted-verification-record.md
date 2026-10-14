@@ -6,7 +6,7 @@ Two runs are recorded: the FIRST run (product code `0c4f41d`) that found defect 
 
 ## Result
 
-**Gate 6 passes on the final product code, subject to one founder-accepted gap and a Portfolio PM delta audit.**
+**Gate 6 passes on the final product code, subject to one founder-accepted gap (manual VoiceOver, R6). The Portfolio PM focused delta audit (2026-10-14) is APPROVED with documentation corrections, which are made; the final Portfolio PM Closure audit is still to come.**
 - Migration `0008_package_size` was applied ONCE to hosted development (2026-10-14, one transaction, success) and never reapplied or edited. The post-apply state is exactly the approved diff.
 - The first run found blocking defect 7.6 (pantry mutations had no lock timeout). It was fixed (`ff88105`), independently reviewed and verified, and the final run proves on real separate connections, on the direct connection AND on a confirmed Session pooler, that every covered pantry mutation returns `CONFLICT BUSY` after about five seconds, writes nothing, leaves the row unchanged, and succeeds on retry.
 - The manual VoiceOver pass was NOT RUN. Founder-accepted missing manual accessibility evidence (2026-10-14), recorded as an acceptance of risk, not a pass. Automated keyboard, axe, labeling, focus, and alert evidence stands.
@@ -329,4 +329,4 @@ A session was prepared (harness-opened window, checklist `009-voiceover-checklis
 - Low 1 and Low 2: fixed; browser pass confirms the form closes and the known-empty wording.
 - Info (QA): a known-empty review row prints "Empty" twice (amount and hint). Left alone.
 - Low (Technical Lead): the five second lock timeout stays active for the rest of the transaction after the first lock; a later lock wait would surface as a raw timeout instead of BUSY. Very unlikely; the transaction rolls back safely.
-- Open for Closure: a focused Portfolio PM delta audit of the three changed product files (`packages/api/src/pantry.ts`, `packages/domain/src/pantry.ts`, `apps/web/components/pantry-review.tsx`); the Low residual risk of unvalidated package sizes via direct own-household SQL (accepted by the Portfolio PM for hosted development); R4 and `H-R1-3` as before.
+- Delta audit: the focused Portfolio PM delta audit of the three changed product files (`packages/api/src/pantry.ts`, `packages/domain/src/pantry.ts`, `apps/web/components/pantry-review.tsx`) was APPROVED with documentation corrections on 2026-10-14, renewing the product lineage at `ff88105`. Still open for Closure: the final Portfolio PM Closure audit. Carried: the Low residual risk of unvalidated package sizes via direct own-household SQL (accepted by the Portfolio PM for hosted development); R4 and `H-R1-3` as before; the transaction-mode pooler (port 6543) was not tested, only the Session pooler.

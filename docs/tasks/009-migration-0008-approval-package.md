@@ -1,5 +1,7 @@
 # Task 009: migration 0008 approval package for the Portfolio PM
 
+> HISTORICAL: this was the request to the Portfolio PM before the hosted apply. The Portfolio PM APPROVED it on 2026-10-13 (recorded in `delivery/status.md`), the migration was applied ONCE to hosted development on 2026-10-14 and not reapplied, and the product lineage was later renewed by the delta audit (`009-delta-audit-package.md`). The text below is kept as written.
+
 Request: approve or refuse migration `0008_package_size` as Class A for the HOSTED DEVELOPMENT project only, under the founder's delegation T009-D5 (2026-10-13). Nothing is applied to any hosted database until this approval is recorded in the "Recorded approvals" table of `../delivery/status.md`. The Release Manager does not apply, and does not run `0008_package_size.down.sql` on hosted, without it.
 
 ## Exact lineage (approval is void if any of these change)

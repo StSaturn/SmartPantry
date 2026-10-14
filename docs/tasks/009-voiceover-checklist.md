@@ -39,4 +39,4 @@ Beans untouched (Skip wrote nothing); Rice exactly one new `correct` event (the 
 Salt exactly one new `correct` event from "about 100 g" to confirmed 100 g; Oats exactly one new `correct` event to a confirmed empty (0 or empty band);
 Milk exactly one event, from the harness edit, and none from the observer; Flour no event; no cooking record; every touched item's event trail folds to its stored row.
 
-Result: PENDING (not run).
+Result: NOT RUN. The founder explicitly accepted the risk of not running the Task 009 manual VoiceOver pass on 2026-10-14 (R6): founder-accepted missing manual accessibility evidence, NOT a pass. The prepared session was closed and its data deleted; no further VoiceOver session is to be requested.

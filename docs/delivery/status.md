@@ -5,7 +5,7 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-14 (Task 009 Portfolio PM focused delta audit approved with documentation corrections; Gate 6 passed; Closure review next)
+Last updated: 2026-10-14 (Task 009 Closure package prepared after the Portfolio PM focused delta audit; waiting for the final Closure audit)
 
 ## Dashboard
 
@@ -13,13 +13,13 @@ Last updated: 2026-10-14 (Task 009 Portfolio PM focused delta audit approved wit
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 Done; Task 009 Gate 6 passed, Closure review next) |
 | Active task | Task 009: `../tasks/009-fullness-bands-and-reconciliation.md`. Migration `0008_package_size` applied once to hosted development on 2026-10-14 (blobs unchanged, not reapplied). Defect 7.6 fixed at product commit `ff88105` and re-verified on hosted. Draft pull request 4, not merged |
-| Gate | Task 009 Closure review (next): Gate 6 PASSED; the Portfolio PM focused delta audit is APPROVED with documentation corrections (renewed product lineage below). Locks stay held and PR 4 stays unmerged until the final Portfolio PM Closure audit |
+| Gate | Task 009 Closure review: the Closure package is prepared (task file, last section) and a Release Manager completeness check found it complete with corrections, made. Gate 6 PASSED; the focused delta audit is APPROVED. Waiting for the final Portfolio PM Closure audit. Locks held; PR 4 unmerged |
 | Owner | Delivery Lead |
 | Blockers | None for Closure review. The Task 008 section 7 pooler rows were reconciled by a self-evidencing rerun (direct and Session pooler both pass, outcomes identical). The final Portfolio PM Closure audit is the remaining step |
 | Decisions needed | None open for the founder. Decided 2026-10-13: T009-D1 to T009-D5 (see below), and earlier Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3 |
-| Latest CI | Task 009 draft pull request 4 head `c3492bd`: run 38508523049 passed (2026-10-14). `main` at `fbbec12`: run 38484635256 passed (Task 008 final documentation) |
+| Latest CI | Task 009 draft pull request 4: head `c3492bd` (product code `ff88105`) run 38508523049 passed; documentation head `d8d07fa` run 38575549170 passed; the Closure package head is recorded in the task file and the final message. `main` at `fbbec12`: run 38484635256 passed (Task 008 final documentation) |
 | Hosted verification | Task 009 (2026-10-14): migration 0008 applied once to the development Supabase project; Gate 6 PASSED on the final product code `ff88105` (direct and confirmed Session pooler, Task 008 regression, fresh-server browser pass, lock timeout verified on the real service); manual VoiceOver NOT RUN (founder-accepted, R6); cleanup exact. Migrations 0001 to 0008 are applied there. Task 008 (2026-10-13): migration 0007 applied, hosted verification passed |
-| Next task | Task 009 Closure review. Task 010 is NOT started. PR 4 is not merged and Task 009 is not Done |
+| Next task | Task 009 final Portfolio PM Closure audit, then merge of PR 4 and Done. Task 010 is NOT started. PR 4 is not merged and Task 009 is not Done |
 
 ## Oversight
 
@@ -139,6 +139,7 @@ Accepted by the Portfolio PM on 2026-10-13 as accepted residual risks, not as re
 | R4 | Pantry and cook events are ordered by the application clock (millisecond resolution) with `created_at` then random `id` as tiebreaks: two events of one item in the same millisecond, or clock skew between several application instances, can order events differently from the real serialization | ACCEPTED as a Low, development-only residual risk (Portfolio PM, 2026-10-13). Hardening REQUIRED before beta or any multi-instance deployment: database-assigned monotonic per-item ordering (a sequence or equivalent). A consistent final `id` tiebreak in the pantry orderings is a stop-gap only, because a random `id` is not a real ordering. Not started inside Task 008 |
 | R5 | H4 steps 11 to 13 (confirm, change-and-undo link, undo) have no database-verified screen-reader evidence; two prepared sessions left no cooking record | ACCEPTED by the founder, 2026-10-13, and preserved by the Portfolio PM final audit as an accepted residual risk, NOT a test pass; no further H4 run is requested. Compensating evidence is automated only (hosted Chrome pass, API tests). A database-verified VoiceOver repeat would close it |
 | R6 | Task 009 manual VoiceOver pass of the Review pantry page was NOT run | ACCEPTED by the founder, 2026-10-14, as missing manual accessibility evidence, NOT a pass. Automated keyboard, axe, labeling, focus, and alert evidence stands. The founder will not be asked for another VoiceOver check. Does not cover hosted defect 7.6 |
+| R7 | The Task 009 hosted concurrency checks ran through the direct connection and the Session pooler (port 5432) only; the transaction-mode pooler (port 6543) was NOT tested | Noted 2026-10-14. Not accepted as a pass for transaction mode. Test it before any deployment that would use transaction pooling (the app's own connection uses `prepare: false` for that reason) |
 
 ## HARDENING FOLLOW-UP (required before production or broader release)
 
@@ -222,7 +223,8 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-14 | 009 | Hosted Verification | Implementation (reopened) | Release Manager seat; Domain/API Engineer | Portfolio PM: lock timeout is a blocking product defect; founder: VoiceOver pass not required (risk accepted, not a pass) | Defect 7.6 on direct and Session pooler (BUSY 0 of 3, applied after ~8.2 s); fix `ff88105`; migration blobs unchanged |
 | 2026-10-14 | 009 | Implementation (reopened) | Awaiting Portfolio PM delta audit | Domain/API Engineer, Client Engineer; Independent QA; Release Manager seat | Technical Lead: Approve; Independent QA: no findings above Info; Gate 5 approver: Approve with changes (made) | Final serial hosted rerun on direct and Session pooler passes; lock timeout verified (BUSY at ~5.5 s, nothing written, retry succeeds); `../tasks/009-hosted-verification-record.md`, `../tasks/009-delta-audit-package.md` |
 | 2026-10-14 | 009 | Awaiting Portfolio PM delta audit | Closure review (next) | Delivery Lead | Portfolio PM: focused delta audit APPROVED with documentation corrections; product lineage renewed at `ff88105` (trees above); defect 7.6 CLOSED; R6, accepted Lows, and the `lock_timeout` Low note carried | `../tasks/009-delta-audit-package.md`, `../tasks/009-hosted-verification-record.md`; CI green on PR 4 head `c3492bd` (run 38508523049); the Task 008 section 7 pooler rows were found stale (a leftover hard-coded line, and rows that did not record the connection); section 7 was rerun on both modes with self-evidencing rows, both pass with identical outcomes, and the hosted record is reconciled |
+| 2026-10-14 | 009 | Closure review (next) | Closure package prepared (not Done) | Delivery Lead | Release Manager completeness check: complete with corrections (made); final Portfolio PM Closure audit pending | Task file last section "Closure package (2026-10-14)"; CI green on PR 4 heads `c3492bd` (run 38508523049) and `d8d07fa` (run 38575549170); locks held, PR 4 unmerged, Task 010 not started |
 
 ## Latest consolidated report
 
-None for Phase 2 yet. Task reports follow `phase-gates.md`.
+Task 008 (Done): `../tasks/008-confirmed-cooking-deductions.md`, "Closure package" and the sections after it. Task 009 (Closure package prepared, not Done): `../tasks/009-fullness-bands-and-reconciliation.md`, last section "Closure package (2026-10-14)". Task reports follow `phase-gates.md`.
