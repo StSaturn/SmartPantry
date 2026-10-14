@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-14 (Task 010 at Closure, Gate 7: Portfolio PM Closure audit PASS; merge authority pending)
+Last updated: 2026-10-14 (Task 010 Done; merged as `8533040`; Task 011 not started)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
-| Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008 and 009 Done; Task 010 at Closure; audit PASS, merge authority pending) |
-| Active task | Task 010 (equipment inventory and recipe filtering): `../tasks/010-equipment-inventory-and-recipe-filtering.md`. Implemented, hosted-verified (migration 0009 applied once to hosted development on 2026-10-14), Closure package audited; NOT Done: PR #7 is a draft and unmerged and the migration 0009 and API-contract-owner locks are held until the merge authority is recorded. Task 009 is Done |
-| Gate | Task 010 Hosted Verification PASSED (independent QA review of the evidence: Pass with changes, all made); Closure package prepared (`../tasks/010-equipment-inventory-and-recipe-filtering.md`, "Closure package"); Portfolio PM Closure audit (Gate 7) PASS 2026-10-14 after one consolidated correction pass and an independent Release Manager completeness check (Complete with corrections, all made). Not Done: PR #7 stays a draft and unmerged until the merge authority is recorded |
+| Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008, 009, and 010 Done; Task 011 not started) |
+| Active task | None. Task 010 (equipment inventory and recipe filtering) is Done: `../tasks/010-equipment-inventory-and-recipe-filtering.md`. Task 011 is not started |
+| Gate | None active. Task 010 passed Gate 7 (Closure): Portfolio PM Closure audit PASS, PR #7 merged with a merge commit, CI green on the merge commit, locks released |
 | Owner | Delivery Lead |
 | Blockers | None |
-| Decisions needed | None open. Decided 2026-10-14 by the Portfolio PM: T010-D1 to T010-D4 (see below). Earlier: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3, T009-D1 to T009-D5 |
-| Latest CI | Task 010 draft PR #7 (not merged): product commit `fdc95af`, run 38591763050 passed; `6cd5632`, run 38595419978 passed; `ad5d7f7`, run 38596222108 passed; Closure audit commit `a74d794`, run 38624518260 passed (2026-10-14). `main` is unchanged at `57e4f5d`. `main` at closure merge commit `6dedff7` (PR 5, Task 009 Done update): run 38582178357 passed (2026-10-14). Task 009 merge commit `6b47ec2` (PR 4): run 38580466377 passed; PR 4 final head `461a8f9`: run 38579444487 passed |
+| Decisions needed | None open. Decided 2026-10-14: T010-D1 to T010-D4 (see below). Earlier: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3, T009-D1 to T009-D5. Open human release gates are listed below (D6, D12, pre-launch) |
+| Latest CI | `main` at merge commit `8533040` (PR #7, Task 010): run 38630838148 passed (2026-10-14). PR #7 final head `947dd3c`: run 38625462248 passed; Task 010 product commit `fdc95af`: run 38591763050 passed. The Done-update documentation commit is checked by its own pull request |
 | Hosted verification | Task 010 (2026-10-14): migration 0009 applied once to the development Supabase project (15:52 UTC, direct connection, one transaction, approved blobs); Gate 6 PASSED on product commit `fdc95af`: preflight and post-checks clean (nothing removed or altered, all 18 pre-existing tables row-identical, 24 types and 32 curated tag rows), API and row-security phase 57 of 57 on the direct connection and on the confirmed Session pooler, signed-in Chrome pass 29 of 29 (keyboard, visible focus, axe with colour contrast), dark and mobile pass 18 of 18, exact cleanup counts. Record: `../tasks/010-hosted-verification-record.md`. Earlier: Task 009 (2026-10-14): migration 0008 applied once; Gate 6 passed on `ff88105` |
-| Next task | Task 010: the merge authority decision (mark PR #7 ready, merge with a merge commit, green CI on it), then the Done recording and release of the migration 0009 and API-contract-owner locks. Task 011 is not started and starts only after Done |
+| Next task | Task 011 (barcode-assisted entry) at Intake only, after this Done record is on `main`; it needs its own approvals (external provider, cost, privacy: founder triggers). Nothing beyond Intake is authorized |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-14 (Task 010 at Closure, Gate 7: Portfolio PM Closure audi
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 010 | Closure (audit PASS; merge pending) | Technical Lead seat, Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | None | | |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -44,8 +44,8 @@ Last updated: 2026-10-14 (Task 010 at Closure, Gate 7: Portfolio PM Closure audi
 | --- | --- | --- |
 | Migration 0007 | RELEASED at Closure (2026-10-13) | |
 | Migration 0008 | RELEASED at Closure (2026-10-14) | |
-| Migration 0009 | Reserved by Task 010 (`0009_equipment.sql` and `.down.sql`); one author at a time | 2026-10-14 |
-| API contract owner | Task 010: the Domain/API Engineer session owns the `equipment.*` contract, the `suggestions.list`/`explain` and `recipes.get`/`copy`/`update` additions, `packages/domain/src/equipment.ts`, and the `packages/api/src/{equipment,suggestions,recipes,validation}.ts` changes. The Client Engineer consumes it only after the contract freeze | 2026-10-14 |
+| Migration 0009 | RELEASED at Closure (2026-10-14). Next free migration number: 0010 | |
+| API contract owner | RELEASED at Closure (2026-10-14). None held | |
 
 The Technical Lead reserves a migration number and names the contract owner at
 Design/Architecture. Released at Closure.
@@ -172,7 +172,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
 | 009 | Fullness bands and reconciliation | Closure | Done (2026-10-14, merged as `6b47ec2`) |
-| 010 | Equipment inventory and recipe filtering | Closure | Hosted Verification passed; Closure audit PASS; merge authority pending |
+| 010 | Equipment inventory and recipe filtering | Closure | Done (2026-10-14, merged as `8533040`) |
 | 011 | Barcode-assisted entry | | Proposed |
 | 012 | Mobile client foundation | | Proposed |
 | 013 | Mobile offline read cache | | Proposed |
@@ -246,6 +246,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-14 | 010 | Implementation | Implementation complete; Independent QA and Technical Lead code review done (changes made); awaiting Portfolio PM decision on the migration package | Domain/API Engineer, Client Engineer | Technical Lead code review (independent): Approve with changes (no Critical or High); Independent QA (Gate 5): Pass with changes (no Critical or High); all changes made, including a keyboard-focus fix in the Preferences equipment section | Split trigger S1 to S6 did not fire; AC20 hosted Chrome pass (keyboard, focus ring, contrast) still pending Gate 6; migration 0009 NOT applied |
 | 2026-10-14 | 010 | Implementation (complete; Gate 5 passed with changes) | Hosted Verification (passed; historical row: at that time the Closure audit had not been done) | Release Manager (apply and verification), Independent QA (evidence review) | Portfolio PM: migration 0009 approved (Class A, hosted development); Independent QA review of the hosted evidence: Pass with changes (no Critical or High; two Mediums fixed with extra evidence) | Applied once; Gate 6 on direct and Session pooler; signed-in Chrome pass incl. keyboard, focus, contrast in light, dark, and mobile; no transaction-mode pooling (R7); no VoiceOver (R6); curated tags still unreviewed (D6 open) |
 | 2026-10-14 | 010 | Hosted Verification (passed) | Closure (audit PASS; merge pending) | Delivery Lead; Portfolio PM audit | Portfolio PM Closure audit (Gate 7): PASS after one consolidated correction pass (Closure package rewritten to the 11-section format; stale statements corrected; PR #7 title and description corrected; hosted-record appendix added; residual L-010-1 recorded) and an independent Release Manager completeness check (Complete with corrections; two Medium contradictions and four Low items, all fixed). R1 to R7 and `H-R1-3` retained exactly (R6 founder-accepted missing VoiceOver evidence, not a pass; R7 blocks only transaction-mode deployment); D6, D12 and the pre-launch items remain OPEN; no text implies the curated tags were reviewed | Not Done: PR #7 is a draft and unmerged; locks held; Task 011 not started. Pass requires the merge sequence, green CI on the merge commit, and the Done recording to be completed under a recorded merge authority |
+| 2026-10-14 | 010 | Closure (audit PASS; merge pending) | Done | Delivery Lead | Release Manager completeness check (Complete with corrections, made); Portfolio PM Closure audit PASS; founder authorization to complete the closure chain | PR #7 (final head `947dd3c`, run 38625462248 passed) merged with merge commit `8533040`; CI on the merge commit passed (run 38630838148); the migration 0009 and API-contract-owner locks released (next free migration number 0010); R1 to R7, `H-R1-3`, and L-010-1 retained unchanged; D6, D12 and the pre-launch items remain OPEN; migration 0009 was applied once earlier (not reapplied, not rolled back); Task 011 named next, not started |
 
 ## Latest consolidated report
 
