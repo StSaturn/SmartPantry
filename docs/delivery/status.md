@@ -13,13 +13,13 @@ Last updated: 2026-10-14 (Task 010 at Implementation; decisions T010-D1 to T010-
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008 and 009 Done; Task 010 at Implementation) |
 | Active task | Task 010 (equipment inventory and recipe filtering): `../tasks/010-equipment-inventory-and-recipe-filtering.md`. Implemented locally (slices A and B, split trigger did not fire); migration 0009 reserved and prepared, NOT applied to hosted; independent code review and Gate 5 QA done (changes made). Task 009 is Done |
-| Gate | Task 010 Implementation complete locally (slices A and B, split trigger S1 to S6 did not fire); independent Technical Lead code review (Approve with changes) and Independent QA Gate 5 (Pass with changes) done, changes made; migration 0009 approval package prepared and independently reviewed, NOT applied to hosted; waiting for the Portfolio PM |
+| Gate | Task 010 Hosted Verification PASSED (independent QA review of the evidence: Pass with changes, all made); Closure package prepared (`../tasks/010-equipment-inventory-and-recipe-filtering.md`, "Closure package"); waiting for the Portfolio PM's Closure audit. Not Done; PR #7 stays draft and unmerged |
 | Owner | Delivery Lead |
 | Blockers | None |
 | Decisions needed | None open. Decided 2026-10-14 by the Portfolio PM: T010-D1 to T010-D4 (see below). Earlier: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3, T009-D1 to T009-D5 |
 | Latest CI | Task 010 draft PR #7 (not merged): product commit `fdc95af`, run 38591763050 passed (2026-10-14). `main` at closure merge commit `6dedff7` (PR 5, Task 009 Done update): run 38582178357 passed (2026-10-14). Task 009 merge commit `6b47ec2` (PR 4): run 38580466377 passed; PR 4 final head `461a8f9`: run 38579444487 passed |
-| Hosted verification | Task 009 (2026-10-14): migration 0008 applied once to the development Supabase project; Gate 6 PASSED on the final product code `ff88105` (direct and confirmed Session pooler, Task 008 regression, fresh-server browser pass, lock timeout verified on the real service); manual VoiceOver NOT RUN (founder-accepted, R6); cleanup exact. Migrations 0001 to 0008 are applied there. Task 008 (2026-10-13): migration 0007 applied, hosted verification passed |
-| Next task | Task 010: independent reviews, then the Portfolio PM's decision on the exact migration 0009 package (`../tasks/010-migration-0009-approval-package.md`); nothing is applied to hosted before that approval. Task 011 is not started |
+| Hosted verification | Task 010 (2026-10-14): migration 0009 applied once to the development Supabase project (15:52 UTC, direct connection, one transaction, approved blobs); Gate 6 PASSED on product commit `fdc95af`: preflight and post-checks clean (nothing removed or altered, all 18 pre-existing tables row-identical, 24 types and 32 curated tag rows), API and row-security phase 57 of 57 on the direct connection and on the confirmed Session pooler, signed-in Chrome pass 29 of 29 (keyboard, visible focus, axe with colour contrast), dark and mobile pass 18 of 18, exact cleanup counts. Record: `../tasks/010-hosted-verification-record.md`. Earlier: Task 009 (2026-10-14): migration 0008 applied once; Gate 6 passed on `ff88105` |
+| Next task | Task 010 Closure audit by the Portfolio PM, then (only with authorization) the merge sequence and Done recording. Task 011 is not started |
 
 ## Oversight
 
@@ -171,7 +171,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
 | 009 | Fullness bands and reconciliation | Closure | Done (2026-10-14, merged as `6b47ec2`) |
-| 010 | Equipment inventory and recipe filtering | Implementation | Active; slice A first, authoring slice B only within triggers S1 to S6 |
+| 010 | Equipment inventory and recipe filtering | Closure | Hosted Verification passed; waiting for the Portfolio PM's Closure audit |
 | 011 | Barcode-assisted entry | | Proposed |
 | 012 | Mobile client foundation | | Proposed |
 | 013 | Mobile offline read cache | | Proposed |
@@ -243,6 +243,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-14 | 010 | Specification (reviewed) | Design/Architecture (design note written; reviews pending) | Technical Lead seat (design note author session) | Portfolio PM: T010-D1 to T010-D4 approved with clarifications. Pending: independent Technical Lead design review; Independent QA testability review | Split trigger does not fire; objective authoring trigger S1 to S6 defined; migration 0009 and the contract owner reserved; Class A expected |
 | 2026-10-14 | 010 | Design/Architecture (design note written; reviews pending) | Implementation | Technical Lead seat (design note); Domain/API Engineer, Client Engineer | Independent Technical Lead design review: Approve with changes (no Critical or High); Independent QA testability review: Approve with changes (no Critical); all changes made as amendments A1 to A15 | Split trigger does not fire; Class A boundary confirmed; objective authoring trigger S1 to S6 tightened; no founder decision reopened |
 | 2026-10-14 | 010 | Implementation | Implementation complete; Independent QA and Technical Lead code review done (changes made); awaiting Portfolio PM decision on the migration package | Domain/API Engineer, Client Engineer | Technical Lead code review (independent): Approve with changes (no Critical or High); Independent QA (Gate 5): Pass with changes (no Critical or High); all changes made, including a keyboard-focus fix in the Preferences equipment section | Split trigger S1 to S6 did not fire; AC20 hosted Chrome pass (keyboard, focus ring, contrast) still pending Gate 6; migration 0009 NOT applied |
+| 2026-10-14 | 010 | Implementation (complete; Gate 5 passed with changes) | Hosted Verification (passed) | Release Manager (apply and verification), Independent QA (evidence review) | Portfolio PM: migration 0009 approved (Class A, hosted development); Independent QA review of the hosted evidence: Pass with changes (no Critical or High; two Mediums fixed with extra evidence) | Applied once; Gate 6 on direct and Session pooler; signed-in Chrome pass incl. keyboard, focus, contrast in light, dark, and mobile; no transaction-mode pooling (R7); no VoiceOver (R6); curated tags still unreviewed (D6 open) |
 
 ## Latest consolidated report
 

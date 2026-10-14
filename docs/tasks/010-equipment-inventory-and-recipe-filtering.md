@@ -1,6 +1,6 @@
 # Task 010: Equipment inventory and recipe filtering
 
-- Status: Implementation and Gate 5 complete locally 2026-10-14 (slices A and B within the split trigger); independent Technical Lead code review and Independent QA done with changes made; migration 0009 approval package prepared and reviewed, NOT applied to hosted; waiting for the Portfolio PM
+- Status: Hosted Verification passed 2026-10-14 (Closure audit pending); Implementation and Gate 5 complete 2026-10-14 (slices A and B within the split trigger); independent Technical Lead code review and Independent QA done with changes made; migration 0009 approval package prepared and reviewed, NOT applied to hosted; waiting for the Portfolio PM
 - Owner:
 - Related decision/docs: `product/roadmap.md` (Phase 2, P1; D4), `product/user-stories.md` US-2.3, `product/mvp.md` ("Equipment (Phase 2)"), `product/user-flows.md` (first useful recipe), `architecture/data-model.md` (Equipment, Recipes), `delivery/phase-2-plan.md` (Task 010, Q-EQUIP, acceptance journey steps 1 and 4), `tasks/005-recipes-and-servings.md` and `tasks/006-pantry-matching-and-suggestions.md` (recipes, suggestions, the time-filter rule this task mirrors), `delivery/status.md` (residual risks R1 to R7, `H-R1-3`)
 
@@ -357,6 +357,18 @@ Independent Technical Lead code review: Approve with changes (no Critical or Hig
 | QA 7 (Low): no explicit no-household test for changed procedures | Accepted: they use `householdProcedure`, covered by the guard tests of earlier tasks and the router-wide boundary table |
 | QA 8 (Low): ownership checked after validating the list | Fixed: ownership first; tested (foreign id with an invalid list is `NOT_FOUND`) |
 | TL 8 (Low): residual direct-SQL gaps | Already recorded (design section 2, package section 8) |
+
+## Closure package (2026-10-14): consolidated report for the Portfolio PM Closure audit
+
+Status: Hosted Verification PASSED; NOT Done; PR #7 is a draft and unmerged; Task 011 not started.
+
+- Lineage: product code `fdc95af` (CI run 38591763050 passed); every later commit is documentation only. Migration 0009 blobs `3e5dfc36…` (`0009_equipment.sql`) and `3b31979e…` (down), unchanged since the approval; applied once to hosted development on 2026-10-14 (15:52 UTC), direct connection, one transaction; rollback NOT run on hosted.
+- Gates: Intake, Specification, Design/Architecture (both reviews, amendments A1 to A15), Implementation (slices A and B, split trigger S1 to S6 never fired), Gate 5 (Technical Lead code review and Independent QA, changes made), Hosted Verification (record: `010-hosted-verification-record.md`, QA evidence review: Pass with changes, all made).
+- Hosted result: nothing removed or altered in any catalog view; all 18 pre-existing tables identical in count and row hash before, after, and at the end; 24 types and 32 curated tag rows with stable fingerprints; the Session pooler (re-proven for this task) and direct connection both pass 57 of 57; signed-in Chrome pass 29 of 29 and dark/mobile pass 18 of 18, axe with colour contrast, 0 violations; exact cleanup counts every run; no test residue.
+- Harness defects found and fixed during the run (kept, not hidden): E13 (a check on a type another check overwrote), F3 (macOS native select behavior), an ambiguous label lookup, F8 (browser-cancelled Next.js prefetches counted as failures), and an in-page script tooling quirk. None involved product code.
+- Residual risks carried: R1 to R7 and `H-R1-3` unchanged (R6: no VoiceOver, founder-accepted, none requested; R7: transaction-mode pooling untested and unused, still blocks any deployment using it). New Low: the database does not limit a recipe version to 20 requirements or stop a household from adding a requirement row to an older version of its own recipe by direct SQL (API validates every supported path; same insert-only pattern as `recipe_ingredients`). Unverified on hosted: browsers other than desktop Chrome; real-browser offline, expired-session, and error states (component tests and the signed-out e2e cover them); one axe "incomplete" contrast node on the recipe detail page.
+- Founder-level items still open: the D6 review of the 12 curated recipes AND of their project-authored, unreviewed equipment tags (the UI says "not yet reviewed" and nothing implies review); the release-gate human items (D12 name, pre-launch). This task does not satisfy or replace them.
+- Closure steps awaiting authorization: the Portfolio PM's Closure audit; the merge sequence for PR #7 (mark ready, merge, record the closure merge commit and CI run); updating `status.md` to Done. Nothing was merged or started.
 
 ## Claude implementation prompt
 
