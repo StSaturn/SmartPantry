@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-13 (Task 009 started at Intake; Task 008 Done)
+Last updated: 2026-10-13 (Task 009 migration 0008 approved by the Portfolio PM; Hosted Verification about to start; Task 008 Done)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
-| Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 Done; Task 009 at Intake) |
-| Active task | Task 009 (fullness bands in calculations, and pantry reconciliation): `../tasks/009-fullness-bands-and-reconciliation.md`. Intake only: no migration number reserved, no code changed. Task 008 is Done (migration 0007 applied to hosted development) |
-| Gate | Task 009 Awaiting Portfolio PM approval of migration 0008 (Class A, T009-D5) before Hosted Verification. Gates 1 to 5 passed; Gate 5 approved at product code `0c4f41d`. Package: `../tasks/009-migration-0008-approval-package.md` |
+| Current phase | Phase 2: loop quality and assistance (governance accepted; Task 008 Done; Task 009 through Gate 5, migration 0008 approved, Hosted Verification next) |
+| Active task | Task 009 (fullness bands in calculations, and pantry reconciliation): `../tasks/009-fullness-bands-and-reconciliation.md`. Draft pull request 4, branch `task-009-intake`. Migration `0008_package_size` is APPROVED (Class A, hosted development only) and NOT yet applied; applied once only after the pre-apply recheck |
+| Gate | Task 009 Hosted Verification (starting): Gates 1 to 5 passed; Portfolio PM approved migration 0008 as Class A for hosted development only |
 | Owner | Delivery Lead |
-| Blockers | Portfolio PM approval of the exact migration 0008 lineage and rollback evidence; a genuine Session pooler connection string for the hosted concurrency section |
+| Blockers | A genuine Supabase Session pooler host must be verified before the pooler concurrency section (otherwise that section is reported NOT RUN) |
 | Decisions needed | None open for the founder. Decided 2026-10-13: T009-D1 to T009-D5 (see below), and earlier Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3 |
-| Latest CI | Task 009 draft pull request 4 (`task-009-intake`): run 38490590852 on `8b6f6d9` passed (2026-10-13). `main` at `fbbec12`: run 38484635256 passed (Task 008 final documentation) |
+| Latest CI | Task 009 draft pull request 4 head `2aa5f95`: run 38490936720 passed (2026-10-13). `main` at `fbbec12`: run 38484635256 passed (Task 008 final documentation) |
 | Hosted verification | Task 008 (2026-10-13): migration 0007 applied to the development Supabase project; hosted checks, concurrency (direct and Session pooler), signed-in Chrome pass, and exact cleanup complete; accepted residual risks R1 to R5. Migrations 0001 to 0007 are applied there |
-| Next task | Task 009 Hosted Verification, only after the Portfolio PM approval of migration 0008 is recorded. Nothing is applied to any hosted database before then |
+| Next task | Task 009 Hosted Verification, then Closure. PR 4 is not merged and Task 009 is not Done |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-13 (Task 009 started at Intake; Task 008 Done)
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 009 | Waiting for Portfolio PM approval | Domain/API Engineer, Client Engineer |
+| Schema-spanning (limit 1) | Task 009 | Hosted Verification | Domain/API Engineer, Client Engineer |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -71,7 +71,29 @@ Manager applies. Class B approvals by the founder are recorded here too.
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-10-13 | 008 | 0007 | `eca74cb` | A (claimed, superseded: migration rewritten) | Portfolio PM: WITHHELD. Reason: QA-2 integrity gap (direct authenticated writes could forge a cook or an undo); QA reopened after a production-code change | Yes (local) |
 | 2026-10-13 | 008 | 0007 | `429f651` (tested lineage through `17cb3db`; head `d2cdfea` is tests and docs only) | A | Codex Portfolio PM - Smart Pantry project thread | Yes, locally |
-| 2026-10-13 | 009 | 0008 | `0c4f41d` (lineage in `../tasks/009-migration-0008-approval-package.md`) | A (claimed under T009-D5) | PENDING: requested from the Portfolio PM | Yes, locally |
+| 2026-10-13 | 009 | 0008 | `0c4f41d`; forward blob `e6ced601f079857ca49459b02a05290108f9e100`, rollback blob `924489d05d0e4b828e79fbc3099a33ee60c68b47`, migrations tree `d0b640109f5e978ed168bedce6aaa6d14917d81a` | A | Portfolio PM: APPROVED for hosted development only (details below) | Yes, locally (14 tests: additive scan, catalog and row diff over a database holding Task 008 cooks, down then up, double apply and double rollback, injected failures at three points, authorization on the new columns, Task 008 integrity triggers still hold) |
+
+## Migration 0008 approval scope (2026-10-13)
+
+Approved by the Portfolio PM as Class A for the hosted development project only, under the founder's T009-D5 delegation (additive, non-destructive migrations on hosted development; not production migration or release, destructive changes, backfills, or changes to existing policies, grants, constraints, or household boundaries). It does not authorize production or multi-household hardening, and it is void if migration 0008, product, API, domain, or client code, authorization behavior, or the database design changes.
+
+- Grant interpretation (design A13): the one new column-level `UPDATE` grant is accepted as a Class A addition because it applies only to the four newly added columns and changes no existing table or column privilege. It must not become a table-level grant.
+- Accepted residual risk, for Phase 2 hosted development only: an authenticated member using direct SQL can store an invalid package size for their own household (the database does not constrain the values; every supported write path validates). Low. Not approval for production or multi-household hardening.
+- Rollback: `0008_package_size.down.sql` is tested locally only; it is not run on hosted without a further Portfolio PM approval.
+
+Audited lineage (void if any change; check before apply with `git rev-parse <candidate>:<path>`):
+
+| Item | Git object at `0c4f41d` |
+| --- | --- |
+| `0008_package_size.sql` | blob `e6ced601f079857ca49459b02a05290108f9e100` |
+| `0008_package_size.down.sql` | blob `924489d05d0e4b828e79fbc3099a33ee60c68b47` |
+| `packages/database/migrations/` | tree `d0b640109f5e978ed168bedce6aaa6d14917d81a` |
+| `packages/domain/src` | tree `b4260759f7c83edb8df3cd7758af7eedabcac7a8` |
+| `packages/api/src` | tree `23ee064c08d0b8219dae6abb429d16e1b3cb6b2d` |
+| `packages/database/src` | tree `2a30286c496ff8575b6e84e2f2dc77677e441129` |
+| `apps/web/app` | tree `550649b9fcbf09a21bd8be12e2704a03f4a72dbf` |
+| `apps/web/components` | tree `7b2596b4dcad1a42c296b6bf1e4e970686c61da9` |
+| `apps/web/lib` | tree `e598cb79b9b4873e1a1d0c48a714e71270ff99e0` |
 
 ## Migration 0007 approval scope (2026-10-13)
 
@@ -123,7 +145,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | --- | --- | --- | --- |
 | 001 to 007 | Phase 0 and Phase 1 | Closure | Done |
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
-| 009 | Fullness bands and reconciliation | Awaiting Portfolio PM approval | Active; Gates 1 to 5 passed; migration 0008 approval requested |
+| 009 | Fullness bands and reconciliation | Hosted Verification | Active; Gates 1 to 5 passed; migration 0008 approved (Class A, hosted development) |
 | 010 | Equipment inventory and recipe filtering | | Proposed |
 | 011 | Barcode-assisted entry | | Proposed |
 | 012 | Mobile client foundation | | Proposed |
@@ -183,6 +205,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-13 | 009 | Design/Architecture | Design/Architecture (design note written; reviews pending) | Technical Lead seat (design note author session) | Pending: independent Technical Lead design review; Independent QA testability review | Split trigger does not fire; migration 0008 and the contract owner reserved; Class A expected |
 | 2026-10-13 | 009 | Design/Architecture | Implementation | Technical Lead seat (design note); Domain/API Engineer, Client Engineer | Independent Technical Lead and Independent QA testability reviewers: Approve with changes (all made), then confirmed | Design note section 11 (A1 to A15); migration 0008 and the contract owner reserved |
 | 2026-10-13 | 009 | Implementation | Independent QA, passed; awaiting Portfolio PM approval | Domain/API Engineer, Client Engineer; Independent QA | Separate Technical Lead reviewer: code review Approve with changes (made); Gate 5 Approve with changes (made) | Task file 'Independent QA' and 'Gate 5 sign-off'; QA-1 to QA-6 dispositions; product code `0c4f41d` |
+| 2026-10-13 | 009 | Awaiting Portfolio PM approval | Hosted Verification (starting) | Release Manager seat | Portfolio PM: migration 0008 APPROVED as Class A, hosted development only | Approval package `../tasks/009-migration-0008-approval-package.md`; blobs, grant interpretation, accepted Low residual risk, and rollback evidence in "Migration 0008 approval scope" above; CI green on PR 4 head `2aa5f95` (run 38490936720) |
 
 ## Latest consolidated report
 
