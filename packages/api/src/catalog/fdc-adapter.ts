@@ -37,7 +37,10 @@ const foodSchema = z.object({
 });
 const responseSchema = z.object({ foods: z.array(z.unknown()) });
 
-/** The 14-digit form of a provider GTIN, or null when it is not a usable code (blank, non-numeric, all zeros). */
+/**
+ * The 14-digit form of a provider GTIN, or null when it is not a usable code (blank, non-numeric, not 8 to 14
+ * digits, all zeros). Inner separators are not stripped: an odd value fails closed (a miss), never a wrong product.
+ */
 function padGtin(raw: string): string | null {
   const digits = raw.trim();
   if (!/^[0-9]{8,14}$/.test(digits) || /^0+$/.test(digits)) return null;

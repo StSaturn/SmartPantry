@@ -76,6 +76,31 @@ describe("FDC adapter: mapping", () => {
     }
   });
 
+  it("still matches valid provider GTINs of 8, 12, 13, and 14 digits (and trimmed ones) after left-padding", async () => {
+    const cases: [string, string][] = [
+      ["96385074", "00000096385074"],
+      ["036000291452", "00036000291452"],
+      ["4006381333931", "04006381333931"],
+      ["10016000275284", "10016000275284"],
+      [" 036000291452 ", "00036000291452"],
+    ];
+    for (const [provider, query] of cases) {
+      const r = await make(okFetch({ foods: [{ ...hit.foods[0], gtinUpc: provider }] })).lookup(
+        query,
+        { timeoutMs: 1000 },
+      );
+      expect(r.kind, provider).toBe("found");
+    }
+    // 15 digits and hyphenated or spaced inner separators are not matched (fail closed).
+    for (const provider of ["000036000291452", "0-36000-29145-2", "036000 291452"]) {
+      const r = await make(okFetch({ foods: [{ ...hit.foods[0], gtinUpc: provider }] })).lookup(
+        "00036000291452",
+        { timeoutMs: 1000 },
+      );
+      expect(r, provider).toEqual({ kind: "not_found" });
+    }
+  });
+
   it("picks the latest modified record among exact matches", async () => {
     const old = { ...hit.foods[0], fdcId: 1, modifiedDate: "2018-01-01" };
     const recent = { ...hit.foods[0], fdcId: 2, modifiedDate: "2026-02-03" };

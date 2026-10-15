@@ -186,7 +186,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
 | 009 | Fullness bands and reconciliation | Closure | Done (2026-10-14, merged as `6b47ec2`) |
 | 010 | Equipment inventory and recipe filtering | Closure | Done (2026-10-14, merged as `8533040`) |
-| 011 | Barcode-assisted entry | Implementation | Gate approved; preflight passed; code complete on `task-011-implementation` (draft PR #15, CI runs 38745917250 and 38746599758 passed); Technical Lead and QA reviews done (Pass with changes, corrected); migration 0010 APPLIED to hosted development 2026-10-15 17:24 UTC and verified (partial Gate 6, `../tasks/011-hosted-verification-record.md`); In progress |
+| 011 | Barcode-assisted entry | Implementation | Gate approved; preflight passed; code complete on `task-011-implementation` (draft PR #15, CI runs 38745917250 and 38746599758 passed); Technical Lead and QA reviews done (Pass with changes, corrected); migration 0010 APPLIED to hosted development 2026-10-15 17:24 UTC and verified (Gate 6 complete except the hosted-path real-provider lookup, `../tasks/011-hosted-verification-record.md`); In progress |
 | 012 | Mobile client foundation | | Proposed |
 | 013 | Mobile offline read cache | | Proposed |
 | 014 | Generic shopping-list export | | Proposed |
