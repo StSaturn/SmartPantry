@@ -37,7 +37,12 @@ const foodSchema = z.object({
 });
 const responseSchema = z.object({ foods: z.array(z.unknown()) });
 
-const padGtin = (raw: string) => raw.replace(/\D/g, "").padStart(14, "0");
+/** The 14-digit form of a provider GTIN, or null when it is not a usable code (blank, non-numeric, all zeros). */
+function padGtin(raw: string): string | null {
+  const digits = raw.trim();
+  if (!/^[0-9]{8,14}$/.test(digits) || /^0+$/.test(digits)) return null;
+  return digits.padStart(14, "0");
+}
 
 export function createFdcAdapter(options: FdcAdapterOptions): CatalogAdapter {
   const apiKey = options.apiKey;

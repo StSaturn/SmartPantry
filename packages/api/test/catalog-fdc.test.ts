@@ -66,6 +66,16 @@ describe("FDC adapter: mapping", () => {
     expect(p.kind === "found" && p.product.source.sourceId).toBe("10");
   });
 
+  it("never matches a blank, non-numeric, or all-zero provider GTIN (found in a real-key run)", async () => {
+    for (const gtinUpc of ["", "   ", "00000000000000", "abc", "0000000000000x"]) {
+      const food = { ...hit.foods[0], gtinUpc, fdcId: 77 };
+      const r = await make(okFetch({ foods: [food] })).lookup("00000000000000", {
+        timeoutMs: 1000,
+      });
+      expect(r, JSON.stringify(gtinUpc)).toEqual({ kind: "not_found" });
+    }
+  });
+
   it("picks the latest modified record among exact matches", async () => {
     const old = { ...hit.foods[0], fdcId: 1, modifiedDate: "2018-01-01" };
     const recent = { ...hit.foods[0], fdcId: 2, modifiedDate: "2026-02-03" };
