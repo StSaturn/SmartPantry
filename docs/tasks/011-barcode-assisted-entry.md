@@ -1,6 +1,6 @@
 # Task 011: Barcode-assisted entry
 
-- Status: Draft (Specification drafted and independently reviewed 2026-10-14; Design/Architecture is NOT authorized: needs the founder's T011-D1 to T011-D4 decisions)
+- Status: Ready (Specification approved 2026-10-15: T011-D1 to T011-D4 decided; Design/Architecture has not started and begins in a fresh session)
 - Owner:
 - Related decision/docs: `product/roadmap.md` (Phase 2, P1; D4, D9, D11), `product/user-stories.md` US-2.4, `product/mvp.md`, `product/open-questions.md` (pantry entry), `architecture/integrations.md` (barcode catalog, barcode behavior, integration contract), `architecture/data-model.md` (`CatalogProduct`), `delivery/phase-2-plan.md` (Task 011, Q-BARCODE), `tasks/004-pantry-management.md` (the entry flow this prefills), `delivery/status.md` (residual risks R1 to R7, `H-R1-3`, L-010-1)
 
@@ -36,7 +36,7 @@
 
 ## Next steps
 
-The independent Technical Lead Specification review passed with changes (all made, 2026-10-14). Next: the founder's decisions T011-D1 to T011-D4 (one package, in "Decisions"). Design/Architecture, migration and lock reservation, any provider account or key, and any code wait for those decisions and the gate approvals.
+The independent Technical Lead Specification review passed with changes (all made, 2026-10-14) and the decisions T011-D1 to T011-D4 were ruled on 2026-10-15 (see "Decisions"). Next: Design/Architecture in a fresh session. Design/Architecture, migration and lock reservation, any provider account or key, and any code wait for those decisions and the gate approvals.
 
 ## User outcome
 
@@ -106,6 +106,15 @@ Founder decision package (batched once, here; each with a recommended default an
 - T011-D3. Catalog cache scope and write path. Recommended: ONE catalog shared by all households (product data only, no household or user link, no lookup log), written only by a narrow privileged server-side path, with the authenticated role limited to `SELECT`. User impact: faster repeat lookups, nobody's scanning history is recorded, and a signed-in user cannot write wrong products for others. Delivery and risk impact: saves provider quota (the 1,000 per hour limit is shared by every household); needs a privileged write path that does not exist today: either a narrowly granted SECURITY DEFINER function in the `private` schema (executable by `authenticated`, validating its input, so direct table writes are still impossible) or a second server-only database role or connection (a new trust boundary). This is a Technical Lead architecture decision at Design/Architecture; the lookup calls the provider outside any open database transaction; if the chosen shape needs a new role, an extension, or a change to an existing grant, policy, or the connection model, it is Class B, the split trigger fires, and the founder decides before anything proceeds. Alternatives: (a) a cache per household (no cross-household write risk, but a barcode history per household is recorded, more provider calls); (b) a shared cache writable by the authenticated role (simplest, but any member with direct database access could put wrong products in front of all households: a cross-household integrity risk the earlier accepted residuals (R1 to R3, own household only) did not cover, NOT recommended).
 - T011-D4 (standard governance line, not a product decision). Recommended delegation line, verbatim: "development migration approval delegated to the Portfolio PM for additive, non-destructive migrations". Limited to hosted development; any `UPDATE`, `CHECK` on an existing table, destructive statement, or change to an existing policy, grant, or constraint is Class B and stops for the founder. Alternative: not delegated, the founder approves every hosted migration for this task.
 
+Founder rulings recorded 2026-10-15 (approve the Specification decisions; these replace the "pending" state):
+
+- T011-D1 APPROVED: USDA FoodData Central is the initial provider. A free data.gov API key may be obtained LATER, at Implementation, and must remain server-only (never in source, fixtures, logs, prompts, screenshots, analytics, or the client). No key or account exists yet; none is created by this decision.
+- T011-D2 APPROVED: a $0 per month provider budget. Low-cost mass adoption is the product posture; monetization ideas are future research only and do NOT authorize ads, tracking, paid services, or new implementation scope. No paid terms are accepted.
+- T011-D3 (Portfolio PM ruling under delegation): one shared product-data cache with no household linkage, writable only through a narrow server-side path (the authenticated role keeps SELECT only). At Design/Architecture the Technical Lead MUST classify that writer (a narrowly granted SECURITY DEFINER function or a second server-only role); if it is Class B (a new role, an extension, or a change to an existing grant, policy, or the connection model), work STOPS and the split trigger fires for the founder.
+- T011-D4 (Portfolio PM ruling under delegation): "development migration approval delegated to the Portfolio PM for additive, non-destructive migrations", limited to hosted development; any `UPDATE`, `CHECK` on an existing table, destructive statement, or change to an existing policy, grant, or constraint is Class B and stops for the founder.
+
+Go: the Specification is approved and Ready. Design/Architecture has NOT started; it begins in a fresh session, and migration 0010 and the API-contract-owner lock are reserved there, not before.
+
 Ordinary choices with documented defaults (reversible, recorded as assumptions): positive cache lifetime 30 days and "not found" cache 24 hours (within the provider's monthly data refresh); provider timeout 3 seconds with no automatic retry; per-household cap 30 lookups per hour; global budget 600 per hour (60 percent of the provider limit; at 30 per household about 20 households could exhaust the global budget in an hour, which is the real ceiling the founder should know, and the provider counts per egress IP, which on serverless hosting may be several addresses, so the global budget is a conservative guard, not a guarantee); input accepts barcodes with spaces or hyphens by stripping them; the Look up control sits beside the name field; the citation line shows "Source: USDA FoodData Central" with the observed date.
 
 ## Provider comparison (evidence read 2026-10-14; paraphrased from the providers' own pages unless marked; no account or key was created; the public DEMO_KEY was used for a handful of read-only samples)
@@ -131,11 +140,11 @@ Sample caveat: the sample was a handful of well-known US products chosen by the 
 ## Delivery record
 
 ```text
-- Gate: Specification (drafted and independently reviewed 2026-10-14: Pass with changes, all made); waiting for the founder's decisions T011-D1 to T011-D4
+- Gate: Specification approved 2026-10-15 (independent Technical Lead review Pass with changes, all made; T011-D1 to T011-D4 decided); Ready; Design/Architecture not started
 - Roles held: Delivery Lead (author session)
 - Locks (migration number, API contract owner): none; 0010 and the contract owner are reserved at Design/Architecture
-- Migration class (A or B) and delegation: expected Class A (new tables only), subject to the Technical Lead's review of the privileged write path (a new function or role is flagged at Design/Architecture and may be Class B); delegation line proposed in T011-D4, not yet approved
-- Decisions: T011-D1 to T011-D4 pending the founder (package in "Decisions"); resolved-from-policy list above
+- Migration class (A or B) and delegation: expected Class A (new tables only), subject to the Technical Lead's review of the privileged write path (a new function or role is flagged at Design/Architecture and may be Class B); delegation line approved in T011-D4 (2026-10-15), limited to hosted development
+- Decisions: T011-D1 to T011-D4 decided 2026-10-15 (rulings recorded under "Decisions"); resolved-from-policy list above
 - Gate log: Intake drafted 2026-10-14; independent Technical Lead Intake review: Pass with changes (no Critical or High; three Medium and five Low findings, all made in this record: pantry_items guard, enforceable barcode-only boundary, endpoint abuse limits, D3 narrowed, licence and caching stop, typed-entry wording, prefill field boundary, CI line) 2026-10-14
 - Traceability, findings, hosted verification, Portfolio PM audit: not started
 - CI: draft docs-only pull request #9 (not merged); CI recorded in status.md

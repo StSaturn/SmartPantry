@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-14 (Task 011 Specification drafted; waiting for review and founder decisions)
+Last updated: 2026-10-15 (Task 011 Specification approved; T011-D1 to T011-D4 decided; Design/Architecture not started)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
-| Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008, 009, and 010 Done; Task 011 at Specification) |
-| Active task | Task 011 (barcode-assisted entry): `../tasks/011-barcode-assisted-entry.md`. Specification drafted (Proposed ADR 0002 `../decisions/0002-barcode-product-provider.md`): no migration number reserved, no code changed, no provider account or key created. Task 010 is Done |
-| Gate | Task 011 Specification drafted (provider comparison from the providers' own pages; Proposed ADR 0002 recommends USDA FoodData Central Branded Foods). Independent Technical Lead Specification review: Pass with changes (all made); next the founder's decisions T011-D1 to T011-D4. Design/Architecture NOT started |
+| Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008, 009, and 010 Done; Task 011 Specification approved, Ready) |
+| Active task | Task 011 (barcode-assisted entry): `../tasks/011-barcode-assisted-entry.md`. Specification approved 2026-10-15 (Ready); Proposed ADR 0002 `../decisions/0002-barcode-product-provider.md`. No migration number reserved, no code, no provider account or key. Task 010 is Done |
+| Gate | Task 011 Specification approved and Ready (independent Technical Lead Specification review Pass with changes, all made; founder rulings T011-D1 to T011-D4 recorded). Design/Architecture NOT started: it begins in a fresh session |
 | Owner | Delivery Lead |
 | Blockers | None |
-| Decisions needed | Founder, one package in `../tasks/011-barcode-assisted-entry.md` ("Decisions"): T011-D1 provider and key authorization (Proposed ADR 0002), T011-D2 cost ceiling within D9, T011-D3 catalog cache scope and write path, T011-D4 development migration delegation line. Earlier decisions: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3, T009-D1 to T009-D5, T010-D1 to T010-D4 |
+| Decisions needed | None open. Decided: T011-D1 to T011-D4 (2026-10-15, see below). Earlier: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3, T009-D1 to T009-D5, T010-D1 to T010-D4. At Design/Architecture the Technical Lead must classify the shared-cache writer (stop if Class B) |
 | Latest CI | `main` at Task 011 Intake merge commit `35351e9` (PR #9): run 38639700348 passed (2026-10-14). Earlier: `main` at merge commit `f72b103` (PR #8, Task 010 Done update): run 38632447058 passed (2026-10-14). Task 010 merge commit `8533040` (PR #7): run 38630838148 passed; PR #7 final head `947dd3c`: run 38625462248 passed. Task 011 Intake: draft PR #9 (`task-011-intake`), docs only, not merged; its CI is recorded when it runs |
 | Hosted verification | Task 010 (2026-10-14): migration 0009 applied once to the development Supabase project (15:52 UTC, direct connection, one transaction, approved blobs); Gate 6 PASSED on product commit `fdc95af`: preflight and post-checks clean (nothing removed or altered, all 18 pre-existing tables row-identical, 24 types and 32 curated tag rows), API and row-security phase 57 of 57 on the direct connection and on the confirmed Session pooler, signed-in Chrome pass 29 of 29 (keyboard, visible focus, axe with colour contrast), dark and mobile pass 18 of 18, exact cleanup counts. Record: `../tasks/010-hosted-verification-record.md`. Earlier: Task 009 (2026-10-14): migration 0008 applied once; Gate 6 passed on `ff88105` |
-| Next task | Task 011 Design/Architecture, only after the Specification review passes and the founder approves T011-D1 to T011-D4 and the Delivery Lead records go. Migration 0010 and the contract owner are reserved there, not before |
+| Next task | Task 011 Design/Architecture in a fresh session (reserves migration 0010 and the API-contract-owner lock there). Implementation needs Accepted ADR 0002 and the gate approvals; a data.gov key is obtained only at Implementation |
 
 ## Oversight
 
@@ -49,6 +49,17 @@ Last updated: 2026-10-14 (Task 011 Specification drafted; waiting for review and
 
 The Technical Lead reserves a migration number and names the contract owner at
 Design/Architecture. Released at Closure.
+
+## Task 011 decisions (2026-10-15)
+
+| ID | Decision |
+| --- | --- |
+| T011-D1 (Q-BARCODE) | Founder APPROVED: USDA FoodData Central is the initial provider (Proposed ADR 0002, Accepted at Design/Architecture). A free data.gov key may be obtained later, at Implementation, and must remain server-only. No account or key exists |
+| T011-D2 | Founder APPROVED: $0 per month provider budget. Low-cost mass adoption is the product posture; monetization ideas are future research only and authorize no ads, tracking, paid services, or new scope. No paid terms accepted |
+| T011-D3 | Portfolio PM ruling under delegation: one shared product-data cache with no household linkage, writable only through a narrow server-side path. The Technical Lead must classify the writer at Design/Architecture and STOP if it is Class B |
+| T011-D4 | Portfolio PM ruling under delegation: development migration approval delegated to the Portfolio PM for additive, non-destructive migrations, limited to hosted development; `UPDATE`, `CHECK` on an existing table, destructive statements, or changes to existing policies, grants, or constraints are Class B and stop for the founder |
+
+Go: recorded by the Delivery Lead 2026-10-15 after the founder's rulings; the Specification is Ready. Design/Architecture starts in a fresh session; nothing is reserved yet.
 
 ## Task 010 approved decisions (Portfolio PM, 2026-10-14)
 
@@ -173,7 +184,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
 | 009 | Fullness bands and reconciliation | Closure | Done (2026-10-14, merged as `6b47ec2`) |
 | 010 | Equipment inventory and recipe filtering | Closure | Done (2026-10-14, merged as `8533040`) |
-| 011 | Barcode-assisted entry | Specification | Active; drafted, waiting for review and founder decisions |
+| 011 | Barcode-assisted entry | Specification | Approved; Ready; Design/Architecture not started |
 | 012 | Mobile client foundation | | Proposed |
 | 013 | Mobile offline read cache | | Proposed |
 | 014 | Generic shopping-list export | | Proposed |
@@ -249,6 +260,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-14 | 010 | Closure (audit PASS; merge pending) | Done | Delivery Lead | Release Manager completeness check (Complete with corrections, made); Portfolio PM Closure audit PASS; founder authorization to complete the closure chain | PR #7 (final head `947dd3c`, run 38625462248 passed) merged with merge commit `8533040`; CI on the merge commit passed (run 38630838148); the migration 0009 and API-contract-owner locks released (next free migration number 0010); R1 to R7, `H-R1-3`, and L-010-1 retained unchanged; D6, D12 and the pre-launch items remain OPEN; migration 0009 was applied once earlier (not reapplied, not rolled back); Task 011 named next, not started |
 | 2026-10-14 | 011 | n/a | Intake | Delivery Lead | Technical Lead seat: independent Intake review Pass with changes (all made) | Classified schema-spanning (expected Class A, new cache table), external provider YES (none selected, no capability assumed), founder triggers: provider/contract, cost (D9), privacy; binding split trigger proposed; no lock reserved; no code, migration, provider account, or hosted data touched |
 | 2026-10-14 | 011 | Intake | Specification (drafted) | Delivery Lead (Product/UX Designer role) | Founder authorized the Intake merge (PR #9, merged as `35351e9`) and Specification research and drafting only; independent Technical Lead Specification review: Pass with changes (no Critical or High; four Medium, five Low, all made: privileged write path named as a Technical Lead architecture decision and possible Class B, split trigger extended, rate-limit atomicity and 429 circuit breaker, OFF attribution, sample caveats, stale WIP row, AC wording) | Provider comparison (USDA FoodData Central, Open Food Facts, UPCitemdb, Go-UPC, Barcode Lookup unverified) from the providers' own pages; Proposed ADR 0002; AC1 to AC17; decision package T011-D1 to T011-D4 with defaults and alternatives; no account, key, lock, schema change, or code |
+| 2026-10-15 | 011 | Specification (drafted; reviewed) | Specification (approved; Ready) | Delivery Lead (records go) | Independent Technical Lead Specification review (Pass with changes, made); founder: T011-D1 and T011-D2 approved; Portfolio PM under delegation: T011-D3 and T011-D4 | Rulings recorded above; ADR 0002 stays Proposed until Design/Architecture; Design/Architecture, locks, key, and migration NOT started |
 
 ## Latest consolidated report
 

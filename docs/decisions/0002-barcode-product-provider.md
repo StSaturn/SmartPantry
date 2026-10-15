@@ -1,6 +1,6 @@
 # 0002: Barcode product provider
 
-- Status: Proposed (drafted 2026-10-14 at the Task 011 Specification gate; NOT Accepted. Acceptance needs the founder's T011-D1 decision and the Technical Lead's review)
+- Status: Proposed (drafted 2026-10-14; the founder APPROVED the provider decision, T011-D1, on 2026-10-15; the ADR flips to Accepted at Design/Architecture when the Technical Lead records acceptance of its architecture consequences, in particular the classification of the shared-cache writer; it must be Accepted before implementation)
 - Date: 2026-10-14
 - Owners: Delivery Lead (draft); Technical Lead (review); founder (provider and contract decision)
 
@@ -8,7 +8,7 @@
 
 Task 011 (barcode-assisted entry, US-2.4, D11) needs a product catalog that turns a typed barcode into a prefill proposal for a pantry item. D11 deferred the provider. D9 limits operating cost to $0 to $50 per month. `architecture/integrations.md` requires an adapter, normalized results with provider, source identifier, and observed time, correctable results, and a manual fallback that never blocks entry. Nothing about any provider's capability may be assumed; every statement below comes from the provider's own pages read on 2026-10-14 (sources in the Task 011 file, "Provider comparison"), plus a small informal sample (public DEMO_KEY, read-only, no account or key created) and is marked where it could not be verified. This is not legal advice; no legal review of any licence was performed.
 
-## Decision (proposed)
+## Decision (proposed; provider choice approved by the founder 2026-10-15)
 
 Use the USDA FoodData Central (FDC) Branded Foods data through its official API as the single provider for Task 011, behind one adapter module, with the manual entry path as the only fallback in this task. Open Food Facts stays the documented alternative and the likely second adapter later, not part of Task 011.
 
@@ -16,12 +16,12 @@ Why FDC: free (a free data.gov API key); the data is published as public domain 
 
 ## Consequences
 
-- Cost: $0 at the expected volume (D2 ceiling $0); no paid terms are accepted.
+- Cost: $0 at the expected volume (T011-D2 approved by the founder: $0 per month; no paid terms are accepted; monetization ideas are future research only and authorize no ads, tracking, paid services, or scope).
 - What leaves the server: the 14-digit GTIN, the API key (sent in a request header, never in a logged URL or the client), and the server's own network identity. No user, household, pantry, or session data.
 - Coverage: US (and New Zealand) packaged foods only per the dataset documentation; international and non-food items will miss and fall back to manual entry. Records can be stale (sample modified dates ranged from 2018 to 2026) and the barcode identifies a product, not an amount remaining.
-- Key handling: a data.gov key must stay secret (keys found in public repositories are deactivated); obtaining the key is a step that needs the founder's authorization (T011-D1) and happens at Implementation, not now.
+- Key handling (T011-D1: the key may be obtained later at Implementation and must remain server-only): a data.gov key must stay secret (keys found in public repositories are deactivated); obtaining the key is a step that needs the founder's authorization (T011-D1) and happens at Implementation, not now.
 - Lock-in and exit: low. The adapter returns the provider-neutral `CatalogProduct` shape with provider, source identifier, and observed time; the cache stores normalized fields only (no raw payload), so replacing the provider means writing another adapter and letting old cache rows expire.
-- Architecture: a shared cache that authenticated users cannot write needs a privileged server-side write path (a narrowly granted SECURITY DEFINER function or a second server-only role), which does not exist today; every API procedure currently runs in one row-security-scoped transaction as `authenticated`, so the lookup must call the provider outside any open transaction. This is a Technical Lead decision at Design/Architecture and may be Class B (see T011-D3 and the split trigger in the task file).
+- Architecture: a shared cache that authenticated users cannot write needs a privileged server-side write path (a narrowly granted SECURITY DEFINER function or a second server-only role), which does not exist today; every API procedure currently runs in one row-security-scoped transaction as `authenticated`, so the lookup must call the provider outside any open transaction. This is a Technical Lead decision at Design/Architecture (T011-D3, ruled 2026-10-15: one shared cache with no household linkage, writable only through a narrow server-side path; the Technical Lead must classify the writer and stop if it is Class B) and may be Class B (see T011-D3 and the split trigger in the task file).
 - Exposure: the provider's 1,000 requests per hour applies to the hosting egress (per IP, so on serverless hosting possibly several addresses), so the design needs a global hourly budget below it, a per-household cap, a long-lived positive cache, and a short negative cache.
 - Residual: the provider's terms were read, not negotiated; the page states no caching restriction and the data is CC0, but if the terms change the cache must be re-evaluated. Data accuracy is the manufacturer's; the UI must say the prefill is unconfirmed.
 
