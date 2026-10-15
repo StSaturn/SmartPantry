@@ -147,7 +147,7 @@ Sample caveat: the sample was a handful of well-known US products chosen by the 
 - Decisions: T011-D1 to T011-D4 decided 2026-10-15 (rulings recorded under "Decisions"); resolved-from-policy list above
 - Gate log: Intake drafted 2026-10-14; independent Technical Lead Intake review: Pass with changes (no Critical or High; three Medium and five Low findings, all made in this record: pantry_items guard, enforceable barcode-only boundary, endpoint abuse limits, D3 narrowed, licence and caching stop, typed-entry wording, prefill field boundary, CI line) 2026-10-14
 - Traceability, findings, hosted verification, Portfolio PM audit: not started
-- CI: draft docs-only pull request #9 (not merged); CI recorded in status.md
+- CI: Intake PR #9 merged as `35351e9` (run 38639700348 passed); Specification PR #10 merged as `83611e5` (final head `bc8c521`, run 38730361521; merge commit run 38731131596 passed)
 - Follow-ups and residual risks: carried in status.md (R1 to R7, H-R1-3, L-010-1)
 ```
 
