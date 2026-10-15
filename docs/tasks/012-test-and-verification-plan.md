@@ -16,7 +16,7 @@
 | Web regression | Existing unit, integration, Playwright, and axe suites unchanged | AC25 | `pnpm --filter @smartpantry/web e2e` |
 | Simulator / emulator run | The scripted journey in section 4 on one iOS simulator and one Android emulator; screenshots must contain no personal data | AC1 to AC4, AC10, AC13 to AC21 | Free, reliable automation is optional; the default evidence is a recorded step log (Intake: "Ordinary choices") |
 | Native sign-in on a real account | One Apple and one Google real sign-in, run by the founder or a designated person after the founder setup (section 5) | AC1, AC2, AC3, AC4 | Agents cannot complete interactive consent (R-012-9); recorded as date, device, OS, provider, result; no email, token, or screenshot of the account chooser |
-| Hosted verification | Bearer-token path through the real API code against hosted development (section 3) | AC5 to AC9, AC11 | Release Manager; QA reviews |
+| Hosted verification | Bearer-token path through the real API code against hosted development (section 3) | AC5 to AC9, AC11, AC15a | Release Manager; QA reviews |
 | Manual screen reader | Section 2 checklist on iOS and Android | AC28 (and the manual half of AC27) | Per T012-D5 |
 | Internal install | Founder or designee installs an internal build on one iPhone and one Android device | AC30 | Per T012-D1 |
 
@@ -48,13 +48,13 @@ Preconditions: Independent QA passed on the exact commit; the completeness check
 | --- | --- | --- | --- |
 | H1 | Record before-counts of auth users, households, and the tables the probes touch, plus the run label | Recorded | cleanup |
 | H2 | Create two temporary users A and B with the supported admin test tooling; call the real `account.bootstrap` for each with its own bearer token | Two households, one each; a second `account.bootstrap` call returns the same household id | AC3 |
-| H3 | Seed a few pantry, shopping, and suggestion-relevant rows in each household under the run label (through the existing API from the test identities) | Present | |
-| H4 | A calls `pantry.list`, `suggestions.list`, `shopping.get` with the bearer token | Only A's data; same shape as the cookie path | AC13, AC15, AC17, AC24 |
-| H5 | No token, malformed token, and a token for a deleted user call each of the three read procedures and `account.bootstrap` | Rejected as signed-out or expired, no data, no household created | AC5, AC6 |
+| H3 | Seed a few pantry, shopping, and suggestion-relevant rows (including one dietary exclusion so `exclusionCount` and `hiddenCount` are non-zero) in each household under the run label, through the existing API on whichever path Design records (the mobile allow-list limits the client, not seeding) | Present | AC15a |
+| H4 | A calls `pantry.list`, `suggestions.list`, `shopping.get` with the bearer token | Only A's data; same shape as the cookie path | AC13, AC15, AC15a, AC17, AC24 |
+| H5 | No token and a malformed token call each of the three read procedures and `account.bootstrap`; separately, a still-valid token of a deleted user calls them | No token or malformed: rejected as signed-out or expired, no data, no household created. Deleted user: result recorded as observed (rejected, or accepted until expiry with no data and no household created) | AC5, AC6 |
 | H6 | An expired token: use the cheapest legitimate method Design records (waiting out the access-token lifetime on a test user; vendor default is one hour, recorded below; or a token whose session was ended by sign-out) | Rejected as expired with the same message mapping as the cookie path | AC6 |
 | H7 | A calls every by-id read or procedure the mobile client can reach with B's identifiers (the mobile allow-list has no by-id reads, so this is mostly confirming the allow-list) and `pantry.list` as B | No cross-household data | AC7 |
 | H8 | A user who signed in but never called `account.bootstrap` calls the three reads | Forbidden, zero rows | AC8 |
-| H9 | Sign A out (revoke the session), then reuse A's last refresh token | Refresh refused; access no longer works after the vendor's own expiry; the result is recorded exactly as observed | AC11 |
+| H9 | Sign A out (revoke the session), then reuse A's last refresh token, and call a read with A's previous access token | Refresh refused; the old access token may keep working until its expiry (vendor: sign-out does not invalidate it) unless Design adds a session check; the result is recorded exactly as observed and the window stated | AC11 |
 | H10 | Confirm the bearer path does not weaken the cookie path: the cookie-based reads still work and a cookie-less, token-less call is still denied | Unchanged | AC25 |
 | H11 | Cleanup: delete A and B, their households and rows; recount | Counts equal H1 exactly; founder data and the 12 curated recipes untouched | cleanup |
 
@@ -75,7 +75,7 @@ Recorded vendor fact used by H6: the Supabase access token default lifetime is o
 
 ## 5. VoiceOver and TalkBack checklist (about 30 minutes per platform)
 
-Run by the person designated under T012-D5, on a real device if possible (a simulator does not reproduce TalkBack or VoiceOver gestures fully). Record: date, device model, OS version, app build identifier, tester role (not name or email), and Pass, Fail, or Not run for every line, with one note per Fail. Do not photograph the account chooser or paste any email or token.
+Run by the person designated under T012-D5 (only if the founder chooses option (a); under option (b) this checklist is not run and AC28 is "Not run, risk accepted"), on a real device if possible (a simulator does not reproduce TalkBack or VoiceOver gestures fully). Record: date, device model, OS version, app build identifier, tester role (not name or email), and Pass, Fail, or Not run for every line, with one note per Fail. Do not photograph the account chooser or paste any email or token.
 
 Setup: turn on VoiceOver (iOS) or TalkBack (Android). Use a test or throwaway household if one exists; otherwise a real one, and say so in the record without describing its contents.
 
@@ -88,7 +88,7 @@ Setup: turn on VoiceOver (iOS) or TalkBack (Android). Use a test or throwaway ho
 | 5 | After sign-in, wait for setup | "Setting up your account" is announced; completion moves focus to the Pantry heading |
 | 6 | Pantry: swipe through the list | Each row reads as one item: name, amount, uncertainty hint when present; list size is available |
 | 7 | Switch tabs (Suggestions, Shopping list) | Each tab is a tab with a selected state; heading is read after switching |
-| 8 | Suggestions: read a row | Name, match summary, and reasons are read in a sensible order; missing items are readable |
+| 8 | Suggestions: read a row and the exclusions notice | Name, match summary, time, tags ("author-supplied"), and notes are read in a sensible order; the hidden-recipes notice and its not-a-safety-guarantee sentence are read |
 | 9 | Shopping list: read a row | Name, amount, and checked state are readable; there is no control that appears to change it |
 | 10 | Trigger refresh (Refresh control) | Loading and completion are announced; focus is not lost |
 | 11 | Turn on airplane mode, refresh | The "No connection" message is announced and the Retry action is reachable |
