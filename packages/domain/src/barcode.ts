@@ -35,7 +35,7 @@ export function gs1CheckDigit(payload: string): number {
 
 /** Strips spaces and hyphens, validates, and returns the zero-padded GTIN-14. */
 export function normalizeBarcode(raw: string): Result<{ gtin14: string }, BarcodeError> {
-  const text = raw.replace(/[\s-]/g, "");
+  const text = raw.replace(/[ -]/g, "");
   if (text === "") return err("BARCODE_EMPTY");
   if (!/^[0-9]+$/.test(text)) return err("BARCODE_NOT_DIGITS");
   if (!BARCODE_LENGTHS.includes(text.length)) return err("BARCODE_BAD_LENGTH");

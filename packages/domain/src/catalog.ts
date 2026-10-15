@@ -81,7 +81,7 @@ export const PROVIDER_ID_PATTERN = /^[a-z0-9_]{1,32}$/;
 
 /** Trims and strips control characters. Nothing else: no case change, no whitespace collapsing, no guessing. */
 export function cleanProductText(raw: string): string {
-  return raw.replace(/\p{Cc}/gu, "").trim();
+  return raw.replace(/[\p{Cc}\u2028\u2029]/gu, "").trim();
 }
 
 /** Truncates to the start of the UTC hour (the catalog never stores exact lookup times). */

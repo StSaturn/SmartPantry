@@ -5,6 +5,7 @@ import { createAuthUser, createTestDb, type TestDb } from "@smartpantry/database
 import { reserveLookup, storeProduct, tripBreaker } from "@smartpantry/database";
 import { PROVIDER_REGISTRY, type CatalogProduct } from "@smartpantry/domain";
 import { createCaller, type AdapterResult, type CatalogAdapter, type Context } from "../src";
+import { createCallerFactory, router, unscopedProcedure } from "../src/trpc";
 import { lookupBarcode, resolveLimits, type LookupDeps } from "../src/catalog/lookup";
 
 // Task 011 lookup flow on PGlite with the real migrations, a spy adapter, and a fake clock.
@@ -219,6 +220,20 @@ describe("catalog.lookup: failure never blocks entry (AC4, section 8 table)", ()
     expect(await lookup(a)).toMatchObject({ status: "found" }); // Try again works
   });
 
+  it("never serves a stale row when the refresh fails or no adapter exists (no stale serving)", async () => {
+    await lookup(a);
+    clock = new Date("2026-11-14T10:00:00Z"); // the found row has expired
+    for (const next of [
+      { kind: "unavailable", reason: "timeout" },
+      { kind: "rate_limited" },
+    ] as const) {
+      spy.next = next;
+      clock = new Date(clock.getTime() + 2 * HOUR); // clear a tripped breaker between cases
+      expect(await lookup(a)).toEqual({ status: "unavailable" });
+    }
+    expect(await lookup(a, UPC, { adapter: null })).toEqual({ status: "unavailable" });
+  });
+
   it("no adapter or key: unavailable with no budget used", async () => {
     expect(await lookup(a, UPC, { adapter: null })).toEqual({ status: "unavailable" });
     expect(await rows("select 1 from catalog_budget_hours")).toHaveLength(0);
@@ -236,6 +251,7 @@ describe("catalog.lookup: failure never blocks entry (AC4, section 8 table)", ()
     spy.next = { kind: "rate_limited" };
     expect(await lookup(a)).toEqual({ status: "unavailable" });
     expect(spy.calls).toHaveLength(1);
+    expect((await rows("select lookups from catalog_budget_hours"))[0]!.lookups).toBe(1);
     spy.next = { kind: "found", product: product() };
     clock = new Date("2026-10-15T10:59:00Z");
     expect(await lookup(a)).toEqual({ status: "unavailable" });
@@ -331,15 +347,18 @@ describe("catalog.lookup: input, order, and authorization (AC2, AC11)", () => {
     expect(counted.map((r) => r.household_id)).toEqual([hA]);
   });
 
-  it("gives the lookup path no raw database connection", async () => {
-    const seen: unknown[] = [];
-    spy.next = async () => {
-      seen.push("called");
-      return { kind: "not_found" };
-    };
-    await lookup(a);
-    expect(seen).toEqual(["called"]);
-    // The procedure's context has db undefined: proved structurally below (no ctx.db in catalog sources).
+  it("gives the lookup path no raw database connection (db is undefined, only the narrow capabilities exist)", async () => {
+    const probe = router({
+      probe: unscopedProcedure.query(({ ctx }) => ({
+        db: ctx.db as unknown,
+        keys: Object.keys(ctx.lookup).sort(),
+        storeKeys: Object.keys(ctx.lookup.store).sort(),
+      })),
+    });
+    const r = await createCallerFactory(probe)(ctx(a)).probe();
+    expect(r.db).toBeUndefined();
+    expect(r.keys).toEqual(["adapter", "limits", "now", "registry", "scoped", "store"]);
+    expect(r.storeKeys).toEqual(["reserveLookup", "storeProduct", "tripBreaker"]);
   });
 });
 
@@ -586,6 +605,17 @@ describe("structure (QA structural tests)", () => {
     expect(readFileSync(join(root, "packages/api/src/trpc.ts"), "utf8")).toMatch(
       /return next\(\{ ctx: \{ authUserId, lookup, db: undefined \} \}\)/,
     );
+  });
+
+  it("keeps the key module server-only and the key name out of the client bundle sources", () => {
+    expect(readFileSync(join(root, "apps/web/lib/fdc-key.ts"), "utf8")).toMatch(
+      /^import "server-only";/m,
+    );
+    for (const f of sources.filter(
+      (p) => p.endsWith(".tsx") || /"use client"/.test(readFileSync(p, "utf8")),
+    )) {
+      expect(readFileSync(f, "utf8"), rel(f)).not.toMatch(/FDC_API_KEY|fdc-key|fdcApiKey/);
+    }
   });
 
   it("keeps the provider key out of source, fixtures, and the API sources", () => {

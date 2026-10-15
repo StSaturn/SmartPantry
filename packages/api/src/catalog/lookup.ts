@@ -165,7 +165,8 @@ export async function lookupBarcode(
   }
   if (result.kind === "unavailable") return { status: "unavailable" };
 
-  const observedAt = result.kind === "found" ? result.product.source.observedAt : now;
+  // The server clock decides freshness; an adapter's own timestamp can never skew a cache lifetime.
+  const observedAt = now;
   const ttl = result.kind === "found" ? deps.limits.positiveTtlMs : deps.limits.negativeTtlMs;
   const expiresAt = new Date(observedAt.getTime() + ttl);
   const fresh: CatalogRow =

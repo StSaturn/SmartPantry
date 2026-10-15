@@ -1,4 +1,5 @@
 import "server-only";
+import { safeFdcBaseUrl } from "./fdc-base-url";
 
 /**
  * Server-only. The USDA FoodData Central API key (Task 011). It lives in the host secret store, never in
@@ -13,6 +14,5 @@ export function fdcApiKey(): string | null {
 
 /** Test-only override so end-to-end tests can point at a host that can never be the real provider. */
 export function fdcBaseUrl(): string | undefined {
-  const url = process.env.FDC_BASE_URL?.trim();
-  return url ? url : undefined;
+  return safeFdcBaseUrl(process.env.FDC_BASE_URL);
 }

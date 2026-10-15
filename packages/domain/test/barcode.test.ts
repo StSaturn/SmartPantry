@@ -25,7 +25,7 @@ describe("normalizeBarcode (Task 011, AC2)", () => {
     expect(gtin("")).toBe("BARCODE_EMPTY");
     expect(gtin(" - - ")).toBe("BARCODE_EMPTY");
     expect(gtin("03600029145A")).toBe("BARCODE_NOT_DIGITS");
-    expect(gtin("036000291452\n")).toBe("00036000291452"); // whitespace is stripped
+    expect(gtin("036000291452\n")).toBe("BARCODE_NOT_DIGITS"); // only spaces and hyphens are stripped
     expect(gtin("0360.00291452")).toBe("BARCODE_NOT_DIGITS");
     expect(gtin("１２３４５６７８")).toBe("BARCODE_NOT_DIGITS"); // full-width digits
     expect(gtin("1234567")).toBe("BARCODE_BAD_LENGTH");

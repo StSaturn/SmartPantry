@@ -73,6 +73,7 @@ describe("providerPackageSize (Task 011, AC13)", () => {
 describe("cleanProductText", () => {
   it("trims and strips control characters only", () => {
     expect(cleanProductText("  Cheerios\u0007 Cereal \n")).toBe("Cheerios Cereal");
+    expect(cleanProductText("A\u2028B\u2029C")).toBe("ABC"); // line separators too
     expect(cleanProductText("A  B")).toBe("A  B"); // no whitespace collapsing
     expect(cleanProductText("MiXeD Case")).toBe("MiXeD Case"); // case preserved
   });

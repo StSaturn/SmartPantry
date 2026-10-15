@@ -288,7 +288,8 @@ describe("barcode lookup: miss and failure never block entry (AC3, AC4)", () => 
       const { user, barcode, name } = await setup();
       await user.type(barcode, UPC);
       await user.click(lookUp());
-      expect(await screen.findByRole("alert")).toHaveTextContent(UNAVAILABLE_MSG);
+      await waitFor(() => expect(status()).toHaveTextContent(UNAVAILABLE_MSG));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument(); // a failure is polite, not an alert
       expect(name).toHaveValue("");
       expect(screen.getByLabelText("Package size (optional)")).toHaveValue("");
       await user.click(screen.getByRole("button", { name: "Try again" }));
@@ -302,7 +303,7 @@ describe("barcode lookup: miss and failure never block entry (AC3, AC4)", () => 
     const { user, barcode } = await setup();
     await user.type(barcode, UPC);
     await user.click(lookUp());
-    expect(await screen.findByRole("alert")).toHaveTextContent(UNAVAILABLE_MSG);
+    await waitFor(() => expect(status()).toHaveTextContent(UNAVAILABLE_MSG));
     expect(api.catalog.lookup.mutate).not.toHaveBeenCalled();
   });
 
@@ -363,6 +364,23 @@ describe("barcode lookup: loading and stale responses (QA H2, M4, L6)", () => {
     expect(screen.queryByText(/From a product database/)).not.toBeInTheDocument();
   });
 
+  it("recovers after the barcode is edited while a lookup is in flight", async () => {
+    const d = deferred<ReturnType<typeof found>>();
+    api.catalog.lookup.mutate.mockReturnValueOnce(d.promise);
+    const { user, barcode, name } = await setup();
+    await user.type(barcode, UPC);
+    await user.click(lookUp());
+    await user.type(barcode, "9");
+    await user.clear(barcode);
+    await user.type(barcode, UPC);
+    expect(lookUp()).toHaveAttribute("aria-disabled", "false");
+    await user.click(lookUp());
+    await waitFor(() => expect(name).toHaveValue("Cheerios Cereal"));
+    d.resolve(found({ name: "Stale" }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(name).toHaveValue("Cheerios Cereal");
+  });
+
   it("discards a response that arrives after the form was saved", async () => {
     const d = deferred<ReturnType<typeof found>>();
     api.catalog.lookup.mutate.mockReturnValue(d.promise);
@@ -378,7 +396,7 @@ describe("barcode lookup: loading and stale responses (QA H2, M4, L6)", () => {
     expect(screen.queryByText(/From a product database/)).not.toBeInTheDocument();
   });
 
-  it("lets only the latest request apply", async () => {
+  it("discards a stale response even when the barcode text is edited back to the same value", async () => {
     const first = deferred<ReturnType<typeof found>>();
     const second = deferred<ReturnType<typeof found>>();
     api.catalog.lookup.mutate
@@ -387,10 +405,45 @@ describe("barcode lookup: loading and stale responses (QA H2, M4, L6)", () => {
     const { user, barcode, name } = await setup();
     await user.type(barcode, UPC);
     await user.click(lookUp());
+    await user.type(name, "x"); // touched
+    await user.clear(name);
+    // The save/reset path bumps the request counter; the stale first response must not apply.
+    await user.type(name, "Saved");
+    await user.click(screen.getByRole("button", { name: "Add item" }));
+    await waitFor(() => expect(name).toHaveValue(""));
+    await user.type(barcode, UPC);
+    await user.click(lookUp());
     first.resolve(found({ name: "Stale one" }));
     await new Promise((r) => setTimeout(r, 20));
-    expect(name).toHaveValue("Stale one"); // it was still the latest, so it applied
-    second.resolve(found({ name: "Never" }));
+    expect(name).toHaveValue(""); // the stale answer (same text, older request) was ignored
+    second.resolve(found({ name: "Fresh one" }));
+    await waitFor(() => expect(name).toHaveValue("Fresh one"));
+  });
+});
+
+describe("barcode lookup: dirty flags (QA M2)", () => {
+  it("does not fill a package size the user typed in and then cleared", async () => {
+    const { user, barcode } = await setup();
+    const size = screen.getByLabelText("Package size (optional)");
+    await user.type(size, "1 kg");
+    await user.clear(size);
+    await user.type(barcode, UPC);
+    await user.click(lookUp());
+    await waitFor(() => expect(status()).toHaveTextContent(/Found: Cheerios Cereal/));
+    expect(size).toHaveValue("");
+    expect(screen.getByLabelText("Name")).toHaveValue("Cheerios Cereal");
+  });
+
+  it("clears both flags after Save, so the next lookup fills again", async () => {
+    const { user, name } = await setup();
+    await user.type(name, "First");
+    await user.type(screen.getByLabelText("Package size (optional)"), "2 kg");
+    await user.click(screen.getByRole("button", { name: "Add item" }));
+    await waitFor(() => expect(name).toHaveValue(""));
+    await user.type(screen.getByLabelText("Barcode (optional)"), UPC);
+    await user.click(lookUp());
+    await waitFor(() => expect(name).toHaveValue("Cheerios Cereal"));
+    expect(screen.getByLabelText("Package size (optional)")).toHaveValue("18 oz");
   });
 });
 
@@ -417,7 +470,7 @@ describe("barcode lookup: accessibility (AC15)", () => {
     await run();
     api.catalog.lookup.mutate.mockResolvedValue({ status: "unavailable" });
     await user.click(lookUp());
-    await screen.findByText(UNAVAILABLE_MSG, { exact: false });
+    await waitFor(() => expect(status()).toHaveTextContent(UNAVAILABLE_MSG));
     await run();
   });
 

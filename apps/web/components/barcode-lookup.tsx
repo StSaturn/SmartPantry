@@ -114,6 +114,8 @@ export function BarcodeLookup({
         return "Looking up the barcode…";
       case "miss":
         return CATALOG_WORDING.notFound;
+      case "unavailable":
+        return CATALOG_WORDING.unavailable;
       case "found":
         return phase.filled.length > 0
           ? `Found: ${phase.product.name}. Filled in the ${phase.filled.join(" and ")}; check and edit before saving.`
@@ -139,7 +141,11 @@ export function BarcodeLookup({
           onChange={(e) => {
             textRef.current = e.target.value;
             setText(e.target.value);
-            if (phase.kind === "invalid") setPhase({ kind: "idle" });
+            // Editing the barcode abandons a request in flight, so Look up works again at once.
+            if (phase.kind === "invalid" || phase.kind === "loading") {
+              request.current += 1;
+              setPhase({ kind: "idle" });
+            }
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -165,8 +171,7 @@ export function BarcodeLookup({
         </p>
       ) : null}
       {phase.kind === "unavailable" ? (
-        <p role="alert" className="banner">
-          {CATALOG_WORDING.unavailable}{" "}
+        <p className="banner">
           <button type="button" aria-disabled={loading} onClick={() => void run()}>
             Try again
           </button>

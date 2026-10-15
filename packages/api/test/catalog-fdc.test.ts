@@ -196,7 +196,12 @@ describe("FDC adapter: what leaves the server (AC10)", () => {
       "X-Api-Key": KEY,
       "User-Agent": "SmartPantry/test",
     });
-    expect(init).toMatchObject({ credentials: "omit", cache: "no-store", redirect: "error" });
+    expect(init).toMatchObject({
+      credentials: "omit",
+      cache: "no-store",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+    });
   });
 });
 
