@@ -13,6 +13,7 @@ This model names stable concepts. It is not yet a database migration.
 
 - `StorageLocation`: pantry, refrigerator, freezer, or custom location
 - `CatalogProduct`: provider-neutral product with optional barcode identifiers
+  (Task 011 design: a shared, household-free cache table `catalog_products` keyed by GTIN-14, written only by server-only functions; it is not linked from `PantryItem`.)
 - `Ingredient`: canonical culinary concept such as “yellow onion”
 - `PantryItem`: household-owned item linked to product and/or ingredient
 - `InventoryLot`: purchase/opened/expiry details for part of a pantry item

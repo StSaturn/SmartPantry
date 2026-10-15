@@ -1,6 +1,6 @@
 # Task 011: Barcode-assisted entry
 
-- Status: Ready (Specification approved 2026-10-15: T011-D1 to T011-D4 decided; Design/Architecture has not started and begins in a fresh session)
+- Status: In progress (Design/Architecture note written and independently reviewed 2026-10-15: Class A, Pass with changes, all made; Independent QA testability review pending; no implementation)
 - Owner:
 - Related decision/docs: `product/roadmap.md` (Phase 2, P1; D4, D9, D11), `product/user-stories.md` US-2.4, `product/mvp.md`, `product/open-questions.md` (pantry entry), `architecture/integrations.md` (barcode catalog, barcode behavior, integration contract), `architecture/data-model.md` (`CatalogProduct`), `delivery/phase-2-plan.md` (Task 011, Q-BARCODE), `tasks/004-pantry-management.md` (the entry flow this prefills), `delivery/status.md` (residual risks R1 to R7, `H-R1-3`, L-010-1)
 
@@ -36,7 +36,7 @@
 
 ## Next steps
 
-The independent Technical Lead Specification review passed with changes (all made, 2026-10-14) and the decisions T011-D1 to T011-D4 were ruled on 2026-10-15 (see "Decisions"). Next: Design/Architecture in a fresh session. Design/Architecture, migration and lock reservation, any provider account or key, and any code wait for those decisions and the gate approvals.
+Design/Architecture note written and independently reviewed 2026-10-15 (Class A, Pass with changes, all made; see "Design note", section 12). Next: the Independent QA testability review (Gate 3 approver), then the founder's or Portfolio PM's go for Implementation. ADR 0002 flips to Accepted when that approval is recorded. Any provider account or key waits for the founder's authorization at Implementation; no code, migration apply, or key exists.
 
 ## User outcome
 
@@ -115,7 +115,7 @@ Founder rulings recorded 2026-10-15 (approve the Specification decisions; these 
 
 Go: the Specification is approved and Ready. Design/Architecture has NOT started; it begins in a fresh session, and migration 0010 and the API-contract-owner lock are reserved there, not before.
 
-Ordinary choices with documented defaults (reversible, recorded as assumptions): positive cache lifetime 30 days and "not found" cache 24 hours (within the provider's monthly data refresh); provider timeout 3 seconds with no automatic retry; per-household cap 30 lookups per hour; global budget 600 per hour (60 percent of the provider limit; at 30 per household about 20 households could exhaust the global budget in an hour, which is the real ceiling the founder should know, and the provider counts per egress IP, which on serverless hosting may be several addresses, so the global budget is a conservative guard, not a guarantee); input accepts barcodes with spaces or hyphens by stripping them; the Look up control sits beside the name field; the citation line shows "Source: USDA FoodData Central" with the observed date.
+Ordinary choices with documented defaults (reversible, recorded as assumptions): positive cache lifetime 30 days and "not found" cache 24 hours (within the provider's monthly data refresh); provider timeout 3 seconds with no automatic retry; per-household cap 30 lookups per hour; global budget 600 per hour, AMENDED at Design/Architecture to 500 per hour (review M2: two back-to-back fixed UTC-hour buckets must stay at or below the provider's 1,000 per hour; originally 60 percent of the provider limit; at 30 per household about 20 households could exhaust the global budget in an hour, which is the real ceiling the founder should know, and the provider counts per egress IP, which on serverless hosting may be several addresses, so the global budget is a conservative guard, not a guarantee); input accepts barcodes with spaces or hyphens by stripping them; the Look up control sits beside the name field; the citation line shows "Source: USDA FoodData Central" with the observed date.
 
 ## Provider comparison (evidence read 2026-10-14; paraphrased from the providers' own pages unless marked; no account or key was created; the public DEMO_KEY was used for a handful of read-only samples)
 
@@ -140,16 +140,242 @@ Sample caveat: the sample was a handful of well-known US products chosen by the 
 ## Delivery record
 
 ```text
-- Gate: Specification approved 2026-10-15 (independent Technical Lead review Pass with changes, all made; T011-D1 to T011-D4 decided); Ready; Design/Architecture not started
+- Gate: Design/Architecture, design note written and independently reviewed 2026-10-15 (Class A, Pass with changes, all made); Independent QA testability review pending; no implementation
 - Roles held: Delivery Lead (author session)
-- Locks (migration number, API contract owner): none; 0010 and the contract owner are reserved at Design/Architecture
-- Migration class (A or B) and delegation: expected Class A (new tables only), subject to the Technical Lead's review of the privileged write path (a new function or role is flagged at Design/Architecture and may be Class B); delegation line approved in T011-D4 (2026-10-15), limited to hosted development
+- Locks (migration number, API contract owner): migration 0010 reserved for Task 011; API contract owner: Domain/API Engineer (2026-10-15, after the Class A verdict)
+- Migration class (A or B) and delegation: Class A, confirmed by the independent Technical Lead review 2026-10-15 (three new tables, three new `private` functions with an empty EXECUTE grant list, one foreign key to `households`; no new role or extension); delegation line approved in T011-D4 (2026-10-15), limited to hosted development; hosted apply still needs the Portfolio PM's recorded approval of the exact package
 - Decisions: T011-D1 to T011-D4 decided 2026-10-15 (rulings recorded under "Decisions"); resolved-from-policy list above
 - Gate log: Intake drafted 2026-10-14; independent Technical Lead Intake review: Pass with changes (no Critical or High; three Medium and five Low findings, all made in this record: pantry_items guard, enforceable barcode-only boundary, endpoint abuse limits, D3 narrowed, licence and caching stop, typed-entry wording, prefill field boundary, CI line) 2026-10-14
-- Traceability, findings, hosted verification, Portfolio PM audit: not started
+- Design findings: M1 to M6 (Medium), L1 to L5 (Low), L6 (info), all dispositioned in the design note, section 12. Traceability seed: design note section 10. Hosted verification, Portfolio PM audit: not started
 - CI: Intake PR #9 merged as `35351e9` (run 38639700348 passed); Specification PR #10 merged as `83611e5` (final head `bc8c521`, run 38730361521; merge commit run 38731131596 passed)
 - Follow-ups and residual risks: carried in status.md (R1 to R7, H-R1-3, L-010-1)
 ```
+
+## Design note (Design/Architecture gate, 2026-10-15)
+
+Read first: this file, `delivery/status.md`, `decisions/0002-barcode-product-provider.md`, `architecture/integrations.md`, `architecture/security-privacy.md`. Decisions T011-D1 to T011-D4 are binding and not reopened. Status: reviewed. The independent Technical Lead review (section 12) classified the privileged writer Class A and passed the design with changes M1 to M6 and L1 to L5, all incorporated in this note; the locks are recorded in `status.md` (section 11).
+
+### 1. Split-trigger check and migration class (binding, done first)
+
+Result: the Intake split trigger does NOT fire.
+
+- Migration `0010_catalog.sql` adds THREE NEW tables (`catalog_products`, `catalog_budget_hours`, `catalog_household_hours`) with their own constraints, policies, grants, and indexes, plus THREE NEW functions in the `private` schema. Its only coupling to an existing object is one foreign key FROM `catalog_household_hours.household_id` TO `public.households (id)` (same pattern as `household_equipment` in 0009; a foreign key referencing a table changes nothing about that table).
+- It contains no `UPDATE`, no backfill, no `CHECK` on an existing table, no change to `pantry_items` or any existing table, column, row, policy, grant, constraint, trigger, or function, nothing destructive, no new role, no extension.
+- The pantry write path is unchanged: the prefill is a client proposal saved through the existing `pantry.create`; the barcode is not stored on any pantry row.
+- Only the GTIN-14 plus the key and the server's own identification leave the server (section 7).
+
+Classification requested of the independent Technical Lead (the T011-D3 duty): **Class A**. Basis, stated so the reviewer can contradict it:
+
+1. New objects only. All new grants and policies are on new objects. No existing grant, policy, or constraint changes. No household-boundary change: catalog rows carry no household column; the one household-keyed table (`catalog_household_hours`) holds counts only and has no grant to any API role.
+2. No new role, no extension, no change to the connection model. The privileged writer is the EXISTING server connection (`DATABASE_URL`, `apps/web/lib/db.ts`), the one that already runs `withUserScope` and migrations, using the same credential, role, and pool. The calls are single-statement autocommit, so they are safe under any pooler mode; Gate 6 still uses only the direct connection and the Session pooler (R7). What changes is a convention, not the model: `db.ts` says request code never queries on that connection directly; the catalog store becomes the single reviewed exception (section 3).
+3. Tested rollback: `0010_catalog.down.sql` drops the functions then the tables; the only data lost is cache and counters.
+
+Shapes considered for the privileged writer (T011-D3 required a choice):
+
+| Shape | Verdict |
+| --- | --- |
+| W1. `SECURITY DEFINER` functions in `private` with EXECUTE revoked from `public`, `anon`, and `authenticated` and granted to nobody; the server calls them on its existing privileged connection | CHOSEN. Class A (above). This is the tightest form of the "narrowly granted SECURITY DEFINER function" shape in T011-D3: the grant list is empty, so a signed-in user, even one controlling raw SQL, cannot call it |
+| W2. Same functions with `grant execute ... to authenticated` (the literal wording in the Task 011 Data and API impact text) | Rejected. A function cannot verify that a product is true, so any signed-in member with raw SQL could put wrong products or burn the shared provider budget for every household, which is the cross-household integrity risk T011-D3 exists to remove |
+| W3. Second server-only database role or connection | Rejected. A new role is Class B (new trust boundary) and would stop the task for the founder; W1 reaches the same security property without it |
+| W4. Direct table `INSERT`/`UPDATE` by the privileged connection with no functions | Rejected. Loses database-side input validation and the single-statement atomic budget check |
+
+Reviewer questions (answer explicitly in section 12): (a) is W1 inside the T011-D3 ruling (an empty EXECUTE grant list is stricter than "narrowly granted")? (b) is the documented exception to the `db.ts` convention a "change to the connection model"? If either answer is yes the verdict is Class B and work stops for the founder.
+
+Class A boundary (T011-D4, binding): any `UPDATE`, `CHECK` on an existing table, destructive statement, backfill, or change to an existing policy, grant, or constraint found during implementation is Class B and STOPS. The same applies if implementation needs a column on `pantry_items`, a role, an extension, or a different provider.
+
+### 2. Data model (migration `0010_catalog.sql`, one transaction)
+
+`public.catalog_products` (product data only; no household, user, or session column):
+
+| Column | Type and constraint |
+| --- | --- |
+| `gtin14` | `text primary key check (gtin14 ~ '^[0-9]{14}$')` |
+| `status` | `text not null check (status in ('found','not_found'))` |
+| `provider` | `text not null check (provider ~ '^[a-z0-9_]{1,32}$')` (a pattern, not a list, so a second adapter needs no schema change; AC12) |
+| `source_id` | `text`; the FDC id; not null and 1 to 40 characters when found, null when not found |
+| `name` | `text`; 1 to 120 characters, no control characters, when found; null when not found |
+| `brand` | `text` null; 1 to 120 characters |
+| `package_text` | `text` null; the provider's own package-size text, 1 to 60 characters, kept as given after trimming |
+| `package_value`, `package_unit` | `numeric` and `text` null together; unit in (`g`, `ml`); value greater than 0; set only when the domain conversion is exact (AC13) |
+| `source_modified_on` | `date` null (the provider's own modified date when given) |
+| `observed_at`, `expires_at` | `timestamptz not null`, TRUNCATED to the UTC hour by `catalog_store` (review M5: exact timestamps would show every signed-in user when someone looked a barcode up); `expires_at > observed_at`; only the observed date is displayed. Truncation shortens freshness by less than one hour (the 24-hour negative entry lives 23 to 24 hours); AC7 tests use the truncated values |
+
+A table-level `CHECK` ties `status` to the nullability above. No raw payload column exists (AC8): only the normalized fields listed. `ingredient`/`category` are NOT stored or inferred (the prefill proposes name and package size only).
+
+`public.catalog_budget_hours (hour_start timestamptz primary key, lookups integer not null check (lookups >= 0), tripped_until timestamptz null)`: the global provider budget, one row per UTC hour. `public.catalog_household_hours (household_id uuid references public.households(id) on delete cascade, hour_start timestamptz, lookups integer not null check (lookups >= 0), primary key (household_id, hour_start))`: the per-household cap. Counters hold counts only: no barcode, no user id.
+
+Security on the new objects, explicit like 0009: `enable row level security` on all three; `revoke all ... from public, anon, authenticated`; `grant select on public.catalog_products to authenticated` with policy `catalog_products_select_signed_in ... for select to authenticated using (true)` (same shape as `public.ingredients` and `equipment_types`); NO grant and NO policy on either counter table for any API role; no `INSERT`, `UPDATE`, or `DELETE` grant on any of the three for any API role. The `anon` role has no access to any of them. Because every API-role write is ungranted, the three new tables are written only by the functions below.
+
+Functions (all `language plpgsql security definer set search_path = ''`, fully qualified names, then `revoke all on function ... from public, anon, authenticated, service_role;` and NO grant to anyone (code comment: any EXECUTE grant to an API role later is a new decision, not a fix), so only the owner role, which is the server's existing privileged connection, can execute them; tests prove `authenticated` and `anon` get `permission denied` (SQLSTATE 42501) AND, because the PGlite default role is a superuser that cannot prove the server role can execute, assert catalog facts for each `private.catalog_*` function: `proowner` is the migration role, the ACL holds only the owner entry (no PUBLIC, `anon`, `authenticated`, or `service_role` entry; the test fails on any added grant), `prosecdef` is true, `proconfig` is `{search_path=""}`, and `has_function_privilege` is false for `anon`, `authenticated`, and `service_role`):
+
+1. `private.catalog_reserve(p_household uuid, p_now timestamptz, p_household_cap int, p_global_cap int) returns text`: returns `ok`, `tripped`, `household_cap`, or `global_cap`. In one statement-level transaction: the hour is `date_trunc('hour', p_now at time zone 'utc')`; refuse `tripped` if any `catalog_budget_hours.tripped_until > p_now`; increment the household row with `insert ... on conflict do update set lookups = lookups + 1 where catalog_household_hours.lookups < p_household_cap` (zero rows updated means `household_cap`); then the global row the same way (zero rows means `global_cap`, and the household increment is undone in the same function). The conditional-update form is the atomic increment-and-check (AC9): row locks serialize concurrent callers and a count can never pass its cap. It validates caps (1 to 10000) and that the household exists, and opportunistically deletes counter rows older than 48 hours (new tables only, bounded to 100 rows per call with `where ctid in (select ctid ... limit 100)`, since `DELETE` has no `LIMIT`; a test proves the bound).
+2. `private.catalog_trip(p_now timestamptz) returns void`: sets `tripped_until = p_now + interval '1 hour'` on the current hour's row (upsert). One hour matches the provider's documented 1-hour key block after a 429 and is a superset of AC9's "rest of that hour".
+3. `private.catalog_store(p_gtin14 text, p_status text, p_provider text, p_source_id text, p_name text, p_brand text, p_package_text text, p_package_value numeric, p_package_unit text, p_source_modified_on date, p_observed_at timestamptz, p_expires_at timestamptz) returns void`: validates every argument against the same rules as the table constraints and additionally `p_expires_at <= p_observed_at + interval '31 days'`, and truncates both timestamps to the UTC hour before storing; upserts on `gtin14` (last write wins; a later provider answer replaces an earlier one, including found to not_found); opportunistically deletes `not_found` rows expired more than 7 days (bounded to 50 rows per call by the same `ctid` subquery form) so a valid-check-digit enumeration cannot grow the table without bound.
+
+`p_now` and the timestamps come from the application clock so tests can use a fake clock (AC7, AC9). The functions are callable only by the server, so they do not try to police clock honesty.
+
+Rollback `0010_catalog.down.sql`: `drop function` x3, `drop table` x3, in one transaction; touches nothing else. Drizzle definitions for the three tables are added to `packages/database/src/schema.ts`.
+
+### 3. Cache ownership and write path
+
+- Reads: the lookup reads `catalog_products` as the signed-in user inside a short row-security-scoped transaction (`withUserScope`), so the `authenticated` SELECT-only grant is the real read control.
+- Writes: only `packages/database/src/catalog-store.ts` (new) calls `private.catalog_reserve|trip|store`, through the existing privileged `Db` passed in `Context.db`, as ordinary autocommit statements, never inside `withUserScope`. It is the single exported surface for the privileged path: `reserveLookup`, `tripBreaker`, `storeProduct`. A test fails if any other source file under `packages` or `apps` mentions `private.catalog_` or imports these three functions outside `catalog-store.ts` and the lookup service, and fails on any use of `ctx.db` in `packages/api/src/catalog*`. `db.ts` comment is updated to name this one exception.
+- No stale serving: an expired row is a miss; if the refresh fails the answer is `unavailable`, not stale data (keeps AC4 "no partial prefill" simple).
+- Concurrent misses for one barcode may cost two provider calls; each is budgeted, the upsert is last-write-wins. Accepted, bounded by the caps.
+- Cache privacy: any signed-in user can read all catalog rows by direct SQL (product data is public-domain CC0). The presence of a row reveals that some household looked the barcode up, never which one, and there is no lookup log (T011-D3).
+
+### 4. Lookup flow (provider call OUTSIDE every database transaction)
+
+`catalog.lookup` cannot use `householdProcedure`/`authedProcedure` because those hold one transaction around the whole procedure. A new `unscopedProcedure` (`t.procedure` plus a session-check middleware) is added to `packages/api/src/trpc.ts`, used by this one procedure, and a test asserts it is used nowhere else.
+
+0. Confinement (review M3): `unscopedProcedure`'s middleware passes a NARROWED context: `scoped(fn)` (wraps `withUserScope`), a `catalogStore` capability (`reserveLookup`, `tripBreaker`, `storeProduct`), the adapter, clock, and limits, and sets `db` to `undefined`; the lookup service therefore cannot run arbitrary SQL on the privileged connection. The household id given to `reserveLookup` comes only from T1's resolved access, never from input.
+1. Session: `requireActiveSession` runs first (middleware before input parsing), so signed-out and expired callers get `SIGNED_OUT`/`SESSION_EXPIRED` before anything else.
+2. Input: `{ barcode: string }` (max 40 raw characters). Domain `normalizeBarcode` strips spaces and hyphens, checks digits only, length 8/12/13/14, and the check digit, and returns a GTIN-14 (zero-padded). Failure throws `BAD_REQUEST` with message `BARCODE_EMPTY`, `BARCODE_NOT_DIGITS`, `BARCODE_BAD_LENGTH`, or `BARCODE_BAD_CHECK_DIGIT`. No I/O yet.
+3. Short scoped transaction T1 (`withUserScope`): `resolveHouseholdAccess` (`NO_HOUSEHOLD` if none; nothing else is touched) and a read of the cache row for the GTIN-14. T1 commits before anything else.
+4. Cache decision with the injected clock: `expires_at > now` is a hit (`found` or `not_found`, `cached: true`); no provider call and no budget use (AC7, AC9).
+5. Otherwise, if no adapter/key is configured, return `unavailable` (no budget used, no call).
+6. `reserveLookup` (privileged, autocommit). Not `ok` returns `unavailable`.
+7. `adapter.lookup(gtin14, { timeoutMs: 3000 })` with no retry, outside any transaction.
+8. Outcomes: `found` calls `storeProduct` (positive expiry now + 30 days); `not_found` calls `storeProduct` as not_found (expiry now + 24 hours); `rate_limited` (HTTP 429) calls `tripBreaker` and returns `unavailable`; `timeout`/`error`/`malformed` return `unavailable`, are not cached, and are not stored. If `storeProduct` itself fails, the already-obtained answer is still returned with `cached: false` and a counts-only log line (the cache is an optimization).
+9. Output is the DTO in section 5. Provider detail never appears in any error or response.
+
+Limits are constants in `packages/domain/src/catalog.ts` (positive TTL 30 days, negative TTL 24 hours, timeout 3 s, household cap 30 per hour, global budget 500 per hour) and are injectable in `Context.catalog.limits` for tests. Ordinary documented defaults from "Decisions"; global 500 (amended from the Specification default of 600, review M2) keeps ANY rolling 60 minutes at or below 1,000 even if the provider counts a rolling window and two fixed UTC-hour buckets are spent back to back. An ordinary reversible default recorded as an assumption, not a founder decision.
+
+### 5. API contract (single owner: Domain/API Engineer; frozen here)
+
+New router `catalog` in `packages/api/src/catalog.ts`, merged in `routers.ts` as `catalog`. One procedure, a mutation (POST; it writes cache and counters, so it must not be GET-cached or auto-retried):
+
+```text
+catalog.lookup  mutation  signed-in household member
+input   { barcode: string }                      // raw, <= 40 characters
+output  | { status: "found";     product: CatalogProductDTO; cached: boolean }
+        | { status: "not_found"; cached: boolean }
+        | { status: "unavailable" }
+CatalogProductDTO {
+  gtin14: string
+  name: string
+  brand: string | null
+  packageSize: { text: string; ounceKind: "mass" | "fluid" | null } | null   // optional, unconfirmed (T009-D1)
+  source: { provider: string; label: string /* from the domain provider registry */; sourceId: string;
+            observedAt: string /* ISO */; sourceModifiedOn: string | null /* YYYY-MM-DD */ }
+  limitations: ("MANUFACTURER_SUPPLIED" | "MAY_BE_STALE" | "US_MARKET_ONLY")[]
+}
+errors  UNAUTHORIZED SIGNED_OUT | SESSION_EXPIRED   FORBIDDEN NO_HOUSEHOLD
+        BAD_REQUEST BARCODE_EMPTY | BARCODE_NOT_DIGITS | BARCODE_BAD_LENGTH | BARCODE_BAD_CHECK_DIGIT
+        (no provider failure is ever an error: it is status "unavailable")
+```
+
+No quantity, fullness, amount, price, nutrition, allergen, image, or ingredient/category field exists in the output (AC6, scope guards). `Context` gains one optional field, `catalog?: { adapter: CatalogAdapter | null; now: () => Date; limits?: Partial<CatalogLimits> }`. It is additive and optional, so every existing `createCaller({ db, session })` call and test compiles and behaves unchanged (AC16). No existing procedure's input or output changes. `index.ts` exports the DTO type for the client.
+
+### 6. Domain (`packages/domain`, all business rules here)
+
+- `barcode.ts`: `normalizeBarcode(raw): Result<{ gtin14: string }, BarcodeError>`, `gs1CheckDigit`, error codes with the AC2 user messages as constants.
+- `catalog.ts`: `CatalogProduct` (provider-neutral: gtin14, name, brand, package size, source{provider, sourceId, observedAt, sourceModifiedOn}, limitations), `CatalogLimits` defaults, wording constants verbatim: "From a product database, not confirmed", "Product details come from a public database and may be wrong. Check the package.", "No product found for this barcode. You can enter it yourself.", "Barcode lookup is not available right now. You can enter the item yourself.", a provider registry (`usda_fdc` maps to the label "USDA FoodData Central" and the citation "Source: USDA FoodData Central"; the client renders `source.label` and the registry citation, never a constant), `cleanProductText` (trim, collapse whitespace, strip control characters, nothing else; no case change, no guessing), and `providerPackageSize(raw)`: a closed grammar `<decimal> <unit>` with units GRM, KGM, ONZ (mass ounce), LBR, MLT, LTR, FLO (fluid ounce); anything else returns null (left out). A convertible value is converted with the existing exact decimal/unit code to `g`/`ml` for storage; the prefill text is the provider's number and unit in the user-facing form the existing `parseQuantity` already reads (for example "16 oz" with `ounceKind: "mass"`, "13.52 lb", "112 g"), so the existing package-size rules (T009-D1) apply unchanged.
+- No domain code calls the network or the clock directly.
+
+### 7. FoodData Central adapter contract (`packages/api/src/catalog/`)
+
+Files: `adapter.ts` (interface and result union), `fdc-adapter.ts` (the only module that knows FDC), `lookup.ts` (the flow in section 4). The interface:
+
+```text
+interface CatalogAdapter {
+  readonly provider: string                                  // registered in the domain provider registry
+  lookup(gtin14: string, opts: { timeoutMs: number }): Promise<AdapterResult>
+}
+AdapterResult = { kind: "found"; product: CatalogProduct }   // provider, sourceId, observedAt set by the adapter
+              | { kind: "not_found" }
+              | { kind: "rate_limited" }                       // HTTP 429
+              | { kind: "unavailable"; reason: "timeout" | "http" | "malformed" | "network" }
+```
+
+FDC specifics (provider's own pages re-read 2026-10-15: API guide for the limit, the key requirement, the 429 and 1-hour block, CC0 and the citation request; the dataset documentation page for monthly Branded refresh). What those pages did NOT let me confirm, and so what Implementation must verify with a recorded contract fixture before the adapter is trusted:
+
+- Request: `POST https://api.nal.usda.gov/fdc/v1/foods/search` with a JSON body `{ "query": "<gtin14>", "dataType": ["Branded"], "pageSize": 5 }`. The query is in the body, never in a logged URL. No cookies, no forwarded browser headers, no `Referer`, `credentials: "omit"`, `cache: "no-store"`, and `redirect: "error"` (review M6: Node keeps custom headers such as `X-Api-Key` on a cross-origin redirect, so a redirect is never followed and maps to `unavailable/http`; a test proves a 302 to another host makes no second request).
+- Key: sent in header `X-Api-Key`. The API guide shows only the `api_key` query parameter; the header form is NOT confirmed by the pages I read. Implementation preflight: confirm the header form with the real key. If the header is not honored, STOP and escalate (the query-parameter form would put the key in URLs, and AC10 requires the header). The adapter additionally never includes a URL, header, or request in any error value.
+- Identification: header `User-Agent: SmartPantry/<app version>` (the server's own identification); nothing else.
+- Matching: the search is fuzzy, so the adapter accepts only a result whose `gtinUpc`, left-padded to 14 digits, equals the requested GTIN-14 exactly; with several, the one with the latest `modifiedDate`; with none, `not_found`. Fields mapped: `fdcId` to source id, `description` to name, `brandOwner` to brand, the package-weight field to package text, `modifiedDate` to source modified date. The exact response field names (`gtinUpc`, `fdcId`, `description`, `brandOwner`, `packageWeight`, `modifiedDate`) and the package text format are NOT confirmed by the pages read; the informal sample in "Provider comparison" is the only evidence. Missing name or id means `malformed`. If the real package-weight text is free text (for example "16 oz/454 g") rather than the GDSN-style codes in AC13, the closed grammar leaves the size out; AC13's real-data examples are claimed only after the recorded fixture exists, and a different format found at the preflight is reported, never guessed around.
+- Failure map: HTTP 429 to `rate_limited`; other non-2xx to `unavailable/http`; abort at the 3 s timeout to `unavailable/timeout`; invalid JSON or schema (validated with zod, unknown fields ignored) to `unavailable/malformed`; thrown network error to `unavailable/network`. No retry.
+- Fixtures: CI never calls the provider. Until a real response is recorded (needs the key, so only after the founder's Implementation authorization), fixtures are SYNTHETIC, built from the documented field names, and marked as such in the file. After the key exists, one scrubbed recorded hit and miss replace or sit beside them; the recording must contain no key or personal data.
+- Key handling: read only in `apps/web/lib/env.ts` (`fdcApiKey()`, server-only, optional) and passed into `createFdcAdapter`. `.env.example` gets an empty `FDC_API_KEY=` placeholder at Implementation. A missing key makes the adapter `null`, so lookups return `unavailable` (AC4 "missing key"). No key, account, or paid term is created or accepted by this design.
+
+What leaves the server (AC10): a POST body with the GTIN-14, the dataType, and the page size; the key header; the user agent. A test injects `fetch`, captures the request, and asserts the full header set and body contain no user, household, pantry, session, cookie, origin, or client-IP value, using planted sentinel values in the session and household.
+
+### 8. Rate limits, failure, and manual fallback
+
+| Situation | Behavior | Cached | Budget |
+| --- | --- | --- | --- |
+| Fresh cache hit (found or not found) | Answer from cache, `cached: true` | Existing | None |
+| Invalid barcode | `BAD_REQUEST` with the specific code; no I/O | No | None |
+| Per-household cap (30 per hour) or global budget (500 per hour) reached | `unavailable`, no provider call | No | Refused |
+| Breaker tripped (a 429 in the last hour) | `unavailable`, no provider call | No | Refused |
+| Provider 429 | `unavailable`; breaker tripped for one hour | No | Used 1 |
+| Timeout (3 s), 5xx, network error, malformed payload | `unavailable`, no partial data | No | Used 1 |
+| Provider says not found | `not_found`; negative row for 24 hours | Yes | Used 1 |
+| No key configured | `unavailable`, no call | No | None |
+| Database error in `reserve` | `unavailable` (fail closed: no provider call without a budget check), counts-only log | No | n/a |
+| Database error in `store` | Answer still returned, `cached: false`, counts-only log | No | Used 1 |
+
+Client (AC3, AC4, AC15): the Look up control sits beside the Name field in the add form only. States: idle; loading (polite status, form stays usable, the control disabled only while its own request runs); success; miss; unavailable with a Try again button; offline (`navigator.onLine === false` shows the unavailable message and sends no request); permission denied (the existing sign-in/household messages). Prefill applies only to Name and Package size fields that are BOTH blank and untouched (a per-field dirty flag set on the user's first edit and cleared on form reset; review L2, AC5 "not already typed in"), evaluated at response time; a touched or non-blank field is never overwritten, and the package-size prefill sets the ounce kind only when that field is blank. Nothing is saved without the existing Save. Every failure leaves the form unchanged and usable. Messages announce through a polite status region; an alert only for the validation messages the user must act on.
+
+### 9. Security and privacy boundaries (summary)
+
+Key server-only and never logged; only the GTIN-14 leaves; the privileged path is three functions behind one module with an empty EXECUTE grant list; the catalog has no household link and no lookup log; counters hold counts only and are purged after 48 hours; the endpoint requires a signed-in household member; the log line for `INTERNAL_SERVER_ERROR` in the tRPC route already prints only path and code and stays that way; `catalog.lookup` logs nothing else; no analytics event carries a barcode.
+
+Design-time residual notes (new, Low, for Portfolio PM acknowledgment; they do not touch R1 to R7, `H-R1-3`, or L-010-1): **L-011-1** cache hits cost no budget (AC9), so a signed-in member can issue unlimited cache-only reads; the cost is one indexed read, and general request throttling for the app is not in this task. **L-011-2** the per-household and global caps count provider calls, not outcomes, so a household can spend its 30 per hour on misses; the manual fallback covers it. **L-011-4** catalog rows are readable by every signed-in user, so row presence and the hour-truncated observed time still reveal that some household looked a barcode up in that hour (never which one); the household counter rows (counts only, 48 hours, no API-role grant) are not readable by any API role. **L-011-3** true parallel counter behavior is proven on a single PGlite connection only in CI; true parallelism is a Gate 6 item on hosted development, like the earlier concurrency checks.
+
+### 10. Test strategy and testable seams
+
+Seams: injected `fetch` and clock (`Context.catalog`), a second fake adapter (AC12), a spy adapter counting provider calls, planted sentinel identifiers, the PGlite database with the real migrations. Layers: domain unit, database, API integration, web component, e2e, then hosted.
+
+| AC | Primary evidence |
+| --- | --- |
+| AC1, AC5, AC6 | Web component tests: prefill text, provider name and date shown; only blank fields prefilled; user edit wins; nothing sent to `pantry.create` until Save; amount untouched; API test asserts the DTO has no quantity field |
+| AC2 | Domain table tests (UPC-A, EAN-13, EAN-8, GTIN-14, bad digit, bad length, separators, letters, empty, leading zeros); API test: invalid input never reaches the adapter spy; web test: messages and zero requests |
+| AC3, AC4 | API tests per row of the section 8 table; web tests for miss, unavailable plus Try again, offline sends no request, form still saves |
+| AC7 | API with fake clock: hit within 30 days makes zero adapter calls, expired makes exactly one, negative entry expires at 24 hours |
+| AC8, AC17 | Database tests: column list of the new tables asserted, no payload or household/user column in the catalog, additive scan of `0010` SQL (no `UPDATE`/`ALTER`/`DROP` of existing objects), catalog diff of existing objects, row hashes of every existing table before and after, down then up, double apply and rollback, injected failure at three points (same pattern as the 0008 and 0009 tests) |
+| AC9 | Database/API tests: the N-parallel test never exceeds the cap on the reserve function (single connection, so it proves the conditional-update logic; true parallelism is Gate 6, L-011-3); cache hits consume nothing; 429 trips the breaker for one hour; counter tables hold no barcode |
+| AC10 | Outgoing-request capture test with sentinels; secret scan test over fixtures and logs for the placeholder key; build-output scan that the client bundle contains neither the key placeholder nor the provider host |
+| AC11 | Database role tests: `anon` has no access to any new table; `authenticated` has `SELECT` on the catalog only, `permission denied` on `INSERT`/`UPDATE`/`DELETE` and on every counter table, and cannot execute any `private.catalog_*` function; API tests: signed-out, expired, no-household; another household's counter rows invisible |
+| AC12 | A second fake adapter with a DIFFERENT provider id and label (registered in a test registry) is stored and served end to end with no change to the API shape, table, or client; the web test renders its label |
+| AC13 | Domain tests: "16 ONZ", "13.5200 LBR", "112 GRM", unknown units, ambiguous text, control characters, case preserved |
+| AC14 | Verbatim wording-constant tests and a web test that the notice and citation render |
+| AC15 | Component tests: labels, polite status, keyboard-only path, focus ring class, axe; the signed-out e2e rejects `catalog.lookup` |
+| AC16 | Existing suites pass unmodified; golden captures unchanged |
+| Structure | Tests that only `catalog-store.ts` and the lookup service touch `private.catalog_`, that `ctx.db` is never used in `packages/api/src/catalog*`, that `unscopedProcedure` is used once and hands the service `db: undefined`, and that the household id passed to `reserve` equals T1's resolved household (a test puts a second household's id in the input) |
+
+Hosted (Gate 6, later, only after approvals; not now): preflight and one-transaction apply of `0010`, snapshots of every pre-existing object, anonymous and cross-household denial, a recorded check on the app's OWN connection that `current_user` equals the functions' `proowner` and `has_function_privilege(current_user, ...)` is true for all three (STOP if not), plus that `authenticated`, `anon`, and `service_role` cannot, a small number of real lookups on the direct connection and a confirmed Session pooler within the budget, a true-parallel counter probe, a signed-in Chrome pass (keyboard, focus, contrast), exact cleanup counts of catalog and counter rows created by the run label. No VoiceOver (R6); no transaction-mode pooling (R7).
+
+### 11. Locks, files, and delivery plan
+
+Locks (recorded in `status.md` on 2026-10-15, after the Class A verdict): migration `0010` reserved for Task 011; API contract owner: Domain/API Engineer (Task 011, single implementation session). Both released at Closure.
+
+Implementation changed-path inventory (for the engineers; not created now): `packages/database/migrations/0010_catalog.sql` and `.down.sql`; `packages/database/src/schema.ts`, `src/catalog-store.ts`, `src/index.ts`; `packages/domain/src/barcode.ts`, `catalog.ts`, `index.ts`; `packages/api/src/trpc.ts`, `context.ts`, `catalog.ts`, `catalog/adapter.ts`, `catalog/fdc-adapter.ts`, `catalog/lookup.ts`, `routers.ts`, `index.ts`; `apps/web/lib/env.ts`, `lib/trpc-context.ts`, `lib/db.ts` (comment only), `components/barcode-lookup.tsx`, `components/pantry-screen.tsx`; tests under each package; `.env.example`; docs (`architecture/integrations.md`, `architecture/data-model.md`, `architecture/security-privacy.md` and `architecture/overview.md` (the one unscoped procedure and the privileged function path: "every procedure runs in one RLS transaction" now has one documented exception), ADR 0002 consequences, `CLAUDE.md` commands only if a new command exists and passes). Implementation may start only after: ADR 0002 Accepted, this gate's QA testability review, and the founder's authorization to obtain the data.gov key (needed only for the recorded fixture and Gate 6; CI and Gate 4 and 5 do not need it).
+
+Implementation order: domain, migration and database tests, adapter and lookup with fakes, router, client; the migration SQL is prepared and never applied to hosted by engineers. The Class A hosted apply needs Technical Lead review, Independent QA, and the Portfolio PM's recorded approval under T011-D4.
+
+### 12. Independent Technical Lead review (2026-10-15)
+
+Reviewer: a fresh Technical Lead reviewer session that did not write the design (read-only). **CLASSIFICATION: A. Verdict: Class A, Pass with changes** (no Critical or High; six Medium, five Low, one informational). No founder escalation is needed.
+
+Explicit classification of the privileged cache writer: Class A. (a) Shape W1 is inside the T011-D3 ruling: an empty EXECUTE grant list is the strictest form of "a narrowly granted SECURITY DEFINER function", and W2 (grant to `authenticated`) would weaken the ruling's "SELECT only" half. It needs no new role, no extension, and no change to an existing grant, policy, constraint, or default privilege. (b) The documented `db.ts` exception is not a change to the connection model: credential, role, pool, and pooler mode are unchanged; what changes is the privilege at which three fixed function calls run, a reviewed convention exception acceptable only with the confinement in M3. (c) It works on Supabase: migration 0001 revokes function EXECUTE from PUBLIC by default, schema `private` has PUBLIC revoked and USAGE for `authenticated` only, the owner keeps EXECUTE implicitly, and `authenticated` gets 42501; the PGlite superuser harness proves only the denials, so M4 adds catalog assertions and a Gate 6 check. Migration security consequence: the one foreign key to `public.households` adds internal referential-integrity triggers there (the existing catalog-diff tests already filter internal triggers), as in 0009.
+
+| ID | Severity | Finding | Disposition (all made in this note) |
+| --- | --- | --- | --- |
+| M1 | Medium | AC12 could not pass: `usda_fdc` was hard-coded in the table check, the DTO, and the adapter type | Provider is a pattern-checked id; DTO `provider` and `label` are strings from a domain provider registry; the client renders `source.label`; the AC12 test uses a different provider id end to end |
+| M2 | Medium | Fixed UTC-hour buckets of 600 allow 1,200 in a rolling 60 minutes, above the provider's 1,000 | Global budget 500 per hour; recorded as an ordinary default amending the Specification's 600 |
+| M3 | Medium | The privileged `Db` was handed raw to the lookup path | Narrowed context (`scoped`, `catalogStore`, `db: undefined`); structural tests extended; household id only from T1 |
+| M4 | Medium | The PGlite superuser harness cannot prove the server role can execute | Catalog assertions (owner, ACL, `prosecdef`, `proconfig`, `has_function_privilege`), `service_role` added to the revoke, Gate 6 own-connection check with STOP |
+| M5 | Medium | Exact catalog timestamps show every signed-in user when a barcode was looked up | `observed_at` and `expires_at` truncated to the UTC hour; residual L-011-4 recorded |
+| M6 | Medium | A redirect would forward the `X-Api-Key` header to another host | `redirect: "error"`, `cache: "no-store"`, 302 test |
+| L1 | Low | SECURITY DEFINER adds nothing while only the owner calls; dangerous if a grant is added | Kept per the ruling; the ACL-pin test fails on any added grant; code comment |
+| L2 | Low | AC5 says "not already typed in", the design said "blank" | Per-field dirty flag |
+| L3 | Low | `DELETE` has no `LIMIT` | `ctid` subquery form and a bound test |
+| L4 | Low | Documentation inventory incomplete | `security-privacy.md`, `overview.md`, and ADR 0002 added (ADR records W1, the empty grant list, and Class A) |
+| L5 | Low | Provider claims (request shape, header form, field names, package text format) unverified | Already flagged as unconfirmed; AC13 real-data examples claimed only after a recorded fixture; a different format is reported |
+| L6 | Info | Local `apps/web/.env.local` appears to use a pooler on port 6543 (transaction mode), while R7 says transaction mode is unused | Not reinterpreted. The new calls are single-statement autocommit and safe under either mode; Gate 6 stays on the direct connection and Session pooler; the Portfolio PM may want to confirm local development configuration against R7 |
+
+The Independent QA testability review (the Gate 3 approver) is the next step before Implementation and has NOT been run.
 
 ## Claude implementation prompt
 

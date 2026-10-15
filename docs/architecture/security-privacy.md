@@ -18,6 +18,12 @@ be sensitive. Collect only what serves an explained feature.
 - Define retention windows for imports, logs, analytics, and deleted content.
 - Rate-limit authentication, imports, sharing, comments, and model endpoints.
 
+## Shared product catalog (Task 011 design)
+
+- Every API procedure runs in one row-security-scoped transaction except `catalog.lookup`, which is the single documented exception: the provider call must happen outside any open transaction, so it uses short scoped transactions for the household check and cache read, and three server-only `private.catalog_*` database functions for budget counters and cache writes.
+- Those functions have an empty EXECUTE grant list; API roles cannot call them. The shared catalog holds product data only (no household or user link, no lookup log); signed-in users can read it, nobody but the server can write it.
+- The provider key is server-only. Only the barcode number leaves the server. Details: `../tasks/011-barcode-assisted-entry.md` (Design note) and `../decisions/0002-barcode-product-provider.md`.
+
 ## High-risk confirmations
 
 Explicit confirmation is required before:
