@@ -1,6 +1,6 @@
 # Task 011: Barcode-assisted entry
 
-- Status: In progress (Implementation complete on branch `task-011-implementation`, draft PR #15 unmerged; Design/Architecture gate approved 2026-10-15 and ADR 0002 Accepted; migration 0010 APPLIED to hosted development 2026-10-15 under the Portfolio PM's recorded approval; Hosted Verification (Gate 6) PASSED on the Session pooler and on the direct connection, with exact cleanup; decision-ready for a fresh Portfolio PM Closure audit; not Done)
+- Status: Done (2026-10-15). Implementation and Hosted Verification complete; Portfolio PM Closure audit PASS; founder approved the merge; PR #15 merged as `7437dd6`, CI on the merge commit passed (run 38791739682); migration 0010 applied once to hosted development 2026-10-15; migration 0010 and API-contract-owner locks released
 - Owner: Technical Lead (Design/Architecture); Delivery Lead (record)
 - Related decision/docs: `product/roadmap.md` (Phase 2, P1; D4, D9, D11), `product/user-stories.md` US-2.4, `product/mvp.md`, `product/open-questions.md` (pantry entry), `architecture/integrations.md` (barcode catalog, barcode behavior, integration contract), `architecture/data-model.md` (`CatalogProduct`), `delivery/phase-2-plan.md` (Task 011, Q-BARCODE), `tasks/004-pantry-management.md` (the entry flow this prefills), `delivery/status.md` (residual risks R1 to R7, `H-R1-3`, L-010-1)
 
@@ -36,7 +36,7 @@
 
 ## Next steps
 
-Implementation and Hosted Verification are complete (sections 14 and the record `011-hosted-verification-record.md`). Next: the fresh Portfolio PM Closure audit of this package. On PASS: the merge sequence for PR #15 (still an unmerged draft), CI on the merge commit, the Done recording in `delivery/status.md`, and release of the migration 0010 and API-contract-owner locks. The data.gov key was used only for verification and has been removed from the working environment; rotating it is the founder's decision. No hosted rollback was run or is planned.
+Task 011 is Done (2026-10-15). Next proposed task: Task 012 (mobile client foundation), not started; camera scanning follows it. The data.gov key was used only for verification and removed; rotating it is the founder's optional decision.
 
 ## User outcome
 
@@ -140,15 +140,15 @@ Sample caveat: the sample was a handful of well-known US products chosen by the 
 ## Delivery record
 
 ```text
-- Gate: Hosted Verification (Gate 6) PASSED and recorded; decision-ready for the Closure audit. History: Design/Architecture gate approved 2026-10-15; Implementation reviewed by an independent Technical Lead and Independent QA (Pass with changes, made); adapter fix rechecked (Pass; Pass with changes, made)
+- Gate: Closure complete (Done 2026-10-15). History: Hosted Verification (Gate 6) PASSED and recorded; Portfolio PM Closure audit PASS; Design/Architecture gate approved 2026-10-15; Implementation reviewed by an independent Technical Lead and Independent QA (Pass with changes, made); adapter fix rechecked
 - Roles held: Delivery Lead (author sessions); Domain/API Engineer (implementation); Release Manager (hosted verification); independent Technical Lead and Independent QA reviewers (fresh sessions)
-- Locks (migration number, API contract owner): migration 0010 reserved for Task 011 and APPLIED to hosted development 2026-10-15; API contract owner: Domain/API Engineer; both released at Closure
+- Locks (migration number, API contract owner): migration 0010 and the API contract owner (Domain/API Engineer) were held for Task 011 and RELEASED at Closure on 2026-10-15; next free migration number 0011
 - Migration class (A or B) and delegation: Class A, confirmed by the independent Technical Lead review 2026-10-15 (three new tables, three new `private` functions with an empty EXECUTE grant list, one foreign key to `households`; no new role or extension); delegation line approved in T011-D4 (2026-10-15), limited to hosted development; hosted apply still needs the Portfolio PM's recorded approval of the exact package
 - Decisions: T011-D1 to T011-D4 decided 2026-10-15 (rulings recorded under "Decisions"); resolved-from-policy list above
 - Gate log: Intake drafted 2026-10-14; independent Technical Lead Intake review: Pass with changes (no Critical or High; three Medium and five Low findings, all made in this record: pantry_items guard, enforceable barcode-only boundary, endpoint abuse limits, D3 narrowed, licence and caching stop, typed-entry wording, prefill field boundary, CI line) 2026-10-14
-- Design findings: M1 to M6 (Medium), L1 to L5 (Low), L6 (info), all dispositioned in the design note, section 12. Traceability seed: design note section 10. Hosted verification: PASSED 2026-10-15 (Session pooler and direct connection), see section 14 and `011-hosted-verification-record.md`; Portfolio PM Closure audit: pending
-- CI: Intake PR #9 merged as `35351e9` (run 38639700348 passed); Specification PR #10 merged as `83611e5` (final head `bc8c521`, run 38730361521; merge commit run 38731131596 passed); draft PR #15 (Implementation and Hosted Verification, unmerged): runs 38745917250, 38746599758, 38780022272 (adapter fix `e03c537`), 38781755265, and 38783489404 passed; the corrected Closure-package commit is checked by its own run
-- Follow-ups and residual risks: carried in status.md (R1 to R7, H-R1-3, L-010-1, and L-011-1 to L-011-4; L-011-3 is closed by the true-parallel probe on hosted development; the apply ran on the Session pooler, not Task 010's direct connection)
+- Design findings: M1 to M6 (Medium), L1 to L5 (Low), L6 (info), all dispositioned in the design note, section 12. Traceability seed: design note section 10. Hosted verification: PASSED 2026-10-15 (Session pooler and direct connection), see section 14 and `011-hosted-verification-record.md`; Portfolio PM Closure audit: PASS 2026-10-15
+- CI: Intake PR #9 merged as `35351e9` (run 38639700348 passed); Specification PR #10 merged as `83611e5` (final head `bc8c521`, run 38730361521; merge commit run 38731131596 passed); draft PR #15 (Implementation and Hosted Verification, unmerged): runs 38745917250, 38746599758, 38780022272 (adapter fix `e03c537`), 38781755265, and 38783489404 passed; the corrected Closure-package commit is checked by its own run; merge of PR #15 as `7437dd6`: merge-commit run 38791739682 passed
+- Follow-ups and residual risks: carried in status.md (R1 to R7, H-R1-3, L-010-1, and L-011-1 to L-011-4, now recorded in the residual-risk table; L-011-3 is closed for the hosted environment tested; R6 founder-accepted missing VoiceOver and R7 untested transaction-mode pooling are unchanged); the apply ran on the Session pooler, not Task 010's direct connection (the real-provider lookup ran on both)
 ```
 
 ## Design note (Design/Architecture gate, 2026-10-15)
