@@ -1,6 +1,13 @@
 import { initTRPC } from "@trpc/server";
-import { withUserScope, type Db } from "@smartpantry/database";
+import {
+  reserveLookup,
+  storeProduct,
+  tripBreaker,
+  withUserScope,
+  type Db,
+} from "@smartpantry/database";
 import { requireActiveSession, resolveHouseholdAccess } from "./authz";
+import { resolveLimits, resolveRegistry, type LookupDeps } from "./catalog/lookup";
 import type { Context } from "./context";
 
 const t = initTRPC.context<Context>().create({
@@ -50,4 +57,30 @@ export const authedProcedure = t.procedure.use(async ({ ctx, next }) => {
 export const householdProcedure = authedProcedure.use(async ({ ctx, next }) => {
   const access = await resolveHouseholdAccess(ctx.tx as Db, ctx.authUserId);
   return next({ ctx: { ...access, tx: ctx.tx as Db } });
+});
+
+/**
+ * Signed-in, but NOT wrapped in a transaction: the barcode lookup calls an external provider, which must
+ * never happen while a transaction is open. Used by `catalog.lookup` only (a test asserts it).
+ * The procedure gets a NARROWED context: `db` is undefined, so it cannot run SQL on the privileged
+ * connection. It can open a row-security-scoped transaction for the caller (`scoped`) and call the
+ * three fixed catalog store functions, nothing else.
+ */
+export const unscopedProcedure = t.procedure.use(async ({ ctx, next }) => {
+  const authUserId = requireActiveSession(ctx.session);
+  const privileged = ctx.db;
+  const catalog = ctx.catalog;
+  const lookup: LookupDeps = {
+    scoped: (fn) => withUserScope(privileged, authUserId, fn),
+    store: {
+      reserveLookup: (args) => reserveLookup(privileged, args),
+      tripBreaker: (now) => tripBreaker(privileged, now),
+      storeProduct: (input) => storeProduct(privileged, input),
+    },
+    adapter: catalog?.adapter ?? null,
+    registry: resolveRegistry(catalog?.registry),
+    now: catalog?.now ?? (() => new Date()),
+    limits: resolveLimits(catalog?.limits),
+  };
+  return next({ ctx: { authUserId, lookup, db: undefined } });
 });

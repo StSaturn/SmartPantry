@@ -1,6 +1,6 @@
 # Task 011: Barcode-assisted entry
 
-- Status: In progress (Design/Architecture note written and independently reviewed 2026-10-15: Class A, Pass with changes; Independent QA testability review: Pass with changes, all made 2026-10-15; awaiting the gate approval and Implementation authorization; no implementation)
+- Status: In progress (Implementation: built on branch `task-011-implementation`, draft PR; Design/Architecture gate approved 2026-10-15 by the Portfolio PM, ADR 0002 Accepted; hosted verification not started; nothing applied to hosted)
 - Owner: Technical Lead (Design/Architecture); Delivery Lead (record)
 - Related decision/docs: `product/roadmap.md` (Phase 2, P1; D4, D9, D11), `product/user-stories.md` US-2.4, `product/mvp.md`, `product/open-questions.md` (pantry entry), `architecture/integrations.md` (barcode catalog, barcode behavior, integration contract), `architecture/data-model.md` (`CatalogProduct`), `delivery/phase-2-plan.md` (Task 011, Q-BARCODE), `tasks/004-pantry-management.md` (the entry flow this prefills), `delivery/status.md` (residual risks R1 to R7, `H-R1-3`, L-010-1)
 
@@ -404,6 +404,16 @@ Binding test and design requirements added by this review:
 - **L11.** The purge bounds are per call and per table; an absent `ctx.catalog` returns `unavailable`.
 
 Traceability seed (QA, all ACs verifiable as amended): AC1, AC5, AC6, AC15: component tests with the tRPC client mocked; AC2: domain tables, spy adapter, web test; AC3, AC4: API rows plus component tests; AC7: unaligned fake clock; AC8, AC17: column-list and 0009-pattern migration tests; AC9: structural test plus Gate 6 parallel probe; AC10: wire-level and sentinel tests; AC11: `set role` denials, ACL pins, boundary suite; AC12: second fake provider with its own label and citation; AC13: domain tests (real-data examples only after the recorded fixture); AC14: constants and render test; AC16: existing suites with additions only.
+
+### 14. Implementation record (2026-10-15)
+
+Authority: the Portfolio PM approved the corrected Design/Architecture gate, accepted ADR 0002, acknowledged L-011-1 to L-011-4, the global budget amendment (600 to 500 per hour), the acceptance-criteria wording amendments, and the Gate 6 per-key before/after cleanup method, and gave the go under T011-D1 to T011-D4. PR #14 merged as `35a80bf`; its merge-commit CI (run 38744346730) passed.
+
+- Preflight (mandatory, public demo key only): the `X-Api-Key` header is honored; see ADR 0002, "Implementation preflight". No account, key, or paid term was created or accepted; no `FDC_API_KEY` exists anywhere; CI never calls the provider.
+- Built exactly the designed scope: migration `0010_catalog.sql` (+ `.down.sql`), `catalog-store.ts`, domain `barcode.ts` and `catalog.ts`, the FDC adapter, the lookup service, the `unscopedProcedure`, `catalog.lookup`, `Context.catalog`, the web `BarcodeLookup` on the add form, `lib/fdc-key.ts` (server-only), `.env.example` placeholder.
+- Fixtures: two recorded FDC responses (hit and miss) made with the public demo key, trimmed to the fields the adapter reads, plus synthetic variants built in the tests. The AC13 real-data example is "18 ONZ" (recorded); the other AC13 examples ("13.5200 LBR", "112 GRM") are grammar examples, not observed data.
+- Recorded details: the package size stored is the provider's text; the DTO text is derived from it by the domain grammar (a non-matching provider text leaves the size out). A provider name over 120 characters is treated as malformed (not truncated). The existing function-privilege enumeration in `packages/database/test/rls.test.ts` gained the three catalog functions as never granted (coverage enumeration addition, QA L1); `boundary.test.ts` gained one row for `catalog.lookup`.
+- Not done here (Gate 6, later): applying migration 0010 to hosted, the true-parallel counter probe, real lookups with a project key, the signed-in Chrome pass, hosted cleanup. The founder's authorization to obtain the data.gov key is still needed for those.
 
 ## Claude implementation prompt
 

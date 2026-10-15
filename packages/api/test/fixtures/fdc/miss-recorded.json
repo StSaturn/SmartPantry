@@ -1,0 +1,7 @@
+{
+  "_note": "Recorded 2026-10-15 from POST /fdc/v1/foods/search with the public demo key for a GTIN-14 with no Branded match. No key or personal data is present.",
+  "totalHits": 0,
+  "currentPage": 1,
+  "totalPages": 0,
+  "foods": []
+}

@@ -1,0 +1,23 @@
+{
+  "_note": "Recorded 2026-10-15 from POST /fdc/v1/foods/search with the public demo key (no account, no project key), trimmed to the fields the adapter may read (nutrients and ingredients dropped). USDA FoodData Central is public domain (CC0 1.0). No key or personal data is present.",
+  "totalHits": 1,
+  "currentPage": 1,
+  "totalPages": 1,
+  "foods": [
+    {
+      "fdcId": 2517161,
+      "description": "Cheerios Cereal",
+      "dataType": "Branded",
+      "gtinUpc": "00016000275287",
+      "publishedDate": "2023-04-27",
+      "brandOwner": "General Mills",
+      "brandName": "Cheerios",
+      "marketCountry": "United States",
+      "modifiedDate": "2019-04-24",
+      "packageWeight": "18 ONZ",
+      "servingSizeUnit": "GRM",
+      "servingSize": 20.0,
+      "householdServingFullText": "3/4 cup (20g) (age 1-3 years)"
+    }
+  ]
+}

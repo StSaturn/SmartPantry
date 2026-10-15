@@ -10,6 +10,9 @@ const env = {
   NEXT_PUBLIC_SITE_URL: `http://localhost:${PORT}`,
   NEXT_DIST_DIR: ".next-e2e",
   DATABASE_URL: "postgres://placeholder.invalid/postgres",
+  // Task 011 key-leak proof: a sentinel key and a base URL that can never reach the real provider.
+  FDC_API_KEY: "e2e-sentinel-fdc-key-never-real",
+  FDC_BASE_URL: "http://127.0.0.1:9",
 };
 
 export default defineConfig({
