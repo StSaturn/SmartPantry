@@ -51,7 +51,7 @@ changes an API contract or client, so the work-in-progress limit applies.
 | 009 | Fullness bands in calculations, and pantry reconciliation | US-2.2, US-2.9 | Yes | Safety (uncertainty), open question 1 |
 | 010 | Equipment inventory and recipe equipment filtering | US-2.3 | Yes | Content (curated recipes unreviewed) |
 | 011 | Barcode-assisted entry | US-2.4 | Yes | External provider, cost, privacy |
-| 012 | Mobile client foundation (Expo, Apple and Google sign-in) | US-2.5 | No | External provider, cost, D12 |
+| 012 | Mobile client foundation (Expo, Apple and Google sign-in) | US-2.5 (partly; offline half is 013) | No | External provider, cost, privacy (identity linking), material architecture (mobile token path ADR), D12 |
 | 013 | Mobile offline read cache for pantry and shopping list | US-2.5 | No | Scope of offline writes |
 | 014 | Generic shopping-list export | US-2.8 | No | Privacy (user-initiated share) |
 | 015 | AI-guided suggestions | US-2.6 | Decide | External provider, cost, privacy, safety |
@@ -125,7 +125,9 @@ changes an API contract or client, so the work-in-progress limit applies.
   Apple and Google sign-in (D10); web behavior is unchanged.
 - Core: `apps/mobile` consuming the shared API types, secure credential storage,
   navigation shell, pantry, suggestions, and shopping list views reusing domain
-  rules from `packages/domain`.
+  rules from `packages/domain`. The API reads cookie sessions today, so a mobile
+  token path in `apps/web` context construction is the central risk and needs a
+  Proposed ADR at Design (Intake: `../tasks/012-mobile-client-foundation.md`).
 - Gate first: provider and cost decisions (developer program fees against D9,
   store and clearance implications of the working name under D12), sign-in
   provider setup. No secrets in source.
