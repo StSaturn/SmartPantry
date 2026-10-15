@@ -2,7 +2,7 @@
 
 Evidence for Gate 6 of Task 011, produced by the Release Manager seat on 2026-10-15. No credential, token, connection string, user id, or household id appears here. The harness lived in the session scratchpad outside the repository and is not committed. Hosted target: the DEVELOPMENT Supabase project only. Product commit under test: the migration files at `ba989eb` (unchanged since the first Implementation commit); later commits are documentation only. The Portfolio PM approved migration 0010 (Class A, hosted development only, T011-D4) on 2026-10-15; the approval is recorded in `delivery/status.md` ("Recorded approvals", commit `2611e6d`) BEFORE the apply.
 
-**Status: the migration is applied; schema, privileges, behavior, the true-parallel counter probe, the hosted API checks, and the signed-in Chrome pass all PASSED with exact cleanup (sections 3 to 5c). Only the real-provider lookup through the hosted path and on a direct connection is PENDING (section 6).** PR #15 remains an unmerged draft.
+**Status: the migration is applied; schema, privileges, behavior, the true-parallel counter probe, the hosted API checks, and the signed-in Chrome pass all PASSED with exact cleanup (sections 3 to 5c). The real-provider lookup through the hosted application path also PASSED (section 5e). The direct-connection variant was NOT RUN (section 6). Hosted Verification is decision-ready for Closure.** PR #15 remains an unmerged draft.
 
 ## 1. Preflight (read-only, 17:23 UTC)
 
@@ -68,11 +68,23 @@ Harness defects found and fixed (recorded, not hidden): the browser harness firs
 
 Technical Lead recheck: Pass (no required changes). QA recheck: Pass with changes (no Critical or High). Dispositions: (1) padding coverage for 8, 12, 13, and 14 digits, trimmed input, 15 digits, and inner separators is now in a table test; (2) the behavior change (an odd provider value with inner hyphens or spaces now fails closed instead of matching) is documented in the code comment; the real-key run's finds did not depend on such values. CI for `e03c537` passed (run 38780022272).
 
-## 6. PENDING
+## 5e. Real provider through the hosted application path (2026-10-15, with the founder's data.gov key)
 
-1. A real-provider lookup through the HOSTED path (the app against the hosted database with the real `FDC_API_KEY`) and on a direct connection. The real provider was exercised through the adapter and the service code over a local database (section 5b); the hosted path was exercised with a loopback mock provider (section 5c). Running the last combination needs `FDC_API_KEY` supplied to the environment again (and no direct connection string is available here, so the direct-connection variant also needs one).
+The key was read from the gitignored environment file by the harness and the app server and never printed; all output is scrubbed. Fresh production build and server on the verified Session pooler against hosted development, real desktop Chrome, a throwaway signed-in user (admin API, deleted afterward), the REAL provider (no mock, no override). 13 of 13 checks passed:
 
-Exact remaining credential step: supply `FDC_API_KEY` again (and, only if the direct-connection variant is required, a direct connection string), then run one hosted-path lookup with a real GTIN and record redacted evidence.
+- Typing the real, valid UPC `016000275287` and pressing Enter in the barcode field prefilled the name from the real product (Cheerios) and the package size as "18 oz" with weight ounces, from the real `packageWeight` "18 ONZ"; the label, provider name, observed date, citation, and the public-database notice were shown; the lookup saved nothing (0 pantry items).
+- The hosted cache row was stored as found, provider `usda_fdc`, package text "18 ONZ", normalized to grams, with an hour-truncated observed time.
+- Exactly one provider call was counted against the global budget; a repeat lookup after a reload, typed with spaces and a hyphen, was a cache hit (budget unchanged).
+- A real miss (`012345678905`) showed "No product found for this barcode. You can enter it yourself." and was stored as not_found (budget 2 in total).
+- Save stored the user's own final value. The browser never contacted the provider (only the server did); no console errors and no failed or 4xx/5xx requests; the served page and all 481 files of the build output contain neither the provider key nor the Supabase secret.
+- Cleanup: before, no catalog rows for the two test GTINs and an empty counter table; after, the household (and its pantry row and counters), both catalog rows (2, by their own keys), the one counter row, and the auth user were deleted; a full snapshot is IDENTICAL to the post-apply snapshot and the only auth user is the founder's. The temporary build directory was deleted and the port freed.
+
+Credential cleanup and secret scans: the `FDC_API_KEY` line and the temporary `SUPABASE_SECRET_KEY` line were removed from `apps/web/.env.local` (0 lines of each left; the file now holds only the four original public and database variables); the founder's repository-root ignored secret file was not touched (checksum unchanged). A scan for the provider key, the Supabase secret, and the database password found each in 0 working-tree files (excluding the ignored environment files), 0 of 127 commits across all refs, and 0 harness outputs.
+
+## 6. NOT RUN, and nothing pending
+
+- The direct-connection variant of the real-provider lookup was NOT RUN. The authoritative Task 011 acceptance criteria (AC1 to AC17) do not require it; it appears only in the design note's hosted checklist (section 10), and the Portfolio PM directed that it not be broadened here. No direct connection string is available in this environment, and the apply, the parallel probe, the API checks, the Chrome pass, and the real-provider lookup all ran on the verified Session pooler. Transaction-mode pooling was untested and unused (R7 stands).
+- Everything else in the hosted checklist ran and passed: preflight, one-transaction apply, exact post-apply delta and snapshots, anonymous and cross-household denial, the own-connection facts, the true-parallel counter probe, the hosted API checks, the signed-in Chrome pass, the real-provider lookup, and exact cleanup.
 
 ## 7. Risks preserved
 
