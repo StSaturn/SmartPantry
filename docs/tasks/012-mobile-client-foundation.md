@@ -1,6 +1,6 @@
 # Task 012: Mobile client foundation
 
-- Status: Draft (Gate 1, Intake, drafted 2026-10-15; Technical Lead Gate 1 review 2026-10-15: PASS WITH CHANGES, all changes made, see "Gate 1 review"; awaiting Portfolio PM audit and founder "go"; Specification not started)
+- Status: Draft (Gate 1, Intake, drafted 2026-10-15; Technical Lead Gate 1 review 2026-10-15: PASS WITH CHANGES, all changes made, see "Gate 1 review"; Portfolio PM audit 2026-10-15: PASS WITH ONE DOCUMENTATION CORRECTION (made); awaiting the founder's approval to merge PR #17 and "go"; Specification not started)
 - Owner: Delivery Lead (Intake); Product/UX Designer (Specification, not started)
 - Related decision/docs: `product/roadmap.md` (Phase 2, P1 mobile client; D1, D3, D9, D10, D12), `product/user-stories.md` US-2.5, `product/mvp.md`, `product/open-questions.md`, `delivery/phase-2-plan.md` (Task 012, Q-MOBILE, Wave C), `delivery/quality-strategy.md` (Mobile row; known gaps), `architecture/overview.md` (offline and typed API), `architecture/security-privacy.md` (mobile credential storage), `decisions/0001-technology-stack.md` (Expo, Supabase Auth, tRPC)
 
@@ -164,6 +164,8 @@ Founder decisions are batched once at Specification (`phase-gates.md`, Gate 2). 
 
 ## Gate 1 review (Technical Lead approver, independent session, 2026-10-15)
 
+Portfolio PM audit (2026-10-15): PASS WITH ONE DOCUMENTATION CORRECTION. The corrected Intake is bounded, consistent with D1, D3, D9, D10, D12 and US-2.5, classifies the external-provider, privacy, and material-architecture triggers accurately, keeps the no-migration and no-contract-change boundary, and has adequate split triggers and test seams. The one correction (`status.md` "Decisions needed" contradicted the pending founder approval) is made.
+
 Verdict: PASS WITH CHANGES. All changes below were made in one pass on this branch. Gate 1 is passed on the corrected text; nothing here starts Specification, which still needs the Portfolio PM audit and an explicit founder "go".
 
 Checked and confirmed:
@@ -197,8 +199,8 @@ Later founder decisions (batched once at Specification, none needed now): T012-D
 Intake gate only. The full delivery record (migration delegation line, numbered acceptance criteria, traceability) is added at the Specification gate.
 
 ```text
-- Gate: Intake (Gate 1), drafted 2026-10-15; Technical Lead review PASS WITH CHANGES (changes made); awaiting Portfolio PM audit and founder "go". Specification not started.
-- Roles held: Delivery Lead (Intake author). Technical Lead (independent approver session) passed Gate 1 with changes. Portfolio PM review pending.
+- Gate: Intake (Gate 1), drafted 2026-10-15; Technical Lead review PASS WITH CHANGES (changes made); Portfolio PM audit PASS WITH ONE DOCUMENTATION CORRECTION (made); awaiting the founder's approval to merge PR #17 and "go". Specification not started.
+- Roles held: Delivery Lead (Intake author). Technical Lead (independent approver session) passed Gate 1 with changes. Portfolio PM audit: PASS WITH ONE DOCUMENTATION CORRECTION (2026-10-15).
 - Locks (migration number, API contract owner): none held; migration 0011 NOT reserved; API contract owner NOT assigned (none expected).
 - Migration class (A or B) and delegation: not applicable at Intake (no migration expected; S1 applies if one appears).
 - Decisions: T012-D1 to T012-D5 proposed, none decided.
@@ -206,11 +208,11 @@ Intake gate only. The full delivery record (migration delegation line, numbered 
 - Traceability (AC -> evidence): not started; criteria A1 to A10 are Intake-level and are numbered at Specification.
 - Findings: G1-1 to G1-11 (5 Medium, 6 Low), all corrected; see "Gate 1 review".
 - Hosted verification, browser record, and cleanup: not started.
-- Portfolio PM audit: pending.
-- CI: docs-only draft PR; see status.md.
+- Portfolio PM audit: 2026-10-15, PASS WITH ONE DOCUMENTATION CORRECTION (made).
+- CI: docs-only draft PR #17; `111a410` run 38797426173 passed; see status.md.
 - Follow-ups and residual risks: R-012-1 to R-012-10 above; carried unchanged: R1 to R7, H-R1-3, L-010-1, and the Task 011 carried items L-011-1 to L-011-4.
 ```
 
 ## Next steps
 
-Portfolio PM audit and founder review of this corrected Intake. The Technical Lead has passed Gate 1 with changes; the Delivery Lead records the transition to Specification only on the founder's explicit "go". No Specification, product code, provider account, credential, migration reservation, or shared-contract change is made by this Intake.
+The Portfolio PM audit passed. The founder decides whether to merge PR #17 and give the "go". The Technical Lead passed Gate 1 with changes; the Delivery Lead records the transition to Specification only on the founder's explicit "go". No Specification, product code, provider account, credential, migration reservation, or shared-contract change is made by this Intake.
