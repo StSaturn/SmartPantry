@@ -1,6 +1,6 @@
 # Task 012: Mobile client foundation
 
-- Status: Draft (Gate 1, Intake, drafted 2026-10-15; Technical Lead Gate 1 review 2026-10-15: PASS WITH CHANGES, all changes made, see "Gate 1 review"; Portfolio PM audit 2026-10-15: PASS WITH ONE DOCUMENTATION CORRECTION (made); Intake merged to main 2026-10-15 as `f97274a` (PR #17); founder "go" received 2026-10-15; Specification drafted 2026-10-15, see "Specification (Gate 2)"; independent Technical Lead Gate 2 review 2026-10-15: PASS WITH CHANGES, all changes made, see "Gate 2 review"; awaiting the Portfolio PM audit and the founder's answers on T012-D1 to T012-D5)
+- Status: Draft (Gate 1, Intake, drafted 2026-10-15; Technical Lead Gate 1 review 2026-10-15: PASS WITH CHANGES, all changes made, see "Gate 1 review"; Portfolio PM audit 2026-10-15: PASS WITH ONE DOCUMENTATION CORRECTION (made); Intake merged to main 2026-10-15 as `f97274a` (PR #17); founder "go" received 2026-10-15; Specification drafted 2026-10-15, see "Specification (Gate 2)"; independent Technical Lead Gate 2 review 2026-10-15: PASS WITH CHANGES, all changes made, see "Gate 2 review"; Portfolio PM Gate 2 audit 2026-10-15: PASS WITH ONE DOCUMENTATION CORRECTION (made); awaiting the founder's answers on T012-D1 to T012-D5)
 - Owner: Delivery Lead (Intake); Product/UX Designer (Specification, drafted)
 - Related decision/docs: `012-test-and-verification-plan.md` (test, accessibility, hosted, and founder-setup detail), `product/roadmap.md` (Phase 2, P1 mobile client; D1, D3, D9, D10, D12), `product/user-stories.md` US-2.5, `product/mvp.md`, `product/open-questions.md`, `delivery/phase-2-plan.md` (Task 012, Q-MOBILE, Wave C), `delivery/quality-strategy.md` (Mobile row; known gaps), `architecture/overview.md` (offline and typed API), `architecture/security-privacy.md` (mobile credential storage), `decisions/0001-technology-stack.md` (Expo, Supabase Auth, tRPC)
 
@@ -451,22 +451,22 @@ Exact decisions for the founder (unchanged IDs; T012-D5 default changed): see "F
 ## Delivery record
 
 ```text
-- Gate: Specification (Gate 2) drafted 2026-10-15 by the Product/UX Designer; independent Technical Lead review 2026-10-15 PASS WITH CHANGES (corrected); awaiting the Portfolio PM audit and the founder's answers on T012-D1 to T012-D5. Design/Architecture not started and needs the Specification approved, the task Ready, and a recorded "go".
+- Gate: Specification (Gate 2) drafted 2026-10-15 by the Product/UX Designer; independent Technical Lead review 2026-10-15 PASS WITH CHANGES (corrected); Portfolio PM audit 2026-10-15 PASS WITH ONE DOCUMENTATION CORRECTION (made); awaiting the founder's answers on T012-D1 to T012-D5. Design/Architecture not started and needs the Specification approved, the task Ready, and a recorded "go".
 - Roles held: Delivery Lead (Intake author). Product/UX Designer (Specification author, this session). Technical Lead (Gate 1 approver, independent session; Gate 2 approver: a separate fresh session, which did not author the package). Engineers, QA, Release Manager: not yet assigned.
 - Locks (migration number, API contract owner): none held; migration 0011 NOT reserved; API contract owner NOT assigned (none expected).
 - Migration class (A or B) and delegation: not applicable; any migration triggers S1.
 - Decisions: T012-D1 to T012-D5 proposed with recommended defaults, none decided; presented once in "Founder decision package".
 - Gate log: see docs/delivery/status.md
 - Traceability (AC -> evidence): planned matrix above (AC1 to AC30); QA owns the final matrix.
-- Findings: Gate 1 findings G1-1 to G1-11 corrected. Gate 2 findings G2-1 to G2-11 (2 High, 5 Medium, 4 Low) corrected in one pass; see "Gate 2 review". Gate 2 review commit and PR CI: see status.md.
+- Findings: Gate 1 findings G1-1 to G1-11 corrected. Gate 2 findings G2-1 to G2-11 (2 High, 5 Medium, 4 Low) corrected in one pass; see "Gate 2 review". Gate 2 review commit `fc0137b`, CI run 38813266071 passed.
 - Hosted verification, browser record, and cleanup: not started; outline in `012-test-and-verification-plan.md` section 3.
-- Portfolio PM audit: Intake audit 2026-10-15 PASS WITH ONE DOCUMENTATION CORRECTION (made); Specification audit not yet run (next).
+- Portfolio PM audit: Intake audit 2026-10-15 PASS WITH ONE DOCUMENTATION CORRECTION (made); Specification audit 2026-10-15 PASS WITH ONE DOCUMENTATION CORRECTION (stale Dashboard phrase in `status.md`, made); audited head `fc0137b`, CI run 38813266071 passed.
 - CI: PR #17 merged as `f97274a`; merge-commit run 38801598933 passed. Intake-record PR #18 merged as `7694a62`; PR head `c59ec78` run 38802591749 passed. Anomaly: GitHub created no push run for `7694a62`; the Portfolio PM verified that `7694a62` and `c59ec78` have the identical tree `f854c0fc19a56d42d76cab415a019df136751c55` (re-verified in this session with git), so the green PR run covers that exact tree. Recorded as a narrowly scoped CI-trigger anomaly, not a failed product test. Specification PR: see status.md.
 - Follow-ups and residual risks: R-012-1 to R-012-14 above; unresolved vendor constraints U1 to U7; proposed R8 only if the founder chooses T012-D5 (b); carried unchanged: R1 to R7, H-R1-3, L-010-1, and the Task 011 carried items L-011-1 to L-011-4. Store-policy requirements (for example account deletion) unverified and out of scope until a store decision.
 ```
 
 ## Next steps
 
-1. Done: a fresh Technical Lead session reviewed this Specification (Gate 2 approver, PASS WITH CHANGES). Next: the Portfolio PM audits it.
+1. Done: a fresh Technical Lead session reviewed this Specification (Gate 2 approver, PASS WITH CHANGES). Done: the Portfolio PM audit passed with one documentation correction (made). Next: the founder answers T012-D1 to T012-D5.
 2. The founder answers T012-D1 to T012-D5 once. Answers are recorded as approved defaults or amendments.
 3. On approval the task becomes Ready; the Delivery Lead records "go" in `status.md` before Design/Architecture (bearer-token ADR, bundle spike, S4 determination) starts.
