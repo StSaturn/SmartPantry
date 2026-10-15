@@ -43,7 +43,7 @@ decision records before implementation.
 - **Recipes:** canonical ingredients, recipe versions, steps, equipment
 - **Planner:** constraints, recipe ranking, substitutions, serving scaling
 - **Shopping:** needs, list entries, retailer mappings, checked state
-- **Catalog:** barcode and product-provider normalization
+- **Catalog:** barcode and product-provider normalization (Task 011: `catalog.lookup` is the one API procedure that does not run inside a single row-security transaction, because it calls the provider outside any transaction; see `security-privacy.md`)
 - **Community:** profiles, recipe visibility, follows, reactions, moderation
 - **AI orchestration:** structured context, model calls, validation, evaluation
 - **Integration adapters:** retailer, coupon, barcode, nutrition, and import sources

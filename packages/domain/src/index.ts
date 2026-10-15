@@ -237,3 +237,28 @@ export {
   type HouseholdEquipmentState,
   type RequirementsError,
 } from "./equipment";
+export {
+  BARCODE_ERROR_MESSAGES,
+  BARCODE_LENGTHS,
+  gs1CheckDigit,
+  isBarcodeError,
+  normalizeBarcode,
+  type BarcodeError,
+} from "./barcode";
+export {
+  CATALOG_WORDING,
+  DEFAULT_CATALOG_LIMITS,
+  HOUR_MS,
+  PROVIDER_ID_PATTERN,
+  PROVIDER_REGISTRY,
+  cleanProductText,
+  providerPackageSize,
+  truncateToUtcHour,
+  type CatalogLimitation,
+  type CatalogLimits,
+  type CatalogPackageSize,
+  type CatalogProduct,
+  type CatalogProviderInfo,
+  type ProviderPackageSize,
+  type ProviderRegistry,
+} from "./catalog";

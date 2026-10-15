@@ -14,6 +14,7 @@ import {
   type PantryCategory,
 } from "@smartpantry/domain";
 import type { PantryItemDTO } from "@smartpantry/api";
+import { BarcodeLookup } from "@/components/barcode-lookup";
 import { ErrorMessage } from "@/components/error-message";
 import { api, toScreenError, type ScreenError } from "@/lib/trpc-client";
 
@@ -77,6 +78,11 @@ function ItemForm({
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
+  // Barcode prefill (add mode only): fields the user has typed in are never overwritten (Task 011, AC5).
+  const touched = useRef({ name: false, packageSize: false });
+  const latest = useRef(v);
+  latest.current = v;
+  const [resetSignal, setResetSignal] = useState(0);
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
     setV((p) => ({ ...p, [key]: value }));
 
@@ -114,6 +120,8 @@ function ItemForm({
     setError(result);
     if (!result && mode === "add") {
       setV(emptyValues(v.locationId)); // keep the chosen location for quick successive entry
+      touched.current = { name: false, packageSize: false };
+      setResetSignal((n) => n + 1);
       nameRef.current?.focus();
     }
   }
@@ -137,6 +145,7 @@ function ItemForm({
           aria-invalid={fieldError ? true : undefined}
           aria-describedby={`${idPrefix}-name-help`}
           onChange={(e) => {
+            touched.current.name = true;
             set("name", e.target.value);
             set("ingredientId", undefined);
           }}
@@ -184,6 +193,30 @@ function ItemForm({
           </p>
         ) : null}
       </div>
+
+      {mode === "add" ? (
+        <BarcodeLookup
+          resetSignal={resetSignal}
+          target={{
+            canFillName: () => !touched.current.name && latest.current.name.trim() === "",
+            canFillPackageSize: () =>
+              !touched.current.packageSize && latest.current.packageSize.trim() === "",
+            fill: (changes) =>
+              setV((p) => ({
+                ...p,
+                ...(changes.name !== undefined
+                  ? { name: changes.name, ingredientId: undefined }
+                  : {}),
+                ...(changes.packageSize
+                  ? {
+                      packageSize: changes.packageSize.text,
+                      packageOunceKind: changes.packageSize.ounceKind ?? "",
+                    }
+                  : {}),
+              })),
+          }}
+        />
+      ) : null}
 
       <div className="row">
         <div>
@@ -241,7 +274,10 @@ function ItemForm({
             autoComplete="off"
             value={v.packageSize}
             aria-describedby={`${idPrefix}-package-hint`}
-            onChange={(e) => set("packageSize", e.target.value)}
+            onChange={(e) => {
+              touched.current.packageSize = true;
+              set("packageSize", e.target.value);
+            }}
           />
           <p id={`${idPrefix}-package-hint`} className="hint">
             How much a full package holds, such as 500 g, 1 l, or 12 each. With a package size, a

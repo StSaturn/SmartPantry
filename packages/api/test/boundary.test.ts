@@ -156,6 +156,8 @@ const calls: Record<string, Call> = {
   "equipment.types": (c) => c.equipment.types(),
   "equipment.list": (c) => c.equipment.list(),
   "equipment.set": (c) => c.equipment.set({ typeId: "oven", state: "unavailable" }),
+  // Task 011: a valid barcode, so the no-household row is decided by access and not by validation.
+  "catalog.lookup": (c) => c.catalog.lookup({ barcode: "036000291452" }),
 };
 
 describe("authorization boundary", () => {

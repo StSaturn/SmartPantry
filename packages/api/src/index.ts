@@ -5,3 +5,6 @@ export type { PantryItemDTO } from "./pantry";
 export type { RecipeSummary } from "./recipes";
 export type { ShoppingItemDTO } from "./shopping";
 export { labelSchema, MAX_ENTRIES_PER_LIST } from "./validation";
+export type { CatalogProductDTO, LookupResult } from "./catalog";
+export type { AdapterResult, CatalogAdapter } from "./catalog/adapter";
+export { createFdcAdapter, FDC_PROVIDER, type FdcAdapterOptions } from "./catalog/fdc-adapter";

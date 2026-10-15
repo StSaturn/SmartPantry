@@ -273,7 +273,18 @@ describe("function privileges", () => {
     // Trigger functions are never granted: triggers run without an EXECUTE check, and nobody
     // should be able to call them directly.
     const triggerFns = ["private.cooking_deductions_guard()", "private.cooking_integrity()"];
-    const listed = all.rows.map((r) => r.sig).filter((sig) => !triggerFns.includes(sig));
+    // Task 011: the catalog functions have an EMPTY grant list (only the owner can execute them); the
+    // catalog tests pin their ACLs.
+    const catalogFns = [
+      "private.catalog_reserve(uuid,timestamp with time zone,integer,integer)",
+      "private.catalog_store(text,text,text,text,text,text,text,numeric,text,date,timestamp with time zone,timestamp with time zone)",
+      "private.catalog_trip(timestamp with time zone)",
+    ];
+    const listed = all.rows
+      .map((r) => r.sig)
+      .filter((sig) => !triggerFns.includes(sig) && !catalogFns.includes(sig));
+    expect(all.rows.map((r) => r.sig).filter((sig) => catalogFns.includes(sig))).toHaveLength(3);
+    for (const fn of catalogFns) expect(await can("authenticated", fn)).toBe(false);
     expect(listed.sort()).toEqual([...granted].sort());
     for (const fn of granted) expect(await can("authenticated", fn)).toBe(true);
     for (const fn of triggerFns) {

@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
@@ -223,4 +225,50 @@ test.describe("sign-in form", () => {
       await expect(alert).not.toContainText(/over_email|supabase|invalid\b.*key|example\.test/i);
     });
   }
+
+  test("the barcode lookup API rejects anonymous callers and leaks nothing", async ({
+    request,
+  }) => {
+    const res = await request.post("/api/trpc/catalog.lookup", {
+      data: { barcode: "036000291452" },
+    });
+    expect(res.status()).toBe(401);
+    const body = await res.text();
+    expect(body).not.toMatch(/stack|select |postgres|usda|e2e-sentinel-fdc-key-never-real/i);
+    expect((await request.get("/api/trpc/catalog.lookup?input=%7B%7D")).status()).not.toBe(200);
+  });
+
+  test("the FDC key and provider host never reach the client bundle, pages, or API responses (AC10)", async ({
+    page,
+    request,
+  }) => {
+    const SENTINEL = "e2e-sentinel-fdc-key-never-real";
+    const walk = (dir: string): string[] =>
+      readdirSync(dir).flatMap((f) => {
+        const p = join(dir, f);
+        return statSync(p).isDirectory() ? walk(p) : [p];
+      });
+    // The whole build output must not hold the key (it is read at run time, never inlined).
+    const dist = join(process.cwd(), ".next-e2e");
+    const files = walk(dist);
+    expect(files.length).toBeGreaterThan(10);
+    for (const f of files) {
+      if (/\.(png|ico|woff2?|gz|br)$/.test(f)) continue;
+      const text = readFileSync(f, "latin1");
+      expect(text.includes(SENTINEL), f).toBe(false);
+    }
+    // The client bundle also never names the provider host.
+    for (const f of walk(join(dist, "static")).filter((p) => p.endsWith(".js"))) {
+      expect(readFileSync(f, "utf8").includes("api.nal.usda.gov"), f).toBe(false);
+    }
+    // Served pages and API responses.
+    for (const path of ["/sign-in", "/pantry"]) {
+      await page.goto(path);
+      expect(await page.content()).not.toContain(SENTINEL);
+    }
+    const res = await request.post("/api/trpc/catalog.lookup", {
+      data: { barcode: "036000291452" },
+    });
+    expect(await res.text()).not.toContain(SENTINEL);
+  });
 });

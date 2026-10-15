@@ -32,11 +32,11 @@ A barcode identifies a packaged product, not the amount remaining. Scan results
 must allow correction. A missing barcode should fall back to fast manual entry,
 not block pantry setup.
 
-Task 011 design (barcode): one provider, USDA FoodData Central Branded Foods, behind a `CatalogAdapter`
+Task 011 (barcode, built): one provider, USDA FoodData Central Branded Foods, behind a `CatalogAdapter`
 (`provider`, `lookup(gtin14)`) that returns a provider-neutral `CatalogProduct` or one of not found, rate
 limited, or unavailable. Provider ids and display labels come from a registry, so a second adapter needs no
 schema, API, or client change. Only the GTIN-14 leaves the server; the key is a server-only header. Failures
-never block manual entry. Contract and limits: `../tasks/011-barcode-assisted-entry.md` (Design note).
+never block manual entry. The key is header `X-Api-Key` (confirmed at the Task 011 preflight); the adapter never follows a redirect. Contract and limits: `../tasks/011-barcode-assisted-entry.md` (Design note and Implementation record) and `../decisions/0002-barcode-product-provider.md`.
 
 ## Retailer behavior
 

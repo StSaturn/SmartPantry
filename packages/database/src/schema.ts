@@ -12,7 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-// Mirrors migrations/0001–0009. The SQL migration is authoritative;
+// Mirrors migrations/0001–0010. The SQL migration is authoritative;
 // this file gives the API layer typed queries. `numeric` is always a string.
 
 export const userProfiles = pgTable("user_profiles", {
@@ -356,3 +356,21 @@ export const recipeEquipment = pgTable(
   },
   (t) => [primaryKey({ columns: [t.versionId, t.equipmentTypeId] })],
 );
+
+// Task 011 (migration 0010): the shared barcode catalog cache. Product data only; no household, user, or
+// session link. Written only by the catalog functions of migration 0010, through catalog-store.ts; the API roles
+// can read the catalog and nothing else. The counter tables are not exposed to any API role.
+export const catalogProducts = pgTable("catalog_products", {
+  gtin14: text("gtin14").primaryKey(),
+  status: text("status", { enum: ["found", "not_found"] }).notNull(),
+  provider: text("provider").notNull(),
+  sourceId: text("source_id"),
+  name: text("name"),
+  brand: text("brand"),
+  packageText: text("package_text"),
+  packageValue: numeric("package_value"),
+  packageUnit: text("package_unit", { enum: ["g", "ml"] }),
+  sourceModifiedOn: date("source_modified_on"),
+  observedAt: timestamp("observed_at", { withTimezone: true }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
