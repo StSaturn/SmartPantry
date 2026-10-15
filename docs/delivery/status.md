@@ -5,21 +5,21 @@ transition, in the same change that records the transition. If this page and any
 other document disagree about delivery state, this page wins and the other is a
 bug.
 
-Last updated: 2026-10-15 (Task 011 Specification approved; T011-D1 to T011-D4 decided; Design/Architecture not started)
+Last updated: 2026-10-15 (Task 011 Design/Architecture note written and independently reviewed: Class A, Pass with changes, all made; migration 0010 and the contract owner reserved; Independent QA testability review pending)
 
 ## Dashboard
 
 | Field | Value |
 | --- | --- |
 | Current phase | Phase 2: loop quality and assistance (governance accepted; Tasks 008, 009, and 010 Done; Task 011 Specification approved, Ready) |
-| Active task | Task 011 (barcode-assisted entry): `../tasks/011-barcode-assisted-entry.md`. Specification approved 2026-10-15 (Ready); Proposed ADR 0002 `../decisions/0002-barcode-product-provider.md`. No migration number reserved, no code, no provider account or key. Task 010 is Done |
-| Gate | Task 011 Specification approved and Ready (independent Technical Lead Specification review Pass with changes, all made; founder rulings T011-D1 to T011-D4 recorded). Design/Architecture NOT started: it begins in a fresh session |
+| Active task | Task 011 (barcode-assisted entry): `../tasks/011-barcode-assisted-entry.md`. Design/Architecture note written and reviewed 2026-10-15; Proposed ADR 0002 `../decisions/0002-barcode-product-provider.md` (Accepted when the gate is approved). Migration 0010 and the API contract owner reserved. No code, no provider account or key. Task 010 is Done |
+| Gate | Task 011 Design/Architecture: design note written; independent Technical Lead review: CLASS A, Pass with changes (no Critical or High; M1 to M6, L1 to L5, all made); Independent QA testability review (the gate approver) PENDING. Implementation not authorized yet |
 | Owner | Delivery Lead |
 | Blockers | None |
-| Decisions needed | None open. Decided: T011-D1 to T011-D4 (2026-10-15, see below). Earlier: Q-PLAN, Q-PM, Q-TESTACCT, T008-D1 to T008-D3, T009-D1 to T009-D5, T010-D1 to T010-D4. At Design/Architecture the Technical Lead must classify the shared-cache writer (stop if Class B) |
+| Decisions needed | None open for the founder. Decided: T011-D1 to T011-D4 (2026-10-15). The shared-cache writer is classified Class A (not Class B). For Portfolio PM acknowledgment: new Low notes L-011-1 to L-011-4 (task file, design note section 9) and the global budget amended from 600 to 500 per hour (ordinary default). Founder authorization to obtain the data.gov key is needed at Implementation |
 | Latest CI | `main` at Task 011 Specification merge commit `83611e5` (PR #10): run 38731131596 passed (2026-10-15). PR #10 final head `bc8c521`: run 38730361521 passed. Earlier: Task 011 Intake merge commit `35351e9` (PR #9): run 38639700348 passed; Task 010 Done merge commit `f72b103` (PR #8): run 38632447058 passed; Task 010 merge commit `8533040` (PR #7): run 38630838148 passed. The documentation commit that records these runs is checked by its own pull request |
 | Hosted verification | Task 010 (2026-10-14): migration 0009 applied once to the development Supabase project (15:52 UTC, direct connection, one transaction, approved blobs); Gate 6 PASSED on product commit `fdc95af`: preflight and post-checks clean (nothing removed or altered, all 18 pre-existing tables row-identical, 24 types and 32 curated tag rows), API and row-security phase 57 of 57 on the direct connection and on the confirmed Session pooler, signed-in Chrome pass 29 of 29 (keyboard, visible focus, axe with colour contrast), dark and mobile pass 18 of 18, exact cleanup counts. Record: `../tasks/010-hosted-verification-record.md`. Earlier: Task 009 (2026-10-14): migration 0008 applied once; Gate 6 passed on `ff88105` |
-| Next task | Task 011 Design/Architecture in a fresh session (reserves migration 0010 and the API-contract-owner lock there). Implementation needs Accepted ADR 0002 and the gate approvals; a data.gov key is obtained only at Implementation |
+| Next task | Task 011 Independent QA testability review, then Implementation after ADR 0002 is Accepted and the gate is approved; a data.gov key is obtained only at Implementation with the founder's authorization |
 
 ## Oversight
 
@@ -34,7 +34,7 @@ Last updated: 2026-10-15 (Task 011 Specification approved; T011-D1 to T011-D4 de
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | Task 011 | Specification | Delivery Lead |
+| Schema-spanning (limit 1) | Task 011 | Design/Architecture | Technical Lead (design), Delivery Lead |
 | Non-schema (limit 1) | None | | |
 | Docs-only (no limit) | None | | |
 
@@ -44,8 +44,9 @@ Last updated: 2026-10-15 (Task 011 Specification approved; T011-D1 to T011-D4 de
 | --- | --- | --- |
 | Migration 0007 | RELEASED at Closure (2026-10-13) | |
 | Migration 0008 | RELEASED at Closure (2026-10-14) | |
-| Migration 0009 | RELEASED at Closure (2026-10-14). Next free migration number: 0010 | |
-| API contract owner | RELEASED at Closure (2026-10-14). None held | |
+| Migration 0009 | RELEASED at Closure (2026-10-14) | |
+| Migration 0010 | RESERVED for Task 011 (`0010_catalog.sql`, Class A) | 2026-10-15 |
+| API contract owner | Domain/API Engineer, Task 011 (`catalog.lookup`; contract frozen in the design note) | 2026-10-15 |
 
 The Technical Lead reserves a migration number and names the contract owner at
 Design/Architecture. Released at Closure.
@@ -184,7 +185,7 @@ R1 to R3 MUST be reconsidered before any production release or any broader multi
 | 008 | Confirmed post-cooking pantry deductions | Closure | Done (2026-10-13, merged as `f870a5a`) |
 | 009 | Fullness bands and reconciliation | Closure | Done (2026-10-14, merged as `6b47ec2`) |
 | 010 | Equipment inventory and recipe filtering | Closure | Done (2026-10-14, merged as `8533040`) |
-| 011 | Barcode-assisted entry | Specification | Approved; Ready; Design/Architecture not started |
+| 011 | Barcode-assisted entry | Design/Architecture | Design note written and reviewed (Class A); Independent QA testability review pending; In progress |
 | 012 | Mobile client foundation | | Proposed |
 | 013 | Mobile offline read cache | | Proposed |
 | 014 | Generic shopping-list export | | Proposed |
@@ -262,6 +263,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-10-14 | 011 | Intake | Specification (drafted) | Delivery Lead (Product/UX Designer role) | Founder authorized the Intake merge (PR #9, merged as `35351e9`) and Specification research and drafting only; independent Technical Lead Specification review: Pass with changes (no Critical or High; four Medium, five Low, all made: privileged write path named as a Technical Lead architecture decision and possible Class B, split trigger extended, rate-limit atomicity and 429 circuit breaker, OFF attribution, sample caveats, stale WIP row, AC wording) | Provider comparison (USDA FoodData Central, Open Food Facts, UPCitemdb, Go-UPC, Barcode Lookup unverified) from the providers' own pages; Proposed ADR 0002; AC1 to AC17; decision package T011-D1 to T011-D4 with defaults and alternatives; no account, key, lock, schema change, or code |
 | 2026-10-15 | 011 | Specification (drafted; reviewed) | Specification (approved; Ready) | Delivery Lead (records go) | Independent Technical Lead Specification review (Pass with changes, made); founder: T011-D1 and T011-D2 approved; Portfolio PM under delegation: T011-D3 and T011-D4 | Rulings recorded above; ADR 0002 stays Proposed until Design/Architecture; Design/Architecture, locks, key, and migration NOT started |
 | 2026-10-15 | 011 | Specification (approved; Ready) | Specification merged to main (Ready; Design/Architecture not started) | Delivery Lead | Founder authorized merging PR #10 after green CI | PR #10 (final head `bc8c521`, run 38730361521 passed) marked ready and merged with merge commit `83611e5`; CI on the merge commit passed (run 38731131596); no provider account or key, no lock, no migration, no code; Design/Architecture starts in a fresh session |
+| 2026-10-15 | 011 | Specification (merged; Ready) | Design/Architecture (design note written and independently reviewed; Independent QA testability review pending) | Technical Lead seat (design note author session) | Independent Technical Lead reviewer (fresh session): CLASS A, Pass with changes (no Critical or High; six Medium, five Low, one informational, all made) | Shared-cache writer: three `private` SECURITY DEFINER functions with an empty EXECUTE grant list on the existing privileged connection; split trigger does not fire; migration 0010 and the contract owner reserved after the verdict; ADR 0002 stays Proposed until the gate is approved; no provider account or key, no code, nothing applied to hosted |
 
 ## Latest consolidated report
 
