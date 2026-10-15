@@ -1,8 +1,8 @@
 # Task 012: Mobile client foundation
 
-- Status: Draft (Gate 1, Intake, drafted 2026-10-15; Technical Lead Gate 1 review 2026-10-15: PASS WITH CHANGES, all changes made, see "Gate 1 review"; Portfolio PM audit 2026-10-15: PASS WITH ONE DOCUMENTATION CORRECTION (made); Intake merged to main 2026-10-15 as `f97274a` (PR #17); awaiting the founder's "go"; Specification not started)
-- Owner: Delivery Lead (Intake); Product/UX Designer (Specification, not started)
-- Related decision/docs: `product/roadmap.md` (Phase 2, P1 mobile client; D1, D3, D9, D10, D12), `product/user-stories.md` US-2.5, `product/mvp.md`, `product/open-questions.md`, `delivery/phase-2-plan.md` (Task 012, Q-MOBILE, Wave C), `delivery/quality-strategy.md` (Mobile row; known gaps), `architecture/overview.md` (offline and typed API), `architecture/security-privacy.md` (mobile credential storage), `decisions/0001-technology-stack.md` (Expo, Supabase Auth, tRPC)
+- Status: Draft (Gate 1, Intake, drafted 2026-10-15; Technical Lead Gate 1 review 2026-10-15: PASS WITH CHANGES, all changes made, see "Gate 1 review"; Portfolio PM audit 2026-10-15: PASS WITH ONE DOCUMENTATION CORRECTION (made); Intake merged to main 2026-10-15 as `f97274a` (PR #17); founder "go" received 2026-10-15; Specification drafted 2026-10-15, see "Specification (Gate 2)": awaiting independent Technical Lead review and the founder's answers on T012-D1 to T012-D5)
+- Owner: Delivery Lead (Intake); Product/UX Designer (Specification, drafted)
+- Related decision/docs: `012-test-and-verification-plan.md` (test, accessibility, hosted, and founder-setup detail), `product/roadmap.md` (Phase 2, P1 mobile client; D1, D3, D9, D10, D12), `product/user-stories.md` US-2.5, `product/mvp.md`, `product/open-questions.md`, `delivery/phase-2-plan.md` (Task 012, Q-MOBILE, Wave C), `delivery/quality-strategy.md` (Mobile row; known gaps), `architecture/overview.md` (offline and typed API), `architecture/security-privacy.md` (mobile credential storage), `decisions/0001-technology-stack.md` (Expo, Supabase Auth, tRPC)
 
 ## Intake record (Gate 1, drafted 2026-10-15)
 
@@ -62,6 +62,8 @@ Out of scope (each returns to Intake if wanted):
 Camera barcode scanning is not part of Task 012. It follows the foundation as a separate mobile slice (to be given a number at its own Intake), for these reasons: it needs a camera permission and purpose string (a privacy surface), it depends on the signed-in shell and on `catalog.lookup` from Task 011 (Done), and it must keep D11 (a miss or wrong result never blocks manual entry) and the Task 011 rule that only the barcode number leaves the server. The scan slice also depends on whether the first release has any write flow: a scan prefills a proposal that the user confirms, so it needs the pantry add flow on mobile. Recommended order: 012 (read-only shell), then 013 (offline read cache), then a mobile write-and-scan slice, then the share-sheet slice. This sequencing is stated here as a default and is ratified at Specification; no founder decision is needed unless the founder wants scanning sooner, which would be a scope change.
 
 ## Initial acceptance criteria (draft; finalized and numbered at Specification)
+
+Superseded by AC1 to AC30 in "Specification (Gate 2)" below; kept as Intake history. Likewise the "Smallest founder decisions (proposed)" table is superseded by the "Founder decision package".
 
 These are the Intake-level criteria. Specification rewrites them in given/when/then form with IDs AC1, AC2, ... and adds the empty, loading, error, offline, and permission-denied detail.
 
@@ -194,25 +196,242 @@ Findings and corrections:
 
 Later founder decisions (batched once at Specification, none needed now): T012-D1 to T012-D5 as amended above. Later founder-only acts, not decisions: enrolling in or accepting any vendor program terms; creating provider accounts and secrets; a real Apple or Google sign-in run if no test identity is possible; the VoiceOver and TalkBack runs unless a person is designated; the Proposed ADR review at Design.
 
+## Specification (Gate 2, Product/UX Designer, 2026-10-15)
+
+Authority: the founder explicitly said "Start task 012" after Intake merged (PR #17, `f97274a`). This section finalizes scope, numbered acceptance criteria, screens and states, identity handling, and the founder decision package. It replaces the Intake-level A1 to A10 (kept above as history). It makes no design decision for Design/Architecture: the bearer transport, token-storage mechanism, navigation library, and test tooling stay with the Technical Lead. Detailed test, accessibility, hosted-verification, and founder-setup content is in `012-test-and-verification-plan.md`.
+
+### Scope confirmation
+
+Intake scope stands unchanged. Confirmed defaults (ordinary choices, not founder decisions): the first release is read-only apart from the one existing `account.bootstrap` call; email magic link is not offered on mobile; camera scanning follows this task; Task 013 (offline cache) follows. Nothing is added. Account export and deletion workflows, store-policy requirements (for example in-app account deletion), and push, analytics, and deep links remain out of scope; store-policy requirements were not verified in this Specification and must be checked before any store decision.
+
+Allowed procedures (the mobile client's allow-list; anything else is a test failure): `account.bootstrap` (mutation, once per sign-in), `pantry.list`, `suggestions.list`, `shopping.get`, and `preferences.get` only if Design finds the measurement system is needed to render the same text the web shows. These exist today; no input or output changes (S1, S3).
+
+### Official-source evidence (accessed 2026-10-15; short facts, no copied passages)
+
+| Fact used | Official source | Effect |
+| --- | --- | --- |
+| Apple Developer Program: US$99 per membership year; fee waivers exist for eligible nonprofits, schools, and governments | https://developer.apple.com/programs/whats-included/ | T012-D1 cost and cap |
+| A free Apple Account allows running on up to 3 registered devices through a Personal Team with profiles that expire after 7 days; TestFlight and distribution are Program features | https://developer.apple.com/support/compare-memberships/ | Free path exists for local development only; not for internal builds the founder reinstalls |
+| Sign in with Apple is enabled on an App ID in Certificates, Identifiers & Profiles; the page does not say in so many words that paid membership is required | https://developer.apple.com/help/account/capabilities/about-sign-in-with-apple/ | Unresolved constraint U1 |
+| EAS cloud iOS device builds need a paid Apple Developer account; a local build is the only way to put a development build on an iPhone without one; simulator builds need no Apple account; Android APKs install by dashboard, Orbit, QR, or USB | https://docs.expo.dev/develop/development-builds/create-a-build/ | T012-D1, internal distribution |
+| `expo-apple-authentication` supports iOS and tvOS only (not Android or web), needs the Sign in with Apple capability in a native build, exposes an availability check, requests no scopes unless asked, and returns name and email only on the first authorization | https://docs.expo.dev/versions/latest/sdk/apple-authentication/ | AC2; identity attributes |
+| Supabase native Apple sign-in passes the Apple identity token to `signInWithIdToken`; needs an Apple Developer account (except Expo Go), the App ID with the capability, and each bundle ID listed under Client IDs; native-only apps need no Services ID or signing key and no six-month key rotation; Apple sends the full name only on first authorization; the user may hide their email, which Apple relays | https://supabase.com/docs/guides/auth/social-login/auth-apple | AC2, AC4; D2 checklist |
+| Supabase native Google sign-in uses `@react-native-google-signin/google-signin`, OAuth clients for Web plus iOS and Android (Android needs the SHA-1 of each signing key), client IDs listed comma-separated with Web first; the Expo example sets no nonce and the page implies "Skip Nonce Check" may be needed | https://supabase.com/docs/guides/auth/social-login/auth-google | U3; D2 checklist |
+| Supabase automatically links an OAuth identity to an existing user with the same email; does not auto-link unverified emails; manual linking is in beta; the page says nothing about Apple private relay or about turning automatic linking off | https://supabase.com/docs/guides/auth/auth-identity-linking | T012-D3, U4 |
+| Supabase access tokens last one hour by default; refresh tokens are single-use with a 10-second reuse window; ending a session removes it | https://supabase.com/docs/guides/auth/sessions | AC6, AC11, H6, U6 |
+| A server verifies a Supabase access token locally against the project's public key set when asymmetric signing keys are in use, or through the Auth server's user endpoint for shared-secret (HS256) tokens; `getClaims` is recommended | https://supabase.com/docs/guides/auth/jwts | Input to the Design ADR (not decided here) |
+| Supabase Free plan: 50,000 monthly active users for auth; Pro from US$25/month; social providers are included on all plans | https://supabase.com/pricing | Cost: no change expected |
+| EAS Free plan: US$0, 15 Android and 15 iOS builds on the low-priority queue (waits of 90+ minutes at peak); Starter US$19/month; Production US$199/month | https://expo.dev/pricing | T012-D1 cost |
+| Google Play registration: US$25, one time | https://support.google.com/googleplay/android-developer/answer/6112435 | Not needed without a store release |
+| Google OAuth apps in Testing status are limited to 100 test users, but apps requesting only openid, email, and profile need no test-user list and their authorizations do not expire after 7 days; whether production publishing of a basic-scope app needs verification was not settled by the page | https://support.google.com/cloud/answer/15549945 | D2 checklist, U2 |
+| Expo SecureStore uses the iOS Keychain and Android Keystore-encrypted storage; some iOS releases refused values above about 2048 bytes; iOS data can persist across reinstall (not guaranteed); the docs page is for Expo SDK 58 | https://docs.expo.dev/versions/latest/sdk/securestore/ | AC11, AC12, U5 |
+
+Not found on the pages read, so recorded as project thresholds rather than vendor claims: touch-target size and contrast ratios (see the accessibility baseline in `012-test-and-verification-plan.md`). Google Cloud fees for OAuth sign-in: no fee was stated on the pages read; unverified.
+
+### Unresolved vendor constraints (carried to the founder checklist or to Design; none is hidden by a default)
+
+| ID | Constraint | Handling |
+| --- | --- | --- |
+| U1 | Apple's pages read do not state outright that the Sign in with Apple capability needs paid membership; Apple and Expo pages together imply it for EAS device builds | Assume paid; confirm when the founder enrolls; T012-D1 (c) and S2 cover a decline |
+| U2 | Whether publishing a basic-scope Google app to production requires verification is not settled; internal use stays in Testing, which the page says suits basic scopes | No action in this task; revisit at any public release (D12) |
+| U3 | Supabase checks sign-in nonces by default; the Expo example turns the check off | Design must prefer a nonce-verifying flow; skipping the nonce check is a Technical Lead decision with a security note, never a silent default |
+| U4 | The pages read give no switch to disable automatic linking | T012-D3 option (b) "never link" is not promised; if D3 (a) turns out not to match observed behavior, stop and escalate once |
+| U5 | SecureStore may refuse values near 2 KB and a Supabase session record can be larger | Design selects the storage layout (for example storing the secret part in the keystore and the rest elsewhere) without putting a token in unprotected storage; recorded as a new risk R-012-11 |
+| U6 | Reuse of a single-use refresh token outside the 10-second window revokes the session; two app instances or a retry race could trigger it | Design owns a single refresh path; AC6 requires that a normal relaunch never signs the user out |
+
+### Numbered acceptance criteria
+
+IDs are stable. "Web" means the existing web behavior for the same data. Every state wording below is the default copy; QA verifies meaning and presence, and the Designer may refine wording without reopening the gate.
+
+Sign-in and account
+
+- AC1. Given a signed-out person on iOS or Android with a Google account, when they choose "Continue with Google" and complete the Google sheet, then the app calls `account.bootstrap` exactly once, the person lands on the Pantry tab, and a household exists for their user.
+- AC2. Given iOS and an available native Apple sign-in, when the person chooses "Continue with Apple" and completes the sheet, then AC1 holds with Apple. Given Android, or an iOS device where Apple sign-in is unavailable, then no Apple button is shown and no error is shown for its absence.
+- AC3. Given a user who already has an account (first or second device, reinstall, or sign-in after sign-out), when `account.bootstrap` runs again, then it returns the same household identifier and creates no second household, profile, or default rows (the existing idempotency, proven through the mobile path).
+- AC4. Given T012-D3 option (a): when a person signs in with Google or Apple and the provider reports a verified email equal to an existing web account's email, then the same user and household appear and the Account screen shows which provider and email are signed in; when the provider shares no email or an Apple private relay address, then a separate account is created, the Account screen says "This is a separate account from any account you use on the web", and the empty-pantry state (AC14) applies. Under other D3 options the criterion is reworded by the Technical Lead's approval of the amended decision, not guessed.
+- AC5. Given a request with no token, a malformed token, or a token for a deleted user, when it reaches any procedure the app can call, then it is denied with the same signed-out or expired result the cookie path gives, no data is returned, no household is created, and the app shows "Sign in to continue" (signed-out) or "Your session expired. Sign in again to continue." (expired) with a Sign in action.
+- AC6. Given a signed-in user whose access token has lapsed but whose refresh token is valid, when the app makes a request or is relaunched, then the session is renewed without user action or visible error. Given the refresh itself fails or is revoked, then the expired-session message of AC5 appears, the stored credential is removed, no pantry, suggestion, or list content remains on screen, and sign-in is reachable.
+- AC7. Given two households A and B, when A's token calls any procedure on the allow-list (including with identifiers or inputs belonging to B where an input exists), then only A's data is returned and nothing about B is revealed. The same denial tests that pass on the cookie path pass on the bearer path.
+- AC8. Given a signed-in user with no household (account setup never finished), when the app loads a tab, then it shows "You do not have access to this household. Try setting up your account again." with a "Set up again" action (calls `account.bootstrap`) and a Sign out action, and shows zero data.
+- AC9. Given the built app, when its network calls are enumerated by test, then they contain only allow-listed procedures plus the sign-in vendor calls; there is no control or code path that adds, edits, checks off, deducts, archives, or deletes pantry, recipe, or shopping data.
+- AC10. Given the person dismisses the Apple or Google sheet, then the app returns to sign-in, shows no error, calls nothing on the API, and stores no credential. Given the provider or Supabase sign-in fails, then "Sign-in did not complete. Try again." appears with the buttons still usable. Given sign-in succeeds but `account.bootstrap` fails, then "We signed you in but could not finish setting up your account. Try again." appears with "Try again" and "Sign out", and the session is kept for the retry.
+- AC11. Given a signed-in user, when they choose Sign out in Account, then the credential is removed from secure storage and the app asks the auth service to end the session; the app returns to sign-in and a relaunch shows sign-in with no data. Given the end-session request cannot be made (offline), then the local credential is still removed and the app says "Signed out on this device". Hosted evidence records whether the old refresh token is refused.
+- AC12. Given any run, then session credentials exist only in platform-secure storage, and no token, email, or pantry content appears in logs, crash reports, analytics events, screenshots, fixtures, or documentation. The app contains no analytics or crash-reporting SDK in this task. Tests assert the sign-out clearing and scan app log output for token-shaped strings.
+
+Views and states
+
+- AC13. Given a signed-in user with pantry items, when the Pantry tab loads, then each item shows its name, the amount text produced by `packages/domain` formatting, the uncertainty text from `describeUncertainty` when present, and any storage location or expiry the web pantry list shows for that item, in the web's order. Archived items are not shown.
+- AC14. Given a user with no pantry items, then Pantry shows "Your pantry is empty. Add items on the web; this app cannot add them yet." and no list.
+- AC15. Given pantry items and recipes, when the Suggestions tab loads, then each row shows the recipe title, the match summary, the match reasons, the uncertainty labels, and the missing or shortfall amounts exactly as `suggestions.list` and the domain functions give them for the web, in the API's order, with no ranking or filtering logic in the client.
+- AC16. Given no suggestions (an empty pantry, or nothing matches), then Suggestions shows "Nothing to suggest yet. Add pantry items on the web to see what you can cook." for an empty pantry and "No recipes match your pantry yet." otherwise.
+- AC17. Given a shopping list with items, when the Shopping list tab loads, then each item shows name, amount text, and its checked state as text ("Checked" or "Not checked") plus a non-color cue, with no control to change it. Given an empty list, then "Your shopping list is empty. Build it from a recipe on the web."
+- AC18. Given any tab or the sign-in setup step is waiting for a response, then a loading state with visible text ("Loading your pantry…" and similar) is shown, is announced to screen readers, and never shows an empty state until the response arrives.
+- AC19. Given a request fails for a reason other than session or network (server error, unexpected response), then the tab shows "Something went wrong. Try again." with a Retry action, reveals no technical detail, and keeps the rest of the app usable. Retry repeats the request.
+- AC20. Given no network connection (request cannot reach the server), then the tab shows "No connection. Check your connection and try again." with Retry, shows no previously loaded data as if current, and recovers on Retry or on the next successful refresh. The sign-in screen shows the same message if sign-in is attempted offline. Stale display is Task 013.
+- AC21. Given a loaded tab, when the user pulls down or chooses the visible Refresh control, then the data reloads (loading state per AC18) and the same results appear as a fresh load.
+- AC22. Given the mobile bundle, then it imports no database driver, no provider key, and no server-only package, and no business rule is implemented in `apps/mobile`: amounts, uncertainty, matching, and shortfall text come from `packages/domain` or from API results. A test or lint rule fails the build otherwise.
+- AC23. Given the built app's manifest and Info.plist, then it requests no camera, location, contacts, notification, tracking, or microphone permission, and requests only the identity data in "Identity attributes and privacy handling" below.
+- AC24. Given the same seeded household, then the displayed text for Pantry, Suggestions, and Shopping list on mobile equals the text the web produces (compared through the shared domain functions and the same API results), with any deliberate difference listed in the task file by QA.
+- AC25. Given the existing web application, then every current unit, integration, end-to-end, and accessibility check passes unchanged, cookie-session behavior is unchanged, and the only `apps/web` change is the mobile token path in context construction (S1 otherwise).
+
+Accessibility
+
+- AC26. Given any screen and state, then every interactive and informative element meets the baseline in `012-test-and-verification-plan.md` section 2: accessible name, role and state; touch target at least 44 by 44 points (iOS) and 48 by 48 dp (Android); contrast 4.5:1 text and 3:1 large text and UI parts in light and dark; no information by color alone.
+- AC27. Given the largest system text size and at least 200 percent, then no text is clipped, nothing needs horizontal scrolling, and every control is reachable. Given any screen change, retry, refresh, or error, then focus moves to the screen heading or stays on the used control, and loading, completion, and errors are announced.
+- AC28. Given the VoiceOver and TalkBack checklist (section 5 of the plan), then, per T012-D5, either the designated person's run is recorded (date, device, OS, results; no personal data) or the founder has accepted the missing evidence in writing as a numbered residual risk. Closure cannot mark AC28 Pass without one of the two.
+
+Boundary and delivery
+
+- AC29. Given the final diff, then it contains no migration, table, grant, row-security change, or router input or output change; `pnpm check`, `pnpm test`, and `pnpm build` pass with `apps/mobile` present; the run and test commands are in `CLAUDE.md` only after they exist and pass; the `apps/mobile/README.md` "framework selection pending" sentence is corrected; a secret scan of the diff is clean.
+- AC30. Given T012-D1 and T012-D4 outcomes, then the app runs on an iOS simulator and an Android emulator, and the founder or designee installs an internal (non-store) build on one iPhone and one Android device (iPhone installation depends on the D1 outcome; under option (c) it is split to Task 012b per S2). The build uses exactly the identifier, display name, and URL scheme approved in T012-D4 and no other.
+
+### Screens and states
+
+Navigation: after sign-in, three bottom tabs "Pantry", "Suggestions", "Shopping list"; the header of each tab has an "Account" button. No other destinations. No deep link. System back from a tab root leaves the app and never returns to sign-in while signed in.
+
+| Screen | Purpose and content | Loading | Empty | Error | Offline | Permission or session |
+| --- | --- | --- | --- | --- | --- | --- |
+| Launch | Shown while the stored session is read and renewed; app name; no content | "Opening…" announced | n/a | If storage cannot be read: treated as signed out (sign-in) | If renewal cannot reach the server but a stored session exists: show "No connection" with Retry, do not show data, do not sign out | Revoked or invalid: expired message (AC6) |
+| Sign in | Heading "Sign in"; text "Use Apple or Google to see your pantry, what you can cook, and your shopping list. To change items, use the web for now."; buttons "Continue with Apple" (iOS, when available) and "Continue with Google"; line "We ask Apple or Google for your sign-in identity and email. We do not ask for your name."; reason banner when arriving from expiry or sign-out | Button shows busy state and is disabled while the sheet is open | n/a | AC10 wording | "No connection. Check your connection and try again." | Cancel is not an error (AC10) |
+| Account setup | After first sign-in: "Setting up your account…"; on failure the AC10 message with "Try again" and "Sign out" | "Setting up your account…" | n/a | AC10 | AC20 wording | Denied: AC8 |
+| Pantry | AC13 list | AC18 | AC14 | AC19 | AC20 | AC5, AC6, AC8 |
+| Suggestions | AC15 list | AC18 | AC16 | AC19 | AC20 | AC5, AC6, AC8 |
+| Shopping list | AC17 list | AC18 | AC17 empty text | AC19 | AC20 | AC5, AC6, AC8 |
+| Account (sheet from the header) | "Signed in with {provider}" and the email the provider shared, or "Signed in with Apple (private email)"; note about separate account (AC4) when applicable; "Edit items on the web" note; app version; Sign out button | n/a | n/a | Sign-out failure wording in AC11 | AC11 offline wording | n/a |
+
+The email on the Account screen is read from the on-device session; it is never sent to the application API, logged, or put in analytics.
+
+### Account bootstrap and empty-pantry behavior
+
+- On the first successful provider sign-in the client calls `account.bootstrap` (idempotent; proven for the existing web path). It creates one profile, one implicit household with the signed-in user as owner, preference defaults, and the three storage locations (migration 0001 `private.provision_account`). It is not an inventory mutation.
+- Calling it on every sign-in is allowed and safe (AC3). The client calls it after each fresh sign-in, not on every launch or request.
+- A person whose first-ever sign-in is on mobile gets a valid account with an empty pantry; the app says plainly (AC14, AC16, AC17) that items are added on the web. This is a recorded consequence of the read-only first release, covered by T012-D3.
+- Failure leaves the session in place and offers retry (AC10); the user is never silently signed out for a setup failure.
+
+### Identity attributes and privacy handling
+
+| Attribute | Requested? | Where it lives | Handling |
+| --- | --- | --- | --- |
+| Provider identity token (Apple, Google) | Yes, produced by the native sheet | In memory only, passed once to the auth service | Never stored by the app, never logged |
+| Auth user identifier (UUID) | Yes (issued by the auth service) | Application database `user_profiles.auth_user_id` (the only identity column; no email or name column exists), and the auth service | The only identity the application database stores; this is what links all household data |
+| Email and its verified flag | Yes, the minimum needed (Google `email`; Apple email scope) so the auth service can match an existing web account (T012-D3) and the app can show "Signed in as" | The auth service (a vendor system) and the on-device session | Not stored in the application database, not sent to the application API, not logged, not in analytics; displayed on the Account screen only |
+| Name | No. Apple full-name scope is not requested; if the Google library returns a name it is ignored and not stored. Design confirms whether the Google library lets the profile scope be omitted | Not stored | |
+| Photo, phone, contacts, location, device identifiers, advertising identifier | No | n/a | AC23 |
+| Session access and refresh tokens | Yes (issued by the auth service) | Platform-secure storage only (iOS Keychain; Android Keystore-encrypted storage), layout chosen at Design (U5) | Removed at sign-out (AC11) and on refresh failure (AC6) |
+
+Privacy consequence of automatic linking (stated plainly for T012-D3): anyone who can sign in to a Google or Apple account whose verified email equals a web account's email reaches that web household. That is the same trust the web magic link already places in control of that email; it is not a new data category.
+
+### Internal build and distribution boundaries
+
+- Internal builds only: iOS simulator build (no Apple account needed), Android emulator and APK, and, per T012-D1, an iPhone build installed by the founder or designee. No store listing, no TestFlight external testing, no Play Console, no public link, no store review, no name reservation.
+- No build service account is created by agents. The default is local builds (no Expo account needed). If the free build-service tier is used later, its account is the founder's act and its 15 + 15 build allowance and low-priority queue are accepted limits.
+- Provider consoles, signing keys, and secrets are founder-owned (checklist in the plan, section 6). No secret enters source, fixtures, chat, logs, or screenshots. Public build configuration (client IDs, bundle identifier) is not a secret but is kept out of this documentation beyond the D4 identifier values.
+- API base URL for hosted development is build configuration, not a secret.
+
+### Exact internal identifier and display-name proposal (for T012-D4)
+
+| Item | Proposed value | Notes |
+| --- | --- | --- |
+| iOS bundle identifier and Android application ID | `io.github.stsaturn.pantry.internal` | A reverse-domain namespace under the founder's own GitHub account, a convention that needs no domain purchase and uses neither "Smart Pantry" nor any brand under D12. One identifier for every internal build profile, so each provider registers only one client per platform |
+| Device display name | `Pantry (internal)` | Plain, clearly internal |
+| App URL scheme | `pantryinternal` | Used only if the sign-in libraries need one; no deep links are offered |
+| Store listing, name reservation, public build | None | Until D12 clearance |
+
+If the founder prefers a namespace under a domain they own, they supply it and the Delivery Lead substitutes it in one pass. Changing it after provider registration means re-registering the Apple App ID and the Google iOS and Android clients (internal cost only before any store listing).
+
+### Founder decision package (T012-D1 to T012-D5, presented once)
+
+Nothing below is accepted until the founder answers. Verified costs and constraints are in "Official-source evidence". Total proposed new recurring spend: US$99 per year (about US$8.25 per month, inside D9). Everything else recommended costs US$0.
+
+| ID | Decision | Verified facts | Options | Recommended default | Unlocks | Cap |
+| --- | --- | --- | --- | --- | --- | --- |
+| T012-D1 | Paid developer programs and build distribution | Apple Developer Program US$99 per year; the founder enrolls and accepts the terms personally. Google Play registration US$25 one time, not needed without a store release. EAS Free US$0 with 15 Android + 15 iOS builds (slow queue); Starter US$19/month. Local builds need no Expo account. A free Apple Account runs apps on up to 3 devices but profiles expire after 7 days; EAS iPhone builds need the paid program. U1 | (a) Approve the Apple enrollment now; (b) approve in principle within the cap, with the founder doing the enrollment act only when the first iPhone build needs it; (c) no paid enrollment: Google sign-in and Android only, Apple deferred (S2: Task 012a Android and simulator, Task 012b Apple and iPhone) | (b): approve Apple Developer Program enrollment up to US$99 per year (renewal reviewed at Task 018); no Google Play registration; local builds and the EAS Free tier only; no paid build tier; internal builds only | iPhone installation, Apple sign-in on a real device (AC2, AC30); under (c) Task 012 becomes 012a | US$99 per year, Apple Developer Program only. Any other paid item returns to the founder |
+| T012-D2 | Sign-in providers and setup | Apple native sign-in needs the App ID capability and the bundle ID in Supabase; native-only needs no Services ID or key rotation. Google needs a Cloud project and Web, iOS, and Android OAuth clients; Testing status with basic scopes suits internal use. No Google fee stated on pages read. Supabase Free allows 50,000 monthly active users and includes social providers. Agents create no accounts and hold no secrets. U2, U3 | (a) Apple and Google in this task using accounts and consoles the founder owns; (b) Google first, Apple as a follow-on (S2) | (a), executed by the founder from the checklist in `012-test-and-verification-plan.md` section 6, only after D1 and D4 are answered; no magic link on mobile | Real sign-in verification (AC1, AC2, AC4); Design ADR and implementation proceed with mocks meanwhile | US$0 |
+| T012-D3 | Identity linking, relay email, and mobile-first account creation | Supabase links a new OAuth identity to an existing user with the same verified email automatically and does not link unverified emails; the pages read offer no off switch (U4). Apple private relay addresses never equal a web email. The application database stores only the auth user id; first sign-in on mobile calls `account.bootstrap` and creates a household | Linking: (a) link on verified matching email and show which account is signed in; (b) never link (not promised achievable); (c) ask each time (needs manual linking, which is beta). Relay: accept as a separate account, or require a real email. Creation: allowed or not | (a); a relay user is a separate account and is told so on the Account screen; account creation from mobile allowed with the empty-pantry guidance; no manual-linking screen in this task. If observed vendor behavior differs, stop and escalate once | AC1, AC3, AC4 final form; the Design ADR | US$0 |
+| T012-D4 | Internal identifier, display name, and URL scheme (D12) | Identifiers become costly to change once providers and any store listing exist; exact values are in the proposal table above | (a) the proposed neutral internal identifiers; (b) use the working name in identifiers; (c) wait for D12 clearance | (a) with the exact values `io.github.stsaturn.pantry.internal`, `Pantry (internal)`, `pantryinternal`, or a founder-supplied namespace; no store listing or reservation | Provider registration, any signed build (AC30) | US$0 |
+| T012-D5 | Who performs the required VoiceOver and TalkBack passes | Both are required for the first mobile task by `quality-strategy.md`; no manual pass has ever been run; R5 and R6 recorded founder acceptance for web tasks and the founder asked not to be asked again about those, so this is a new, mobile-only request; a short scripted checklist takes about 30 minutes per platform | (a) a person the founder designates (not the founder by default) runs the checklist before Closure; (b) record a founder-accepted residual risk (a new numbered risk, as R5 and R6) and ship nothing beyond internal builds; (c) recruit a tester | (a), with (b) as the fallback if no one is designated by the time Implementation ends; the automated label, role, target-size, and contrast checks run regardless | Closure of AC28 only; nothing earlier waits | US$0 |
+
+The standing ruling in the Portfolio PM checkpoint that VoiceOver is not a priority for the current build covers web tasks R5 and R6. Option (b) is consistent with it; it is offered, not assumed, because mobile makes the pass a required evidence item.
+
+Founder-only acts that follow (not decisions): enrolling in or accepting any vendor program terms; creating provider accounts and secrets; one real Apple and one real Google sign-in run (or designating someone); reviewing the Proposed bearer-token ADR at Design.
+
+### Ordinary choices recorded (documented defaults; no founder input)
+
+Navigation library, styling, and component sharing with `packages/ui`: Design chooses the smallest set that satisfies AC26 and AC27. Local builds and free tiers first. API base URL as build configuration. Type-only import of the router type, no server code in the bundle (AC22). Test tooling: chosen at Design; component and unit tests must run under `pnpm test` in CI without a device; a recorded manual simulator and emulator run is the default end-to-end evidence. Refresh: pull-to-refresh plus a visible Refresh control; refetch on app foreground is allowed but not required.
+
+### Data and API impact, privacy and safety, migration
+
+- Data: none new. API: no router contract change. The one authentication-path change (accepting a mobile access token in `apps/web` context construction) is decided at Design as a Proposed ADR and must not alter `Context` or `SessionState` (S1). Inputs for that ADR from official sources are in the evidence table; nothing is decided here.
+- Privacy and safety: see "Identity attributes and privacy handling". No new inventory mutation exists; AI is not involved.
+- Migration line: not applicable; any migration triggers S1. No development migration approval is delegated or needed for this task (Class not applicable). Migration 0011 is not reserved and no API contract owner is assigned.
+
+### New and updated risks
+
+| ID | Risk | Impact | Mitigation |
+| --- | --- | --- | --- |
+| R-012-11 | The Supabase session record may be too large for the keystore-backed storage's value limit (U5), tempting an insecure fallback | Medium | Design chooses a layout that keeps tokens in platform-secure storage; AC12 test; a fallback to unprotected storage is a stop |
+| R-012-12 | Single-use refresh tokens can sign the user out if two refreshes race (U6) | Medium | One refresh path; AC6 relaunch test |
+| R-012-13 | Skipping the nonce check to make Google sign-in work weakens token replay protection (U3) | Medium | Prefer a nonce-verifying flow; skipping needs a Technical Lead note |
+| R-012-14 | Automatic account linking surprises a person or merges identities they did not intend (T012-D3) | Medium | D3 default (a); Account screen shows which account; relay users told they are separate |
+
+R-012-1 to R-012-10, R1 to R7, `H-R1-3`, L-010-1, and L-011-1 to L-011-4 are carried unchanged.
+
+### Traceability (planned evidence; QA owns the final matrix)
+
+| AC | Primary evidence (planned) |
+| --- | --- |
+| AC1, AC2, AC3 | Unit and integration test of the sign-in orchestration with a faked provider token; `account.bootstrap` twice returns one household (API test); real sign-in run (plan section 1); hosted H2 |
+| AC4 | Real sign-in run with a web-known verified email (D3 outcome); recorded; relay case recorded |
+| AC5, AC6, AC7, AC8 | API integration tests through the bearer path; hosted H4 to H8; component tests for the messages |
+| AC9 | Unit test enumerating network calls against the allow-list; QA "not present" check of write controls |
+| AC10 | Component tests per branch; simulator run |
+| AC11 | Unit test of storage clearing; hosted H9 |
+| AC12 | Unit test and log scan; secret scan; review of dependencies for analytics SDKs |
+| AC13 to AC17 | Component tests per state with fixtures; parity test; simulator run |
+| AC18 to AC21 | Component tests per state; simulator run with forced offline and slow responses |
+| AC22 | Bundle-graph check in CI |
+| AC23 | Built-configuration check |
+| AC24 | Parity test over shared fixtures |
+| AC25 | Existing web suites unchanged; hosted H10 |
+| AC26, AC27 | Component accessibility checks; contrast and target-size checks; simulator run at largest text |
+| AC28 | Plan section 5 record or the founder-accepted risk |
+| AC29 | Final diff review; commands; secret scan |
+| AC30 | Simulator and emulator runs; install record |
+
+### Gate 2 self-check (Product/UX Designer; the Technical Lead is the approver)
+
+| Gate 2 requirement | Where met |
+| --- | --- |
+| User outcome, in and out of scope | "User outcome", "Scope", "Scope confirmation" |
+| Given/when/then criteria with IDs, including empty, loading, error, offline, permission-denied, and accessibility | AC1 to AC30; state matrix |
+| Data and API impact, privacy and safety, test plan | This section; `012-test-and-verification-plan.md` |
+| Decisions list with task-scoped IDs, defaults, ordinary choices | T012-D1 to D5 table; ordinary choices |
+| Delivery record | Below |
+| Migration delegation line | "not applicable; any migration triggers S1" |
+| Every criterion observable by someone who did not write it | Each AC names an observable result; QA wording refinements allowed |
+| Triggers resolved or listed with defaults | Founder triggers are all in D1 to D5; none is deferred to Design. The Design ADR review is a separate founder step already required for material architecture decisions |
+
+This is the Designer's self-check. It is not the Technical Lead's approval. No Design/Architecture work, product code, provider account, credential, accepted term, enrollment, migration reservation, or shared-contract change was made.
+
 ## Delivery record
 
-Intake gate only. The full delivery record (migration delegation line, numbered acceptance criteria, traceability) is added at the Specification gate.
-
 ```text
-- Gate: Intake (Gate 1), drafted 2026-10-15; Technical Lead review PASS WITH CHANGES (changes made); Portfolio PM audit PASS WITH ONE DOCUMENTATION CORRECTION (made); Intake merged (PR #17, `f97274a`); awaiting the founder's "go". Specification not started.
-- Roles held: Delivery Lead (Intake author). Technical Lead (independent approver session) passed Gate 1 with changes. Portfolio PM audit: PASS WITH ONE DOCUMENTATION CORRECTION (2026-10-15).
+- Gate: Specification (Gate 2) drafted 2026-10-15 by the Product/UX Designer; awaiting an independent Technical Lead review and the founder's answers on T012-D1 to T012-D5. Design/Architecture not started and needs the Specification approved, the task Ready, and a recorded "go".
+- Roles held: Delivery Lead (Intake author). Product/UX Designer (Specification author, this session). Technical Lead (Gate 1 approver, independent session; Gate 2 approver: a fresh session, not yet run). Engineers, QA, Release Manager: not yet assigned.
 - Locks (migration number, API contract owner): none held; migration 0011 NOT reserved; API contract owner NOT assigned (none expected).
-- Migration class (A or B) and delegation: not applicable at Intake (no migration expected; S1 applies if one appears).
-- Decisions: T012-D1 to T012-D5 proposed, none decided.
+- Migration class (A or B) and delegation: not applicable; any migration triggers S1.
+- Decisions: T012-D1 to T012-D5 proposed with recommended defaults, none decided; presented once in "Founder decision package".
 - Gate log: see docs/delivery/status.md
-- Traceability (AC -> evidence): not started; criteria A1 to A10 are Intake-level and are numbered at Specification.
-- Findings: G1-1 to G1-11 (5 Medium, 6 Low), all corrected; see "Gate 1 review".
-- Hosted verification, browser record, and cleanup: not started.
-- Portfolio PM audit: 2026-10-15, PASS WITH ONE DOCUMENTATION CORRECTION (made).
-- CI: PR #17 merged as `f97274a`; merge-commit run 38801598933 passed; earlier `111a410` run 38797426173 passed; see status.md.
-- Follow-ups and residual risks: R-012-1 to R-012-10 above; carried unchanged: R1 to R7, H-R1-3, L-010-1, and the Task 011 carried items L-011-1 to L-011-4.
+- Traceability (AC -> evidence): planned matrix above (AC1 to AC30); QA owns the final matrix.
+- Findings: Gate 1 findings G1-1 to G1-11 corrected. Gate 2 findings: none yet (independent review pending).
+- Hosted verification, browser record, and cleanup: not started; outline in `012-test-and-verification-plan.md` section 3.
+- Portfolio PM audit: Intake audit 2026-10-15 PASS WITH ONE DOCUMENTATION CORRECTION (made); Specification audit not yet run.
+- CI: PR #17 merged as `f97274a`; merge-commit run 38801598933 passed. Intake-record PR #18 merged as `7694a62`; PR head `c59ec78` run 38802591749 passed. Anomaly: GitHub created no push run for `7694a62`; the Portfolio PM verified that `7694a62` and `c59ec78` have the identical tree `f854c0fc19a56d42d76cab415a019df136751c55` (re-verified in this session with git), so the green PR run covers that exact tree. Recorded as a narrowly scoped CI-trigger anomaly, not a failed product test. Specification PR: see status.md.
+- Follow-ups and residual risks: R-012-1 to R-012-14 above; unresolved vendor constraints U1 to U6; carried unchanged: R1 to R7, H-R1-3, L-010-1, and the Task 011 carried items L-011-1 to L-011-4. Store-policy requirements (for example account deletion) unverified and out of scope until a store decision.
 ```
 
 ## Next steps
 
-The Portfolio PM audit passed and the founder approved the merge (PR #17, `f97274a`). The founder's explicit "go" starts Specification. The Technical Lead passed Gate 1 with changes; the Delivery Lead records the transition to Specification only on the founder's explicit "go". No Specification, product code, provider account, credential, migration reservation, or shared-contract change is made by this Intake.
+1. A fresh Technical Lead session reviews this Specification (Gate 2 approver) and the Portfolio PM audits it.
+2. The founder answers T012-D1 to T012-D5 once. Answers are recorded as approved defaults or amendments.
+3. On approval the task becomes Ready; the Delivery Lead records "go" in `status.md` before Design/Architecture (bearer-token ADR, bundle spike, S4 determination) starts.
