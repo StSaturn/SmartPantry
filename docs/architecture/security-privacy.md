@@ -18,6 +18,10 @@ be sensitive. Collect only what serves an explained feature.
 - Define retention windows for imports, logs, analytics, and deleted content.
 - Rate-limit authentication, imports, sharing, comments, and model endpoints.
 
+## Mobile sessions (Task 012, Proposed)
+
+- The mobile client presents its Supabase access token as `Authorization: Bearer` to the same `/api/trpc` endpoint; the server verifies it with the auth service and resolves the same `SessionState` the cookie path produces. Session credentials live only in platform-secure storage; sign-out ends only the device's session. Not in force until ADR 0004 is Accepted. Details: `../decisions/0004-mobile-bearer-token-authentication.md`, `../tasks/012-design-architecture.md`.
+
 ## Shared product catalog (Task 011)
 
 - Every API procedure runs in one row-security-scoped transaction except `catalog.lookup`, which is the single documented exception: the provider call must happen outside any open transaction, so it uses short scoped transactions for the household check and cache read, and three server-only `private.catalog_*` database functions for budget counters and cache writes.
