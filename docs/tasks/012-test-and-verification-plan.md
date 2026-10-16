@@ -1,6 +1,6 @@
 # Task 012: Test, accessibility, and hosted-verification plan
 
-- Status: Draft (Specification, Gate 2, 2026-10-15). Companion to `012-mobile-client-foundation.md`; the numbered acceptance criteria (AC1 onward) are defined there.
+- Status: Draft (Specification, Gate 2, 2026-10-15); Design/Architecture addendum added in section 7 (Gate 3, 2026-10-16), which amends sections 1, 3, and 6 where it says so. Companion to `012-mobile-client-foundation.md`; the numbered acceptance criteria (AC1 onward) are defined there.
 - Owner: Product/UX Designer (Specification). QA refines the scripts at Gate 5; the Release Manager runs Gate 6.
 - Scope: what evidence each criterion needs, the mobile accessibility baseline, the VoiceOver and TalkBack checklist, the hosted-verification script outline, and the founder setup checklist. No tool or library is chosen here; Design/Architecture chooses tooling and records it.
 
@@ -117,3 +117,36 @@ Google (needs T012-D2 approval):
 7. In Supabase (Authentication, Providers, Google), enable Google; list the client IDs comma-separated with the Web client ID first; enter the Web client secret in the dashboard only. The "Skip nonce check" setting is decided at Design (see unresolved vendor constraint U3); leave the default until then.
 
 Then: tell the Delivery Lead only "setup done" and the fingerprints and bundle identifiers used (all non-secret). The first real sign-in run (section 1) is the verification.
+
+## 7. Design/Architecture addendum (Gate 3, 2026-10-16; Technical Lead)
+
+Tooling and seams are chosen in `012-design-architecture.md` section 8: Jest 30 with `jest-expo` and React Native Testing Library under `pnpm test` (no device), a build gate for the bundle graph and the introspected native configuration under `pnpm build`, and manual recorded simulator and emulator runs. Where this addendum and sections 1 to 6 differ, this addendum governs once the Portfolio PM acknowledges amendments T012-A1 to T012-A8 and the founder accepts ADR 0004.
+
+### 7.1 Changes to section 1 (evidence layers)
+
+- "Expired tokens in CI come from a throwaway test signing key" is replaced: the bearer token is verified by the auth server, so CI uses a fake verifier and unsigned JWT-shaped fixtures for the local pre-check cases (empty, oversized, malformed, expired claim). Real expiry and revocation are hosted facts (H5, H6, H9).
+- New automated layers: the bearer resolver table and no-log spy (Vitest, `apps/web`); the full-chain test through the real tRPC handler with two households on the test database; the mobile reducer, storage, API-client, view-model, and component tests (Jest); the bundle-graph checker and the native-configuration checker, each with a fixture that proves it fails when it should.
+
+### 7.2 Changes to section 3 (hosted outline)
+
+- Run as HTTP calls against a local `apps/web` server process connected to hosted development, as Task 011 did, with Q-TESTACCT identities and the unique run label.
+- H3 seeding uses the existing API on whichever path is convenient; the mobile allow-list limits the client only. The server is symmetric for bearer and cookie callers.
+- H5 and H9 expected result (changed from "recorded as observed, window allowed"): a token for a signed-out session or a deleted user is rejected as expired at once (the auth server checks the session and user each call). Record exactly what is observed. A still-accepted token contradicts ADR 0004 and goes to the Technical Lead and Portfolio PM before Closure.
+- H6 has two parts: (a) a token whose session was ended by sign-out (immediate); (b) a held token left to expire naturally (default one hour, start it first and record the time). The project's access-token lifetime setting is not changed.
+- New H12 (U7): after the first real Google sign-in and, separately, the first real Apple sign-in, list the key names (never the values) of the auth service's stored user metadata and identity data for that user, and record them against the expectation in the design note, section 9. Any key beyond that expectation is reported to the founder before more real sign-ins.
+- Section 8.1 of `012-design-architecture.md` (Q1 to Q14) is binding for these steps: order, users A to D, cleanup scope, H12 expected keys, Q-TESTACCT token method, and the simulator identity rule.
+- H9 also has an offline variant (sign out with the network blocked, then record whether the old refresh token and access token are still accepted). New H13: confirm anonymous sign-ins are disabled in hosted development.
+- Real sign-in runs wait for the founder's answers on T012-D6 and T012-D7 (Google) and, for Apple, the paid enrollment (D1, U1).
+
+### 7.3 Changes to section 6 (founder setup checklist), proposed
+
+Approved by the founder on 2026-10-16 (T012-D7 option (a), with T012-D6 option (a)) in place of Google steps 4 to 7; Apple steps 1 to 3 are unchanged. The founder performs these steps, and only after T012-D4 values are in use and when the first real Google sign-in is needed. Reason: the app signs in to Google through Supabase's authorization-code flow with PKCE in the system browser, so no iOS or Android OAuth client and no signing-key fingerprint are needed.
+
+4. In Google Cloud, create a project (decline any billing prompt and tell the Delivery Lead if one cannot be skipped).
+5. Configure the OAuth consent screen as External, status Testing, requesting only the basic sign-in scopes (openid, email, profile), as before.
+6. Create one OAuth client of type Web application. Add Supabase's callback address for the development project as an authorized redirect URI (the Supabase Google provider page shows the exact value).
+7. In Supabase (Authentication, Providers, Google), enable Google and enter the Web client ID and secret in the dashboard only. Leave "Skip nonce check" off.
+8. In Supabase (Authentication, URL Configuration), add the redirect URL `pantryinternal://auth-callback` (exact path, no wildcard) to the allowed redirect list.
+
+Then tell the Delivery Lead only "setup done" and the non-secret values used. Apple steps are unchanged.
+
