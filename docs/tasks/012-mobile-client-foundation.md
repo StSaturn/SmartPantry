@@ -1,6 +1,6 @@
 # Task 012: Mobile client foundation
 
-- Status: Draft (Gate 1, Intake, drafted 2026-10-15; Technical Lead Gate 1 review 2026-10-15: PASS WITH CHANGES, all changes made, see "Gate 1 review"; Portfolio PM audit 2026-10-15: PASS WITH ONE DOCUMENTATION CORRECTION (made); Intake merged to main 2026-10-15 as `f97274a` (PR #17); founder "go" received 2026-10-15; Specification drafted 2026-10-15, see "Specification (Gate 2)"; independent Technical Lead Gate 2 review 2026-10-15: PASS WITH CHANGES, all changes made, see "Gate 2 review"; Portfolio PM Gate 2 audit 2026-10-15: PASS WITH ONE DOCUMENTATION CORRECTION (made); awaiting the founder's answers on T012-D1 to T012-D5)
+- Status: Ready (Specification approved; founder approved T012-D1 to T012-D5 as recommended and gave the go for Design/Architecture on 2026-10-16, see "Founder decisions recorded"; Design/Architecture not yet started). History: Draft (Gate 1, Intake, drafted 2026-10-15; Technical Lead Gate 1 review 2026-10-15: PASS WITH CHANGES, all changes made, see "Gate 1 review"; Portfolio PM audit 2026-10-15: PASS WITH ONE DOCUMENTATION CORRECTION (made); Intake merged to main 2026-10-15 as `f97274a` (PR #17); founder "go" received 2026-10-15; Specification drafted 2026-10-15, see "Specification (Gate 2)"; independent Technical Lead Gate 2 review 2026-10-15: PASS WITH CHANGES, all changes made, see "Gate 2 review"; Portfolio PM Gate 2 audit 2026-10-15: PASS WITH ONE DOCUMENTATION CORRECTION (made); awaiting the founder's answers on T012-D1 to T012-D5)
 - Owner: Delivery Lead (Intake); Product/UX Designer (Specification, drafted)
 - Related decision/docs: `012-test-and-verification-plan.md` (test, accessibility, hosted, and founder-setup detail), `product/roadmap.md` (Phase 2, P1 mobile client; D1, D3, D9, D10, D12), `product/user-stories.md` US-2.5, `product/mvp.md`, `product/open-questions.md`, `delivery/phase-2-plan.md` (Task 012, Q-MOBILE, Wave C), `delivery/quality-strategy.md` (Mobile row; known gaps), `architecture/overview.md` (offline and typed API), `architecture/security-privacy.md` (mobile credential storage), `decisions/0001-technology-stack.md` (Expo, Supabase Auth, tRPC)
 
@@ -358,6 +358,22 @@ The standing ruling that VoiceOver is not a priority for the current build, and 
 
 Founder-only acts that follow (not decisions): enrolling in or accepting any vendor program terms; creating provider accounts and secrets; one real Apple and one real Google sign-in run (or designating someone); reviewing the Proposed bearer-token ADR at Design.
 
+### Founder decisions recorded (2026-10-16)
+
+The founder's exact authorization, received 2026-10-16: "approve T012-D1 through T012-D5 as recommended; merge PR #19; start Task 012 Design/Architecture." Each decision is therefore approved as the recommended default in the package above, with no amendment:
+
+| ID | Approved |
+| --- | --- |
+| T012-D1 | Option (b): Apple Developer Program enrollment approved in principle, up to US$99 per year (renewal reviewed at Task 018); the enrollment act and acceptance of Apple's terms stay the founder's own, done only when the first iPhone build needs it. No Google Play registration, no paid build tier, local builds and EAS Free only, internal builds only |
+| T012-D2 | Option (a): Apple and Google sign-in in this task, on accounts and consoles the founder owns, set up by the founder from the checklist in `012-test-and-verification-plan.md` section 6 after D1 and D4; no magic link on mobile; US$0, stop if Google Cloud demands billing |
+| T012-D3 | Option (a): link only on a provider-verified email equal to an existing web account's; show which account is signed in; Apple relay users are separate accounts and are told so; account creation from mobile allowed with the empty-pantry guidance; no manual-linking screen; if observed vendor behavior differs, stop and escalate once |
+| T012-D4 | Option (a): `io.github.stsaturn.pantry.internal`, display name `Pantry (internal)`, URL scheme `pantryinternal`; no store listing, reservation, or public build until D12 clearance |
+| T012-D5 | Option (b): a new founder-accepted residual risk R8 (manual VoiceOver and TalkBack passes not run; accepted, NOT a pass), consistent with R6; AC28 is recorded as "Not run, risk accepted", never Pass; internal builds only, any public or store release re-opens it; automated label, role, target-size, and contrast checks run regardless |
+
+R8 (new, accepted by the founder 2026-10-16): the required mobile VoiceOver and TalkBack passes will not be run for Task 012. Compensating evidence is automated only. It closes only with a recorded manual run.
+
+What this authorizes: the task is Ready and the go for Design/Architecture is recorded. What it does not authorize and no agent has done: Apple enrollment or acceptance of any term, any provider account or credential, a migration 0011 reservation, a shared-contract change, or product code. Design/Architecture (bearer-token ADR as Proposed, bundle spike, S4 determination, test seams) runs in its own session and its Proposed ADR still needs the founder's review at Gate 3.
+
 ### Ordinary choices recorded (documented defaults; no founder input)
 
 Navigation library, styling, and component sharing with `packages/ui`: Design chooses the smallest set that satisfies AC26 and AC27. Local builds and free tiers first. API base URL as build configuration. Type-only import of the router type, no server code in the bundle (AC22). Test tooling: chosen at Design; component and unit tests must run under `pnpm test` in CI without a device; a recorded manual simulator and emulator run is the default end-to-end evidence. Refresh: pull-to-refresh plus a visible Refresh control; refetch on app foreground is allowed but not required.
@@ -451,11 +467,11 @@ Exact decisions for the founder (unchanged IDs; T012-D5 default changed): see "F
 ## Delivery record
 
 ```text
-- Gate: Specification (Gate 2) drafted 2026-10-15 by the Product/UX Designer; independent Technical Lead review 2026-10-15 PASS WITH CHANGES (corrected); Portfolio PM audit 2026-10-15 PASS WITH ONE DOCUMENTATION CORRECTION (made); awaiting the founder's answers on T012-D1 to T012-D5. Design/Architecture not started and needs the Specification approved, the task Ready, and a recorded "go".
+- Gate: Specification (Gate 2) drafted 2026-10-15 by the Product/UX Designer; independent Technical Lead review 2026-10-15 PASS WITH CHANGES (corrected); Portfolio PM audit 2026-10-15 PASS WITH ONE DOCUMENTATION CORRECTION (made); founder approved T012-D1 to T012-D5 as recommended and gave the go for Design/Architecture on 2026-10-16; task Ready. Design/Architecture not started in the review session; it runs in its own session.
 - Roles held: Delivery Lead (Intake author). Product/UX Designer (Specification author, this session). Technical Lead (Gate 1 approver, independent session; Gate 2 approver: a separate fresh session, which did not author the package). Engineers, QA, Release Manager: not yet assigned.
 - Locks (migration number, API contract owner): none held; migration 0011 NOT reserved; API contract owner NOT assigned (none expected).
 - Migration class (A or B) and delegation: not applicable; any migration triggers S1.
-- Decisions: T012-D1 to T012-D5 proposed with recommended defaults, none decided; presented once in "Founder decision package".
+- Decisions: T012-D1 to T012-D5 approved as recommended by the founder on 2026-10-16 (see "Founder decisions recorded"); R8 accepted (T012-D5 b). Go for Design/Architecture recorded 2026-10-16.
 - Gate log: see docs/delivery/status.md
 - Traceability (AC -> evidence): planned matrix above (AC1 to AC30); QA owns the final matrix.
 - Findings: Gate 1 findings G1-1 to G1-11 corrected. Gate 2 findings G2-1 to G2-11 (2 High, 5 Medium, 4 Low) corrected in one pass; see "Gate 2 review". Gate 2 review commit `fc0137b`, CI run 38813266071 passed.
@@ -468,5 +484,5 @@ Exact decisions for the founder (unchanged IDs; T012-D5 default changed): see "F
 ## Next steps
 
 1. Done: a fresh Technical Lead session reviewed this Specification (Gate 2 approver, PASS WITH CHANGES). Done: the Portfolio PM audit passed with one documentation correction (made). Next: the founder answers T012-D1 to T012-D5.
-2. The founder answers T012-D1 to T012-D5 once. Answers are recorded as approved defaults or amendments.
-3. On approval the task becomes Ready; the Delivery Lead records "go" in `status.md` before Design/Architecture (bearer-token ADR, bundle spike, S4 determination) starts.
+2. Done (2026-10-16): the founder approved T012-D1 to T012-D5 as recommended.
+3. Done (2026-10-16): task Ready and go recorded. Next: Design/Architecture in its own session (bearer-token ADR as Proposed, bundle spike, S4 determination, test seams); no migration 0011 reservation and no contract owner expected.
