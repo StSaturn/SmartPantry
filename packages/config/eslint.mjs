@@ -49,6 +49,19 @@ export default tseslint.config(
     },
   },
   {
+    // Release Manager scripts run under Node directly.
+    files: ["**/scripts/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        console: "readonly",
+        process: "readonly",
+        fetch: "readonly",
+        Buffer: "readonly",
+        setTimeout: "readonly",
+      },
+    },
+  },
+  {
     files: ["packages/domain/**/*.ts"],
     rules: {
       "no-restricted-imports": [

@@ -1,22 +1,10 @@
-import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
-import { appRouter } from "@smartpantry/api";
 import { createContext } from "@/lib/trpc-context";
+import { makeTrpcHandler } from "@/lib/trpc-handler";
 
 export const dynamic = "force-dynamic";
 
-function handler(req: Request) {
-  return fetchRequestHandler({
-    endpoint: "/api/trpc",
-    req,
-    router: appRouter,
-    createContext,
-    // Log only the procedure path and error code: never input, email, or tokens.
-    onError: ({ path, error }) => {
-      if (error.code === "INTERNAL_SERVER_ERROR") {
-        console.error(`trpc error path=${path ?? "unknown"} code=${error.code}`);
-      }
-    },
-  });
-}
+// A request with an Authorization: Bearer header is resolved by the mobile token path
+// (ADR 0004); every other request uses the cookie session, as before.
+const handler = makeTrpcHandler(({ req }) => createContext({ req }));
 
 export { handler as GET, handler as POST };

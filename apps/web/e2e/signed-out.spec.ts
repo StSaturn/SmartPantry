@@ -161,6 +161,28 @@ test.describe("signed-out behavior", () => {
     expect(write.status()).toBe(401);
   });
 
+  test("the bearer path is wired into the real route (ADR 0004, Q4)", async ({ request }) => {
+    const seg = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64url");
+    const unsigned = (exp: number) => `${seg({ alg: "none" })}.${seg({ exp })}.${seg("s")}`;
+    const reason = async (headers: Record<string, string> = {}) => {
+      const res = await request.get("/api/trpc/pantry.list?input=%7B%7D", { headers });
+      expect(res.status()).toBe(401);
+      return ((await res.json()) as { error: { message: string } }).error.message;
+    };
+    // An unsigned expired-claim token is refused locally (no auth-server call), proving the request reaches the resolver.
+    expect(await reason({ authorization: `Bearer ${unsigned(1)}` })).toBe("SESSION_EXPIRED");
+    expect(await reason({ authorization: "Bearer junk" })).toBe("SIGNED_OUT");
+    expect(await reason({ authorization: "Bearer" })).toBe("SIGNED_OUT");
+    expect(await reason()).toBe("SIGNED_OUT");
+    // Another scheme leaves the cookie path in charge.
+    expect(await reason({ authorization: "Basic abc" })).toBe("SIGNED_OUT");
+    // A Bearer header wins over cookies: the stale cookie is ignored, not merged.
+    const res = await request.get("/api/trpc/pantry.list?input=%7B%7D", {
+      headers: { authorization: "Bearer junk", cookie: "sb-e2e-auth-token=stale" },
+    });
+    expect(((await res.json()) as { error: { message: string } }).error.message).toBe("SIGNED_OUT");
+  });
+
   test("a stale session cookie shows the expired-session message", async ({ page, context }) => {
     await context.addCookies([
       { name: "sb-e2e-auth-token", value: "stale", url: "http://localhost:3100" },
