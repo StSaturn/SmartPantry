@@ -19,13 +19,13 @@ export function pantryRows(items: PantryList): RowViewModel[] {
     const d = describeStoredQuantity(item.quantity);
     const uncertainty = describeUncertainty(item.quantity);
     const approx = d.approximate && item.quantity.value === null ? " (approximate)" : "";
-    const lines = [
-      `${item.name} ${d.primary}${approx}${d.normalized ? ` · ${d.normalized}` : ""}`,
-    ];
+    const lines = [`${item.name} ${d.primary}${approx}${d.normalized ? ` · ${d.normalized}` : ""}`];
     if (uncertainty) lines.push(uncertainty);
     if (item.packageSize) lines.push(`Package size: ${item.packageSize.originalText}`);
     const detail = [
-      item.quantity.originalText.trim() !== "" ? `You entered: “${item.quantity.originalText}”.` : "",
+      item.quantity.originalText.trim() !== ""
+        ? `You entered: “${item.quantity.originalText}”.`
+        : "",
       item.linked ? "" : "Not linked to an ingredient.",
       item.expiryDate ? `Expires ${item.expiryDate}.` : "",
       item.notes ? `Note: ${item.notes}` : "",
@@ -35,5 +35,6 @@ export function pantryRows(items: PantryList): RowViewModel[] {
   });
 }
 
-export const PANTRY_EMPTY = "Your pantry is empty. Add items on the web; this app cannot add them yet.";
+export const PANTRY_EMPTY =
+  "Your pantry is empty. Add items on the web; this app cannot add them yet.";
 export const PANTRY_LOADING = "Loading your pantry…";

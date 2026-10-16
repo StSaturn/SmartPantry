@@ -17,7 +17,14 @@ export interface Wiring {
 export async function wire(config: AppConfig): Promise<Wiring> {
   const chunks = createChunkStore(secureStore);
   await ensureFreshInstall(secureStore, chunks, installTime);
-  const auth = createSupabaseAuthPort({ config, chunks, store: secureStore, apple, google, appState });
+  const auth = createSupabaseAuthPort({
+    config,
+    chunks,
+    store: secureStore,
+    apple,
+    google,
+    appState,
+  });
   const tokensAllowed = apiTransportAllowsTokens(config.apiBaseUrl);
   let onSessionLost: () => void = () => undefined;
   const client = createApiClient(
@@ -27,8 +34,7 @@ export async function wire(config: AppConfig): Promise<Wiring> {
       refresh: () => auth.refresh(),
       onSessionLost: () => onSessionLost(),
     },
-    (input, init) =>
-      tokensAllowed ? fetch(input, init) : Promise.reject(new NetworkError()),
+    (input, init) => (tokensAllowed ? fetch(input, init) : Promise.reject(new NetworkError())),
   );
   const controller = new SessionController(auth, createAllowedApi(client));
   onSessionLost = () => controller.dispatch({ type: "SESSION_ENDED" });

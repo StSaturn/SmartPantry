@@ -6,12 +6,7 @@ import type { Provider, RestoreResult, SignInResult } from "./ports";
  * fresh sign-in and on sign-out; a result that arrives for an older epoch is discarded.
  */
 export type SignedOutReason =
-  | "none"
-  | "expired"
-  | "signed-out"
-  | "signed-out-offline"
-  | "sign-in-failed"
-  | "offline";
+  "none" | "expired" | "signed-out" | "signed-out-offline" | "sign-in-failed" | "offline";
 
 export type SessionState =
   | { tag: "booting" }

@@ -5,5 +5,4 @@ export const err = (code: string, message: string, httpStatus: number) => [
 ];
 export const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-export const paths = (url: string) =>
-  new URL(url).pathname.replace("/api/trpc/", "").split(",");
+export const paths = (url: string) => new URL(url).pathname.replace("/api/trpc/", "").split(",");

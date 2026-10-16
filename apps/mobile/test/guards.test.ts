@@ -1,0 +1,178 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { checkSourceMap } from "../scripts/bundle-check.cjs";
+import { checkNativeConfig } from "../scripts/native-config-check.cjs";
+import { scanText } from "../scripts/secret-patterns.cjs";
+
+const domain = ["/repo/packages/domain/src/index.ts", "/repo/packages/domain/src/format.ts"];
+const goodConfig = () => ({
+  name: "Pantry (internal)",
+  scheme: "pantryinternal",
+  orientation: "portrait",
+  ios: {
+    bundleIdentifier: "io.github.stsaturn.pantry.internal",
+    supportsTablet: false,
+    infoPlist: {
+      NSAppTransportSecurity: { NSAllowsArbitraryLoads: false },
+      NSLocalNetworkUsageDescription: "dev client",
+      CFBundleURLTypes: [
+        {
+          CFBundleURLSchemes: [
+            "pantryinternal",
+            "io.github.stsaturn.pantry.internal",
+            "exp+pantry-internal",
+          ],
+        },
+      ],
+    },
+    entitlements: { "com.apple.developer.applesignin": ["Default"] },
+  },
+  android: {
+    package: "io.github.stsaturn.pantry.internal",
+    permissions: ["android.permission.INTERNET"],
+  },
+});
+
+describe("bundle graph gate (AC22, Q7)", () => {
+  it("passes a clean source map that includes the domain sources", () => {
+    expect(
+      checkSourceMap(
+        { sources: [...domain, "/repo/node_modules/.pnpm/react@19/node_modules/react/index.js"] },
+        "ios",
+      ),
+    ).toEqual([]);
+  });
+  it.each([
+    "/repo/node_modules/.pnpm/drizzle-orm@0.45.4/node_modules/drizzle-orm/index.js",
+    "/repo/node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/src/index.js",
+    "/repo/node_modules/.pnpm/pg@8.0.0/node_modules/pg/lib/index.js",
+    "/repo/node_modules/.pnpm/server-only@0.0.1/node_modules/server-only/index.js",
+    "/repo/node_modules/.pnpm/@supabase+ssr@0.12.7/node_modules/@supabase/ssr/dist/index.js",
+    "/repo/node_modules/.pnpm/next@16.4.0/node_modules/next/dist/server.js",
+    "/repo/apps/mobile/node_modules/@smartpantry/database/src/index.ts",
+    "/repo/packages/database/src/schema.ts",
+    "/repo/packages/api/src/cooking.ts",
+    "node:crypto",
+  ])("fails when %s is in the bundle", (bad) => {
+    const problems = checkSourceMap({ sources: [...domain, bad] }, "ios");
+    expect(problems.length).toBeGreaterThan(0);
+    expect(problems.join()).toContain("server-only module");
+  });
+  it("fails an empty scan and a bundle missing the shared domain sources", () => {
+    expect(checkSourceMap({ sources: [] }, "ios").length).toBeGreaterThan(0);
+    expect(
+      checkSourceMap({ sources: ["/repo/node_modules/react/index.js"] }, "ios").join(),
+    ).toContain("expected shared source missing");
+  });
+});
+
+describe("native configuration gate (AC23, AC30, Q8)", () => {
+  it("passes the expected configuration", () => {
+    expect(checkNativeConfig(goodConfig())).toEqual([]);
+  });
+  it("fails each camera, location, contacts, microphone, notification, tracking, photo permission or entitlement", () => {
+    for (const key of [
+      "NSCameraUsageDescription",
+      "NSLocationWhenInUseUsageDescription",
+      "NSContactsUsageDescription",
+      "NSMicrophoneUsageDescription",
+      "NSUserTrackingUsageDescription",
+      "NSPhotoLibraryUsageDescription",
+      "NSFaceIDUsageDescription",
+    ]) {
+      const c = goodConfig();
+      (c.ios.infoPlist as Record<string, unknown>)[key] = "why";
+      expect(checkNativeConfig(c).length).toBeGreaterThan(0);
+    }
+    for (const perm of [
+      "android.permission.CAMERA",
+      "android.permission.ACCESS_FINE_LOCATION",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.POST_NOTIFICATIONS",
+      "android.permission.READ_CONTACTS",
+      "android.permission.SYSTEM_ALERT_WINDOW",
+    ]) {
+      const c = goodConfig();
+      c.android.permissions.push(perm);
+      expect(checkNativeConfig(c).join()).toContain(perm);
+    }
+    const e = goodConfig();
+    (e.ios.entitlements as Record<string, unknown>)["aps-environment"] = "development";
+    expect(checkNativeConfig(e).join()).toContain("aps-environment");
+  });
+  it("fails a broad ATS exception and a foreign URL scheme", () => {
+    const a = goodConfig();
+    (a.ios.infoPlist.NSAppTransportSecurity as Record<string, unknown>).NSAllowsArbitraryLoads =
+      true;
+    expect(checkNativeConfig(a).join()).toContain("ATS");
+    const s = goodConfig();
+    s.ios.infoPlist.CFBundleURLTypes[0]!.CFBundleURLSchemes.push("evil");
+    expect(checkNativeConfig(s).join()).toContain("evil");
+  });
+  it("requires the exact identifiers, display name, scheme and portrait lock", () => {
+    for (const [mutate, word] of [
+      [
+        (c: ReturnType<typeof goodConfig>) => {
+          c.name = "Smart Pantry";
+        },
+        "name",
+      ],
+      [
+        (c: ReturnType<typeof goodConfig>) => {
+          c.scheme = "other";
+        },
+        "scheme",
+      ],
+      [
+        (c: ReturnType<typeof goodConfig>) => {
+          c.ios.bundleIdentifier = "com.example.app";
+        },
+        "bundleIdentifier",
+      ],
+      [
+        (c: ReturnType<typeof goodConfig>) => {
+          c.android.package = "com.example.app";
+        },
+        "package",
+      ],
+      [
+        (c: ReturnType<typeof goodConfig>) => {
+          c.orientation = "default";
+        },
+        "orientation",
+      ],
+    ] as const) {
+      const c = goodConfig();
+      mutate(c);
+      expect(checkNativeConfig(c).join()).toContain(word);
+    }
+  });
+});
+
+describe("repository hygiene (AC12, Q13)", () => {
+  const pkg = JSON.parse(readFileSync(join(__dirname, "..", "package.json"), "utf8")) as {
+    dependencies: Record<string, string>;
+    devDependencies: Record<string, string>;
+  };
+  const all = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+  it("has no analytics, crash-reporting, tracking, or unprotected-storage dependency", () => {
+    const banned =
+      /sentry|crashlytics|firebase|amplitude|mixpanel|segment|posthog|bugsnag|datadog|appsflyer|adjust|branch|onesignal|async-storage|mmkv|google-signin|expo-tracking|expo-notifications|expo-camera|expo-location|expo-contacts/i;
+    expect(all.filter((n) => banned.test(n))).toEqual([]);
+  });
+  it("the secret scanner finds seeded secrets and ignores clean text", () => {
+    const fakeJwt = ["eyJhbGciOiJub25lIn0", "eyJzdWIiOiIxMjM0NTYifQ", "c2lnbmF0dXJl"].join(".");
+    expect(scanText("f", `const t = "${fakeJwt}";`).length).toBe(1);
+    expect(scanText("f", "const k = 'sb_secret_abcdefghijkl';").length).toBe(1);
+    expect(scanText("f", "mail me at real.person@gmail.com").length).toBe(1);
+    expect(scanText("f", "person@example.test and relay@privaterelay.appleid.com").length).toBe(0);
+    expect(scanText("f", 'const apiBaseUrl = "http://localhost:3000";').length).toBe(0);
+  });
+  it("the repository scan of the mobile app and the web bearer files is clean", () => {
+    const out = execFileSync("node", [join(__dirname, "..", "scripts", "secret-scan.mjs")], {
+      encoding: "utf8",
+    });
+    expect(out).toContain("secret scan clean");
+  });
+});

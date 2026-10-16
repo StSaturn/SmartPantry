@@ -14,7 +14,10 @@ const DENY = [
   [/(?:^|\/)node:/, "node: module"],
 ];
 
-const REQUIRE = [/(?:^|\/)packages\/domain\/src\/index\.ts$/, /(?:^|\/)packages\/domain\/src\/format\.ts$/];
+const REQUIRE = [
+  /(?:^|\/)packages\/domain\/src\/index\.ts$/,
+  /(?:^|\/)packages\/domain\/src\/format\.ts$/,
+];
 
 /** @param {{ sources?: string[] }} map a source map */
 function checkSourceMap(map, label) {
@@ -23,7 +26,8 @@ function checkSourceMap(map, label) {
   if (sources.length === 0) problems.push(`${label}: the source map lists no modules`);
   for (const source of sources) {
     for (const [pattern, name] of DENY) {
-      if (pattern.test(source)) problems.push(`${label}: server-only module in the bundle (${name}): ${source}`);
+      if (pattern.test(source))
+        problems.push(`${label}: server-only module in the bundle (${name}): ${source}`);
     }
   }
   for (const pattern of REQUIRE) {

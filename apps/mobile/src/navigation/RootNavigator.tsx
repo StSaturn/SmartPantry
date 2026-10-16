@@ -83,7 +83,9 @@ export function RootNavigator() {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {state.tag === "booting" || state.tag === "signing-out" ? (
           <Stack.Screen name="Launch">
-            {() => <LaunchScreen text={state.tag === "signing-out" ? "Signing out…" : "Opening…"} />}
+            {() => (
+              <LaunchScreen text={state.tag === "signing-out" ? "Signing out…" : "Opening…"} />
+            )}
           </Stack.Screen>
         ) : state.tag === "offline-at-launch" ? (
           <Stack.Screen name="OfflineLaunch" component={OfflineLaunchScreen} />

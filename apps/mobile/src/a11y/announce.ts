@@ -17,6 +17,8 @@ export function announce(text: string, priority: Priority): void {
 
 /** Moves screen-reader focus to a heading after a screen change. */
 export function focusHeading(ref: { current: unknown }): void {
-  const node = ref.current ? findNodeHandle(ref.current as Parameters<typeof findNodeHandle>[0]) : null;
+  const node = ref.current
+    ? findNodeHandle(ref.current as Parameters<typeof findNodeHandle>[0])
+    : null;
   if (typeof node === "number") AccessibilityInfo.setAccessibilityFocus(node);
 }

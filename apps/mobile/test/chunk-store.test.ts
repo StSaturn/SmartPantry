@@ -8,7 +8,8 @@ import {
 } from "../src/auth/secure-chunk-store";
 import { FakeSecureStore } from "./support/fake-secure-store";
 
-const big = (n: number) => Array.from({ length: n }, (_, i) => String.fromCharCode(97 + (i % 26))).join("");
+const big = (n: number) =>
+  Array.from({ length: n }, (_, i) => String.fromCharCode(97 + (i % 26))).join("");
 
 describe("chunk store", () => {
   it("round trips values from one chunk up to the maximum, within the key and size limits", async () => {
@@ -30,9 +31,9 @@ describe("chunk store", () => {
   it("fails a value over 12 chunks with a write error and writes nothing (no fallback store)", async () => {
     const fake = new FakeSecureStore();
     const store = createChunkStore(fake);
-    await expect(store.setItem("sp.auth.v1", big(CHUNK_SIZE * MAX_CHUNKS + 1))).rejects.toBeInstanceOf(
-      StorageWriteError,
-    );
+    await expect(
+      store.setItem("sp.auth.v1", big(CHUNK_SIZE * MAX_CHUNKS + 1)),
+    ).rejects.toBeInstanceOf(StorageWriteError);
     expect(fake.data.size).toBe(0);
   });
   it("replaces a value, switching slots and removing the old one", async () => {

@@ -10,12 +10,29 @@ const SENTINEL_EMAIL = "sentinel-person@example.test";
 const OLD_ACCESS = "old.access.token";
 const OLD_REFRESH = "old-refresh-token";
 
-const user = { id: "00000000-0000-4000-8000-0000000000aa", email: SENTINEL_EMAIL, app_metadata: { provider: "email" }, user_metadata: {}, aud: "authenticated", created_at: "2026-01-01T00:00:00Z" };
+const user = {
+  id: "00000000-0000-4000-8000-0000000000aa",
+  email: SENTINEL_EMAIL,
+  app_metadata: { provider: "email" },
+  user_metadata: {},
+  aud: "authenticated",
+  created_at: "2026-01-01T00:00:00Z",
+};
 const sessionJson = (expiresAt: number, refresh = OLD_REFRESH, access = OLD_ACCESS) =>
-  JSON.stringify({ access_token: access, refresh_token: refresh, token_type: "bearer", expires_in: 3600, expires_at: expiresAt, user });
+  JSON.stringify({
+    access_token: access,
+    refresh_token: refresh,
+    token_type: "bearer",
+    expires_in: 3600,
+    expires_at: expiresAt,
+    user,
+  });
 const nowSec = () => Math.floor(Date.now() / 1000);
 const reply = (status: number, body?: unknown) =>
-  new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
 
 interface Net {
   urls: string[];
@@ -32,7 +49,11 @@ function build(opts: { expiresAt?: number; seed?: boolean; signOutTimeoutMs?: nu
     return net.handler(url, init);
   }) as typeof fetch;
   const port = createSupabaseAuthPort({
-    config: { supabaseUrl: "https://project.example.test", supabasePublishableKey: "publishable", apiBaseUrl: "http://localhost:3000" },
+    config: {
+      supabaseUrl: "https://project.example.test",
+      supabasePublishableKey: "publishable",
+      apiBaseUrl: "http://localhost:3000",
+    },
     chunks,
     store: fake,
     apple: null,
@@ -43,7 +64,8 @@ function build(opts: { expiresAt?: number; seed?: boolean; signOutTimeoutMs?: nu
     waitMs: 50,
   });
   const ready = (async () => {
-    if (opts.seed !== false) await chunks.setItem(AUTH_STORAGE_KEY, sessionJson(opts.expiresAt ?? nowSec() - 100));
+    if (opts.seed !== false)
+      await chunks.setItem(AUTH_STORAGE_KEY, sessionJson(opts.expiresAt ?? nowSec() - 100));
   })();
   return { fake, chunks, net, port, ready };
 }
@@ -67,8 +89,13 @@ const open = async (opts?: Parameters<typeof build>[0]) => {
 async function whileOffline<T>(b: { net: Net }, work: () => Promise<T>): Promise<T> {
   jest.useFakeTimers();
   try {
-    b.net.handler = async () => { throw new TypeError("Network request failed"); };
-    const p = work().then((value) => ({ value }), (error: unknown) => ({ error }));
+    b.net.handler = async () => {
+      throw new TypeError("Network request failed");
+    };
+    const p = work().then(
+      (value) => ({ value }),
+      (error: unknown) => ({ error }),
+    );
     await jest.advanceTimersByTimeAsync(1000);
     const outcome = await p;
     b.net.handler = async () => reply(400, { code: "refresh_token_not_found", message: "gone" });
@@ -80,7 +107,15 @@ async function whileOffline<T>(b: { net: Net }, work: () => Promise<T>): Promise
   }
 }
 
-const refreshedOk = (n: number) => reply(200, { access_token: `new.access.${n}`, refresh_token: `new-refresh-${n}`, token_type: "bearer", expires_in: 3600, expires_at: nowSec() + 3600, user });
+const refreshedOk = (n: number) =>
+  reply(200, {
+    access_token: `new.access.${n}`,
+    refresh_token: `new-refresh-${n}`,
+    token_type: "bearer",
+    expires_in: 3600,
+    expires_at: nowSec() + 3600,
+    user,
+  });
 
 describe("real supabase-js with the chunk store and a stub network (Q5)", () => {
   it("two concurrent token reads on an expired session make exactly one refresh request", async () => {
@@ -114,7 +149,11 @@ describe("real supabase-js with the chunk store and a stub network (Q5)", () => 
     await live!.client.auth.stopAutoRefresh();
 
     const refused = await open();
-    refused.net.handler = async () => reply(400, { code: "refresh_token_not_found", message: "Invalid Refresh Token: Refresh Token Not Found" });
+    refused.net.handler = async () =>
+      reply(400, {
+        code: "refresh_token_not_found",
+        message: "Invalid Refresh Token: Refresh Token Not Found",
+      });
     expect(await refused.port.restore()).toEqual({ kind: "expired" });
     expect(await refused.chunks.getItem(AUTH_STORAGE_KEY)).toBeNull();
     await live!.client.auth.stopAutoRefresh();
@@ -131,7 +170,11 @@ describe("real supabase-js with the chunk store and a stub network (Q5)", () => 
     // The offline failure kept the session while the access token is still valid.
     expect(await b.chunks.getItem(AUTH_STORAGE_KEY)).not.toBeNull();
     const gone = await open({ expiresAt: nowSec() + 3000 });
-    gone.net.handler = async () => reply(400, { code: "refresh_token_already_used", message: "Invalid Refresh Token: Already Used" });
+    gone.net.handler = async () =>
+      reply(400, {
+        code: "refresh_token_already_used",
+        message: "Invalid Refresh Token: Already Used",
+      });
     expect(await gone.port.refresh()).toEqual({ kind: "refused" });
   });
   it("sign-out requests scope=local, then purges every key, whatever the network says", async () => {
@@ -139,12 +182,16 @@ describe("real supabase-js with the chunk store and a stub network (Q5)", () => 
     await b.fake.setItemAsync(PROVIDER_HINT_KEY, "google");
     b.net.handler = async () => reply(204);
     expect(await b.port.signOut()).toEqual({ reachedServer: true });
-    expect(b.net.urls.some((u) => u.startsWith("/auth/v1/logout") && u.includes("scope=local"))).toBe(true);
+    expect(
+      b.net.urls.some((u) => u.startsWith("/auth/v1/logout") && u.includes("scope=local")),
+    ).toBe(true);
     expect(b.fake.data.size).toBe(0);
   });
   it("offline and timed-out sign-out still purge and report the request did not reach the server", async () => {
     const off = await open({ expiresAt: nowSec() + 3000 });
-    off.net.handler = async () => { throw new TypeError("Network request failed"); };
+    off.net.handler = async () => {
+      throw new TypeError("Network request failed");
+    };
     expect(await off.port.signOut()).toEqual({ reachedServer: false });
     expect(off.fake.data.size).toBe(0);
     await live!.client.auth.stopAutoRefresh();
@@ -161,7 +208,12 @@ describe("real supabase-js with the chunk store and a stub network (Q5)", () => 
   it("account info comes from the stored provider hint and the on-device session only", async () => {
     const b = await open({ expiresAt: nowSec() + 3000 });
     await b.fake.setItemAsync(PROVIDER_HINT_KEY, "google");
-    expect(await b.port.accountInfo()).toEqual({ provider: "google", email: SENTINEL_EMAIL, privateEmail: false, separateAccount: false });
+    expect(await b.port.accountInfo()).toEqual({
+      provider: "google",
+      email: SENTINEL_EMAIL,
+      privateEmail: false,
+      separateAccount: false,
+    });
     expect(b.net.urls).toEqual([]);
   });
   it("writes session data only through the keystore fake (no other store exists in the adapter)", async () => {
@@ -174,7 +226,9 @@ describe("real supabase-js with the chunk store and a stub network (Q5)", () => 
 
 describe("no token, email, or content is logged (AC12, Q13)", () => {
   it("across restore, refresh, account info, and sign-out", async () => {
-    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => jest.spyOn(console, m).mockImplementation(() => undefined));
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) =>
+      jest.spyOn(console, m).mockImplementation(() => undefined),
+    );
     const b = await open();
     b.net.handler = async () => refreshedOk(1);
     await b.port.restore();
@@ -182,7 +236,11 @@ describe("no token, email, or content is logged (AC12, Q13)", () => {
     await b.port.accountInfo();
     b.net.handler = async () => reply(204);
     await b.port.signOut();
-    const logged = spies.flatMap((s) => s.mock.calls).flat().map(String).join("\n");
+    const logged = spies
+      .flatMap((s) => s.mock.calls)
+      .flat()
+      .map(String)
+      .join("\n");
     for (const secret of [SENTINEL_EMAIL, OLD_ACCESS, OLD_REFRESH, "new.access", "new-refresh"]) {
       expect(logged).not.toContain(secret);
     }

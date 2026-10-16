@@ -10,18 +10,13 @@ export interface AccountInfo {
 }
 
 export type RestoreResult =
-  | { kind: "session" }
-  | { kind: "none" }
-  | { kind: "offline" }
-  | { kind: "expired" };
+  { kind: "session" } | { kind: "none" } | { kind: "offline" } | { kind: "expired" };
 
 export type SignInResult =
-  | { kind: "success" }
-  | { kind: "cancelled" }
-  | { kind: "failed" }
-  | { kind: "offline" };
+  { kind: "success" } | { kind: "cancelled" } | { kind: "failed" } | { kind: "offline" };
 
-export type RefreshResult = { kind: "token"; token: string } | { kind: "refused" } | { kind: "offline" };
+export type RefreshResult =
+  { kind: "token"; token: string } | { kind: "refused" } | { kind: "offline" };
 
 /** What the rest of the app may ask of the sign-in vendor. Tests substitute a fake. */
 export interface AuthPort {

@@ -2,12 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { AppConfig } from "../config/env";
 import { describeAccount } from "./account-info";
 import type { AuthPort, Provider, RefreshResult, RestoreResult } from "./ports";
-import {
-  signInWithApple,
-  signInWithGoogle,
-  type AppleDeps,
-  type GoogleDeps,
-} from "./providers";
+import { signInWithApple, signInWithGoogle, type AppleDeps, type GoogleDeps } from "./providers";
 import {
   AUTH_STORAGE_KEY,
   PROVIDER_HINT_KEY,
@@ -52,7 +47,8 @@ function within<T>(work: Promise<T>, ms: number): Promise<T> {
   return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 }
 
-const isRetryable = (e: { name?: string } | null | undefined) => e?.name === "AuthRetryableFetchError";
+const isRetryable = (e: { name?: string } | null | undefined) =>
+  e?.name === "AuthRetryableFetchError";
 
 /** The single Supabase client of the app and the only place that talks to it (lint-enforced). */
 export function createSupabaseAuthPort(deps: AuthPortDeps): SupabaseAuthPort {

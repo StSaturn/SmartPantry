@@ -47,7 +47,9 @@ export const apple: (AppleDeps & { isAvailable(): Promise<boolean> }) | null =
         digestSha256Hex: (value) =>
           Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, value),
         randomHex: async (bytes) =>
-          Array.from(await Crypto.getRandomBytesAsync(bytes), (b) => b.toString(16).padStart(2, "0")).join(""),
+          Array.from(await Crypto.getRandomBytesAsync(bytes), (b) =>
+            b.toString(16).padStart(2, "0"),
+          ).join(""),
       }
     : null;
 

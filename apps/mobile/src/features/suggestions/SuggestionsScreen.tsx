@@ -9,10 +9,16 @@ export function SuggestionsScreen() {
   const { state, reload } = useResource(
     () => api.suggestions.list(),
     SUGGESTIONS_LOADING,
-    (r) => `Suggestions loaded, ${r.suggestions.length} ${r.suggestions.length === 1 ? "recipe" : "recipes"}.`,
+    (r) =>
+      `Suggestions loaded, ${r.suggestions.length} ${r.suggestions.length === 1 ? "recipe" : "recipes"}.`,
   );
   return (
-    <ResourceView title="Suggestions" loadingText={SUGGESTIONS_LOADING} state={state} onReload={reload}>
+    <ResourceView
+      title="Suggestions"
+      loadingText={SUGGESTIONS_LOADING}
+      state={state}
+      onReload={reload}
+    >
       {(result) => {
         const vm = suggestionsViewModel(result);
         return (

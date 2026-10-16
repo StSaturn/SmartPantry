@@ -13,11 +13,7 @@ export function Heading({ children }: { children: string }) {
     }, []),
   );
   return (
-    <Text
-      ref={ref}
-      accessibilityRole="header"
-      style={[styles.heading, { color: p.text }]}
-    >
+    <Text ref={ref} accessibilityRole="header" style={[styles.heading, { color: p.text }]}>
       {children}
     </Text>
   );
@@ -45,10 +41,12 @@ export function Message({
       accessibilityLiveRegion={kind === "alert" ? "assertive" : "polite"}
       style={[styles.message, { borderColor: p.border, backgroundColor: p.surface }]}
     >
-      <Text style={[styles.body, { color }]}>
-        {kind === "alert" ? "! " : kind === "notice" ? "Note: " : ""}
-        {children}
-      </Text>
+      {kind === "status" ? null : (
+        <Text style={[styles.body, styles.mark, { color }]}>
+          {kind === "alert" ? "Problem:" : "Note:"}
+        </Text>
+      )}
+      <Text style={[styles.body, { color }]}>{children}</Text>
     </View>
   );
 }
@@ -103,7 +101,11 @@ export function Row({ label, lines }: { label: string; lines: ReadonlyArray<stri
       {lines.map((line, i) => (
         <Text
           key={i}
-          style={[styles.body, i === 0 ? styles.rowTitle : null, { color: i === 0 ? p.text : p.textMuted }]}
+          style={[
+            styles.body,
+            i === 0 ? styles.rowTitle : null,
+            { color: i === 0 ? p.text : p.textMuted },
+          ]}
         >
           {line}
         </Text>
@@ -143,6 +145,7 @@ export const styles = StyleSheet.create({
   },
   buttonText: { fontSize: fontSizes.body, fontWeight: "600", textAlign: "center" },
   row: { borderWidth: 1, borderRadius: 8, padding: spacing.md, marginVertical: spacing.xs },
+  mark: { fontWeight: "700" },
   rowTitle: { fontWeight: "600" },
   list: { marginVertical: spacing.sm },
 });

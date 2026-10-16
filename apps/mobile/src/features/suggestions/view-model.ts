@@ -66,7 +66,8 @@ export function suggestionsViewModel(r: SuggestionsResult): SuggestionsViewModel
                 : "No recipes are hidden right now.",
           }
         : null,
-    equipmentHiddenLine: r.equipmentHiddenCount > 0 ? hiddenCountLabel(r.equipmentHiddenCount) : null,
+    equipmentHiddenLine:
+      r.equipmentHiddenCount > 0 ? hiddenCountLabel(r.equipmentHiddenCount) : null,
     empty: rows.length === 0 ? NO_MATCH : null,
     rows,
   };

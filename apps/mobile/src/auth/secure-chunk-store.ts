@@ -144,7 +144,10 @@ export function createChunkStore(store: SecureStoreLike): ChunkStore {
       const next: 0 | 1 = current ? (current.slot === 0 ? 1 : 0) : 0;
       try {
         for (let i = 0; i < count; i++) {
-          await store.setItemAsync(chunkKey(name, next, i), value.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE));
+          await store.setItemAsync(
+            chunkKey(name, next, i),
+            value.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE),
+          );
         }
         await store.setItemAsync(metaKey(name), JSON.stringify({ slot: next, count }));
       } catch {

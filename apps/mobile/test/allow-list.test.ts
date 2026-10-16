@@ -14,7 +14,12 @@ export function allowedApiCalls(source: string) {
   );
 }
 
-const EXPECTED = ["account.bootstrap:mutate", "pantry.list:query", "suggestions.list:query", "shopping.get:query"];
+const EXPECTED = [
+  "account.bootstrap:mutate",
+  "pantry.list:query",
+  "suggestions.list:query",
+  "shopping.get:query",
+];
 
 describe("allow-list (AC9, Q7)", () => {
   it("the real AllowedApi has exactly the four members", () => {
@@ -33,7 +38,8 @@ describe("allow-list (AC9, Q7)", () => {
     const offenders: string[] = [];
     for (const file of walk(SRC).filter((f) => /\.(ts|tsx)$/.test(f))) {
       const text = readFileSync(file, "utf8");
-      if (/\.mutate\(/.test(text) && !file.endsWith(join("api", "allowed-api.ts"))) offenders.push(file);
+      if (/\.mutate\(/.test(text) && !file.endsWith(join("api", "allowed-api.ts")))
+        offenders.push(file);
       if (/\.mutate\(/.test(text) && file.endsWith("allowed-api.ts")) {
         expect((text.match(/\.mutate\(/g) ?? []).length).toBe(1);
       }
@@ -41,9 +47,12 @@ describe("allow-list (AC9, Q7)", () => {
     expect(offenders).toEqual([]);
   });
   it("a rendered tree has no write control (no edit, add, archive, adjust, check, delete)", () => {
-    const labels = /\b(Add|Edit|Archive|Adjust|Delete|Remove|Check off|Cook|Save|Increase|Decrease)\b/;
+    const labels =
+      /\b(Add|Edit|Archive|Adjust|Delete|Remove|Check off|Cook|Save|Increase|Decrease)\b/;
     for (const file of walk(SRC).filter((f) => f.endsWith(".tsx"))) {
-      const labelProps = [...readFileSync(file, "utf8").matchAll(/label="([^"]+)"/g)].map((m) => m[1]!);
+      const labelProps = [...readFileSync(file, "utf8").matchAll(/label="([^"]+)"/g)].map(
+        (m) => m[1]!,
+      );
       expect(labelProps.filter((l) => labels.test(l))).toEqual([]);
     }
   });

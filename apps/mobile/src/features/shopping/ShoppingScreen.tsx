@@ -12,7 +12,12 @@ export function ShoppingScreen() {
     (r) => `Shopping list loaded, ${r.items.length} ${r.items.length === 1 ? "item" : "items"}.`,
   );
   return (
-    <ResourceView title="Shopping list" loadingText={SHOPPING_LOADING} state={state} onReload={reload}>
+    <ResourceView
+      title="Shopping list"
+      loadingText={SHOPPING_LOADING}
+      state={state}
+      onReload={reload}
+    >
       {(result) => {
         const rows = shoppingRows(result);
         return rows.length === 0 ? (

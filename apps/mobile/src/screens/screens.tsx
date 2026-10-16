@@ -21,7 +21,8 @@ export const NEEDS_SETUP_TEXT =
 export const OFFLINE_SIGN_IN_TEXT = "No connection. Check your connection and try again.";
 export const TRANSPORT_BLOCKED_TEXT =
   "Sign-in is turned off in this build because the API address would send your sign-in over an unencrypted network. Use localhost or an https address.";
-export const SEPARATE_ACCOUNT_TEXT = "This is a separate account from any account you use on the web";
+export const SEPARATE_ACCOUNT_TEXT =
+  "This is a separate account from any account you use on the web";
 export const WEB_NOTE =
   "Edit items, exclusions, and recipe details on the web. Per-ingredient match details are on the web too.";
 
@@ -131,7 +132,10 @@ export function AccountSetupScreen() {
   const dispatch = useDispatch();
   const failed = state.tag === "setup-failed";
   useEffect(() => {
-    announce(failed ? SETUP_FAILED_TEXT : "Setting up your account…", failed ? "assertive" : "polite");
+    announce(
+      failed ? SETUP_FAILED_TEXT : "Setting up your account…",
+      failed ? "assertive" : "polite",
+    );
   }, [failed]);
   return (
     <Screen>
@@ -163,7 +167,8 @@ export function NeedsSetupScreen() {
 }
 
 export function accountLines(info: AccountInfo): { signedInWith: string; separate: string | null } {
-  const name = info.provider === "apple" ? "Apple" : info.provider === "google" ? "Google" : "your provider";
+  const name =
+    info.provider === "apple" ? "Apple" : info.provider === "google" ? "Google" : "your provider";
   return {
     signedInWith: info.privateEmail
       ? `Signed in with ${name} (private email)`

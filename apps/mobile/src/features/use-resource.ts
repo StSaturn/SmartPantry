@@ -4,15 +4,17 @@ import { mapApiError, type ApiFailure } from "../api/errors";
 import { useDispatch } from "../navigation/session-context";
 
 export type ResourceState<T> =
-  | { status: "loading" }
-  | { status: "ready"; data: T }
-  | { status: "failed"; failure: ApiFailure };
+  { status: "loading" } | { status: "ready"; data: T } | { status: "failed"; failure: ApiFailure };
 
 /**
  * One load with the states of AC18 to AC21. A failure never leaves earlier data on screen, and a
  * newer request supersedes an older one. Session failures end the session through the machine.
  */
-export function useResource<T>(load: () => Promise<T>, loadingText: string, readyText: (d: T) => string) {
+export function useResource<T>(
+  load: () => Promise<T>,
+  loadingText: string,
+  readyText: (d: T) => string,
+) {
   const dispatch = useDispatch();
   const [state, setState] = useState<ResourceState<T>>({ status: "loading" });
   const request = useRef(0);

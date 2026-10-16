@@ -34,7 +34,11 @@ async function isUnauthorized(res: Response): Promise<boolean> {
  * (`onSessionLost`); a retryable network failure surfaces as a network error and never signs out.
  */
 export function createAuthedFetch(tokens: TokenSource, fetchImpl: FetchLike = fetch): FetchLike {
-  const send = async (input: string | URL | Request, init: RequestInit | undefined, token: string | null) => {
+  const send = async (
+    input: string | URL | Request,
+    init: RequestInit | undefined,
+    token: string | null,
+  ) => {
     const headers = new Headers(init?.headers);
     if (token) headers.set("authorization", `Bearer ${token}`);
     else headers.delete("authorization");
@@ -73,6 +77,8 @@ export function createApiClient(
   fetchImpl?: FetchLike,
 ): ApiClient {
   return createTRPCClient<AppRouter>({
-    links: [httpBatchLink({ url: `${baseUrl}/api/trpc`, fetch: createAuthedFetch(tokens, fetchImpl) })],
+    links: [
+      httpBatchLink({ url: `${baseUrl}/api/trpc`, fetch: createAuthedFetch(tokens, fetchImpl) }),
+    ],
   });
 }

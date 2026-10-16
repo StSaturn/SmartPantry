@@ -57,14 +57,22 @@ export class SessionController {
         void this.auth.signIn(effect.provider).then(
           (result) => this.dispatch({ type: "SIGN_IN_RESULT", epoch: effect.epoch, result }),
           () =>
-            this.dispatch({ type: "SIGN_IN_RESULT", epoch: effect.epoch, result: { kind: "failed" } }),
+            this.dispatch({
+              type: "SIGN_IN_RESULT",
+              epoch: effect.epoch,
+              result: { kind: "failed" },
+            }),
         );
         return;
       case "bootstrap":
         void this.api.account.bootstrap().then(
           () => this.dispatch({ type: "BOOTSTRAP_RESULT", epoch: effect.epoch, result: "ok" }),
           (e: unknown) =>
-            this.dispatch({ type: "BOOTSTRAP_RESULT", epoch: effect.epoch, result: bootstrapFailure(e) }),
+            this.dispatch({
+              type: "BOOTSTRAP_RESULT",
+              epoch: effect.epoch,
+              result: bootstrapFailure(e),
+            }),
         );
         return;
       case "signOut":

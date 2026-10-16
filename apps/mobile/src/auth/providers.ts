@@ -33,7 +33,10 @@ export interface AppleDeps {
  * Apple: a random raw nonce; its SHA-256 hex goes to Apple, the raw value to Supabase, which compares
  * the hash with the token's nonce claim. Only the email scope is requested (no name).
  */
-export async function signInWithApple(client: SignInClient, deps: AppleDeps): Promise<SignInResult> {
+export async function signInWithApple(
+  client: SignInClient,
+  deps: AppleDeps,
+): Promise<SignInResult> {
   let credential: { identityToken: string | null };
   const raw = await deps.randomHex(32);
   try {
@@ -59,17 +62,16 @@ export async function signInWithApple(client: SignInClient, deps: AppleDeps): Pr
   }
 }
 
-export type CallbackParse =
-  | { kind: "code"; code: string }
-  | { kind: "error" }
-  | { kind: "none" };
+export type CallbackParse = { kind: "code"; code: string } | { kind: "error" } | { kind: "none" };
 
 /** Parses the redirect by hand: the React Native URL class is not relied on for query strings. */
 export function parseCallbackUrl(url: string): CallbackParse {
   const queryStart = url.indexOf("?");
   const hashStart = url.indexOf("#");
   const parts = [
-    queryStart >= 0 ? url.slice(queryStart + 1, hashStart > queryStart ? hashStart : undefined) : "",
+    queryStart >= 0
+      ? url.slice(queryStart + 1, hashStart > queryStart ? hashStart : undefined)
+      : "",
     hashStart >= 0 ? url.slice(hashStart + 1) : "",
   ];
   const params = new Map<string, string>();
@@ -96,11 +98,16 @@ export interface GoogleDeps {
   openAuthSession(
     url: string,
     redirectUrl: string,
-  ): Promise<{ type: "success"; url: string } | { type: "cancel" | "dismiss" | "locked" | "opened" }>;
+  ): Promise<
+    { type: "success"; url: string } | { type: "cancel" | "dismiss" | "locked" | "opened" }
+  >;
 }
 
 /** Google: Supabase authorization-code flow with PKCE in the system browser; the app never sees a Google token. */
-export async function signInWithGoogle(client: SignInClient, deps: GoogleDeps): Promise<SignInResult> {
+export async function signInWithGoogle(
+  client: SignInClient,
+  deps: GoogleDeps,
+): Promise<SignInResult> {
   try {
     const { data, error } = await client.signInWithOAuth({
       provider: "google",

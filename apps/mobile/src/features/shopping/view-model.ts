@@ -13,7 +13,10 @@ export interface ShoppingRow extends RowViewModel {
 export function shoppingRows(r: ShoppingResult): ShoppingRow[] {
   return r.items.map((item) => {
     const qty = describeShoppingQuantity(item.quantity, r.measurementSystem);
-    const lines = [`${item.name}${qty ? ` — ${qty}` : ""}`, item.checked ? "Checked" : "Not checked"];
+    const lines = [
+      `${item.name}${qty ? ` — ${qty}` : ""}`,
+      item.checked ? "Checked" : "Not checked",
+    ];
     if (item.sources.length > 0) {
       lines.push(
         `For ${item.sources.map((s) => `${s.title} (${s.servings} servings)`).join(", ")}${

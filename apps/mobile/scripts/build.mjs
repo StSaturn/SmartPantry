@@ -13,11 +13,26 @@ const { checkNativeConfig, DEV_TOOLING_EXCEPTIONS } = require("./native-config-c
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const env = { ...process.env, EXPO_NO_TELEMETRY: "1", CI: "1" };
 const run = (args, extraEnv = {}) =>
-  execFileSync("pnpm", ["exec", ...args], { cwd: root, env: { ...env, ...extraEnv }, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  execFileSync("pnpm", ["exec", ...args], {
+    cwd: root,
+    env: { ...env, ...extraEnv },
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
 
 const out = join(root, "dist");
 rmSync(out, { recursive: true, force: true });
-run(["expo", "export", "--platform", "ios", "--platform", "android", "--source-maps", "--output-dir", "dist"]);
+run([
+  "expo",
+  "export",
+  "--platform",
+  "ios",
+  "--platform",
+  "android",
+  "--source-maps",
+  "--output-dir",
+  "dist",
+]);
 
 const walk = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -32,10 +47,13 @@ for (const file of maps) {
   platforms.add(platform);
   problems.push(...checkSourceMap(JSON.parse(readFileSync(file, "utf8")), platform));
 }
-for (const p of ["ios", "android"]) if (!platforms.has(p)) problems.push(`${p}: no source map found`);
+for (const p of ["ios", "android"])
+  if (!platforms.has(p)) problems.push(`${p}: no source map found`);
 
 for (const apiUrl of ["", "http://localhost:3000"]) {
-  const config = JSON.parse(run(["expo", "config", "--type", "introspect", "--json"], { EXPO_PUBLIC_API_BASE_URL: apiUrl }));
+  const config = JSON.parse(
+    run(["expo", "config", "--type", "introspect", "--json"], { EXPO_PUBLIC_API_BASE_URL: apiUrl }),
+  );
   problems.push(...checkNativeConfig(config));
 }
 
@@ -43,5 +61,7 @@ if (problems.length > 0) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log(`mobile build gate passed: ${maps.length} source maps, no server-only modules, native config within allow-list`);
+console.log(
+  `mobile build gate passed: ${maps.length} source maps, no server-only modules, native config within allow-list`,
+);
 console.log(`development-tooling exceptions: ${DEV_TOOLING_EXCEPTIONS.length} enumerated`);

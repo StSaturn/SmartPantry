@@ -17,7 +17,9 @@ function setup(responses: Array<Response | Error>, tokens: Partial<TokenSource> 
     return next;
   });
   const lost = jest.fn();
-  const refresh = jest.fn(tokens.refresh ?? (async () => ({ kind: "token", token: "new-token" }) as const));
+  const refresh = jest.fn(
+    tokens.refresh ?? (async () => ({ kind: "token", token: "new-token" }) as const),
+  );
   const source: TokenSource = {
     getAccessToken: tokens.getAccessToken ?? (async () => "old-token"),
     refresh,
@@ -68,7 +70,9 @@ describe("api client", () => {
     expect(t.lost).not.toHaveBeenCalled();
   });
   it("does not retry when refresh returns the same token, and a second UNAUTHORIZED loses the session", async () => {
-    const same = setup([unauthorized()], { refresh: async () => ({ kind: "token", token: "old-token" }) });
+    const same = setup([unauthorized()], {
+      refresh: async () => ({ kind: "token", token: "old-token" }),
+    });
     await same.api.pantry.list().catch(() => undefined);
     expect(same.fetchImpl).toHaveBeenCalledTimes(1);
     expect(same.lost).toHaveBeenCalledTimes(1);
@@ -93,13 +97,23 @@ describe("api client", () => {
   });
   it("maps a server error and an HTML gateway error to unknown, with no server text", async () => {
     const a = setup([json(500, err("INTERNAL_SERVER_ERROR", "boom with secrets", 500))]);
-    expect(mapApiError(await a.api.pantry.list().catch((x: unknown) => x))).toEqual({ kind: "unknown" });
+    expect(mapApiError(await a.api.pantry.list().catch((x: unknown) => x))).toEqual({
+      kind: "unknown",
+    });
     const b = setup([new Response("<html>bad gateway</html>", { status: 502 })]);
-    expect(mapApiError(await b.api.pantry.list().catch((x: unknown) => x))).toEqual({ kind: "unknown" });
+    expect(mapApiError(await b.api.pantry.list().catch((x: unknown) => x))).toEqual({
+      kind: "unknown",
+    });
   });
   it("maps signed-out, expired, denied and other FORBIDDEN codes", async () => {
     const f = async (code: string, message: string, status: number) =>
-      mapApiError(await setup([json(status, err(code, message, status))], { refresh: async () => ({ kind: "refused" }) }).api.pantry.list().catch((x: unknown) => x));
+      mapApiError(
+        await setup([json(status, err(code, message, status))], {
+          refresh: async () => ({ kind: "refused" }),
+        })
+          .api.pantry.list()
+          .catch((x: unknown) => x),
+      );
     expect(await f("UNAUTHORIZED", "SIGNED_OUT", 401)).toEqual({ kind: "signed-out" });
     expect(await f("UNAUTHORIZED", "SESSION_EXPIRED", 401)).toEqual({ kind: "expired" });
     expect(await f("FORBIDDEN", "NO_HOUSEHOLD", 403)).toEqual({ kind: "denied" });
@@ -123,7 +137,9 @@ describe("AC9: the network surface is the allow-list", () => {
     await t.api.shopping.get();
     const seen = t.calls.flatMap((c) => paths(c.url));
     expect(seen).toEqual(["account.bootstrap", "pantry.list", "suggestions.list", "shopping.get"]);
-    expect(new Set(seen)).toEqual(new Set(["account.bootstrap", "pantry.list", "suggestions.list", "shopping.get"]));
+    expect(new Set(seen)).toEqual(
+      new Set(["account.bootstrap", "pantry.list", "suggestions.list", "shopping.get"]),
+    );
   });
   it("sends the fixed default inputs", async () => {
     const t = setup([json(200, ok([])), json(200, ok({}))]);

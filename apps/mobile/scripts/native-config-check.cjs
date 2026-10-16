@@ -26,13 +26,15 @@ const ALLOWED_URL_SCHEMES = new Set([
   EXPECTED.bundleIdentifier,
   "exp+pantry-internal",
 ]);
-const FORBIDDEN_WORDS = /camera|location|contacts|microphone|notification|tracking|photo|bluetooth|calendar|health|speech|motion|faceid/i;
+const FORBIDDEN_WORDS =
+  /camera|location|contacts|microphone|notification|tracking|photo|bluetooth|calendar|health|speech|motion|faceid/i;
 
 /** @param {any} config output of `expo config --type introspect --json` */
 function checkNativeConfig(config) {
   const problems = [];
   const eq = (what, actual, expected) => {
-    if (actual !== expected) problems.push(`${what} is ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+    if (actual !== expected)
+      problems.push(`${what} is ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
   };
   eq("name", config.name, EXPECTED.name);
   eq("scheme", config.scheme, EXPECTED.scheme);
@@ -64,7 +66,8 @@ function checkNativeConfig(config) {
     if (!ALLOWED_ENTITLEMENTS.has(key)) problems.push(`ios entitlement not allowed: ${key}`);
   }
   for (const perm of config.android?.permissions ?? []) {
-    if (!ALLOWED_ANDROID_PERMISSIONS.has(perm)) problems.push(`android permission not allowed: ${perm}`);
+    if (!ALLOWED_ANDROID_PERMISSIONS.has(perm))
+      problems.push(`android permission not allowed: ${perm}`);
   }
   return problems;
 }
