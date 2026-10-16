@@ -23,7 +23,7 @@ export function ShoppingScreen() {
         return rows.length === 0 ? (
           <Message kind="status">{SHOPPING_EMPTY}</Message>
         ) : (
-          <List label={`Shopping list, ${rows.length} items`}>
+          <List label={`Shopping list, ${rows.length} ${rows.length === 1 ? "item" : "items"}`}>
             {rows.map((r) => (
               <Row key={r.id} label={r.label} lines={r.lines} />
             ))}

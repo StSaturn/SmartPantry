@@ -32,6 +32,13 @@ export function readConfig(
   return { supabaseUrl, supabasePublishableKey: key, apiBaseUrl };
 }
 
+/** Both the API and the auth service carry tokens (refresh token, PKCE code), so both must pass. */
+export function transportAllowsTokens(config: AppConfig): boolean {
+  return (
+    apiTransportAllowsTokens(config.apiBaseUrl) && apiTransportAllowsTokens(config.supabaseUrl)
+  );
+}
+
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "10.0.2.2"]);
 
 /**

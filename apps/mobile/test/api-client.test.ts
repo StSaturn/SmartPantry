@@ -4,13 +4,17 @@ import { createApiClient, type TokenSource } from "../src/api/client";
 import { mapApiError } from "../src/api/errors";
 import { err, json, ok, paths } from "./support/trpc";
 
-type Call = { url: string; auth: string | null };
+type Call = { url: string; auth: string | null; method: string };
 
 function setup(responses: Array<Response | Error>, tokens: Partial<TokenSource> = {}) {
   const calls: Call[] = [];
   const queue = [...responses];
   const fetchImpl = jest.fn(async (input: string | URL | Request, init?: RequestInit) => {
-    calls.push({ url: String(input), auth: new Headers(init?.headers).get("authorization") });
+    calls.push({
+      url: String(input),
+      auth: new Headers(init?.headers).get("authorization"),
+      method: init?.method ?? "GET",
+    });
     const next = queue.shift();
     if (!next) throw new Error("unexpected extra request");
     if (next instanceof Error) throw next;
@@ -26,7 +30,16 @@ function setup(responses: Array<Response | Error>, tokens: Partial<TokenSource> 
     onSessionLost: lost,
   };
   const client = createApiClient("http://localhost:3000", source, fetchImpl);
-  return { api: createAllowedApi(client), calls, lost, refresh, fetchImpl };
+  return {
+    api: createAllowedApi(client),
+    calls,
+    lost,
+    refresh,
+    fetchImpl,
+    get methods() {
+      return calls.map((c) => c.method);
+    },
+  };
 }
 
 const unauthorized = (msg = "SESSION_EXPIRED") => json(401, err("UNAUTHORIZED", msg, 401));
@@ -69,19 +82,59 @@ describe("api client", () => {
     expect(mapApiError(e)).toEqual({ kind: "offline" });
     expect(t.lost).not.toHaveBeenCalled();
   });
-  it("does not retry when refresh returns the same token, and a second UNAUTHORIZED loses the session", async () => {
+  it("a token the server still refuses after a renewal is not a sign-out: plain error, credentials kept", async () => {
     const same = setup([unauthorized()], {
       refresh: async () => ({ kind: "token", token: "old-token" }),
     });
-    await same.api.pantry.list().catch(() => undefined);
+    const e1 = await same.api.pantry.list().catch((x: unknown) => x);
+    expect(mapApiError(e1)).toEqual({ kind: "unknown" });
     expect(same.fetchImpl).toHaveBeenCalledTimes(1);
-    expect(same.lost).toHaveBeenCalledTimes(1);
+    expect(same.lost).not.toHaveBeenCalled();
 
     const twice = setup([unauthorized(), unauthorized()]);
-    const e = await twice.api.pantry.list().catch((x: unknown) => x);
-    expect(mapApiError(e)).toEqual({ kind: "expired" });
+    const e2 = await twice.api.pantry.list().catch((x: unknown) => x);
+    expect(mapApiError(e2)).toEqual({ kind: "unknown" });
     expect(twice.fetchImpl).toHaveBeenCalledTimes(2);
-    expect(twice.lost).toHaveBeenCalledTimes(1);
+    expect(twice.lost).not.toHaveBeenCalled();
+    expect(twice.refresh).toHaveBeenCalledTimes(1);
+  });
+  it("a rejecting token read is No connection with no request; a rejecting refresh is a plain error", async () => {
+    const noToken = setup([], {
+      getAccessToken: async () => {
+        throw new Error("network");
+      },
+    });
+    expect(mapApiError(await noToken.api.pantry.list().catch((x: unknown) => x))).toEqual({
+      kind: "offline",
+    });
+    expect(noToken.fetchImpl).not.toHaveBeenCalled();
+    const badRefresh = setup([unauthorized()], {
+      refresh: async () => {
+        throw new Error("x");
+      },
+    });
+    expect(mapApiError(await badRefresh.api.pantry.list().catch((x: unknown) => x))).toEqual({
+      kind: "unknown",
+    });
+  });
+  it("retries a 207 batch with one UNAUTHORIZED entry once, with the new token", async () => {
+    const mixed = [
+      { result: { data: [] } },
+      {
+        error: {
+          message: "SESSION_EXPIRED",
+          code: -32001,
+          data: { code: "UNAUTHORIZED", httpStatus: 401 },
+        },
+      },
+    ];
+    const t = setup([
+      json(207, mixed),
+      json(200, [{ result: { data: [] } }, { result: { data: { items: [] } } }]),
+    ]);
+    await Promise.all([t.api.pantry.list(), t.api.shopping.get()]);
+    expect(t.refresh).toHaveBeenCalledTimes(1);
+    expect(t.calls.map((c) => c.auth)).toEqual(["Bearer old-token", "Bearer new-token"]);
   });
   it("does not refresh for other errors", async () => {
     const t = setup([json(403, err("FORBIDDEN", "NO_HOUSEHOLD", 403))]);
@@ -137,6 +190,8 @@ describe("AC9: the network surface is the allow-list", () => {
     await t.api.shopping.get();
     const seen = t.calls.flatMap((c) => paths(c.url));
     expect(seen).toEqual(["account.bootstrap", "pantry.list", "suggestions.list", "shopping.get"]);
+    // Only the bootstrap is a write (POST); every read is a GET.
+    expect(t.methods).toEqual(["POST", "GET", "GET", "GET"]);
     expect(new Set(seen)).toEqual(
       new Set(["account.bootstrap", "pantry.list", "suggestions.list", "shopping.get"]),
     );

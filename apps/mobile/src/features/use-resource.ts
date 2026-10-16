@@ -38,7 +38,10 @@ export function useResource<T>(
         const failure = mapApiError(e);
         setState({ status: "failed", failure });
         if (failure.kind === "expired" || failure.kind === "signed-out") {
-          dispatch({ type: "SESSION_ENDED" });
+          dispatch({
+            type: "SESSION_ENDED",
+            reason: failure.kind === "signed-out" ? "needs-sign-in" : "expired",
+          });
         } else if (failure.kind === "denied") {
           dispatch({ type: "READ_DENIED" });
         } else {

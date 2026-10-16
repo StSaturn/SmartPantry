@@ -87,7 +87,7 @@ describe("accessibility sweep (AC26, AC27); the manual VoiceOver and TalkBack pa
     expect(screen.getByRole("alert")).toBeTruthy();
     expectAccessibleControls();
   });
-  it("needs-setup and setup-failed screens", async () => {
+  it("needs-setup screen", async () => {
     await renderApp({
       auth: signedIn,
       api: {
@@ -99,6 +99,22 @@ describe("accessibility sweep (AC26, AC27); the manual VoiceOver and TalkBack pa
     await screen.findByText(/You do not have access to this household/);
     expect(screen.getByRole("alert")).toBeTruthy();
     expectAccessibleControls();
+  });
+  it("setup-failed screen (online and offline)", async () => {
+    for (const fail of [new Error("boom"), new TypeError("x")]) {
+      const { unmount } = await renderApp({
+        api: {
+          bootstrap: async () => {
+            throw fail;
+          },
+        },
+      });
+      fireEvent.press(await screen.findByRole("button", { name: "Continue with Google" }));
+      await screen.findByRole("button", { name: "Try again" });
+      expect(screen.getByRole("alert")).toBeTruthy();
+      expectAccessibleControls();
+      await unmount();
+    }
   });
   it("account sheet", async () => {
     await renderApp({ auth: signedIn });
@@ -115,7 +131,7 @@ describe("accessibility sweep (AC26, AC27); the manual VoiceOver and TalkBack pa
       expect(t.props.maxFontSizeMultiplier).toBeUndefined();
     }
   });
-  it("state is not carried by color alone: errors and notices carry a text mark; checked items say Checked", async () => {
+  it("errors carry a text mark, and checked state is text (not color alone)", async () => {
     await renderApp({
       auth: signedIn,
       api: {
@@ -125,5 +141,16 @@ describe("accessibility sweep (AC26, AC27); the manual VoiceOver and TalkBack pa
       },
     });
     await screen.findByText("Problem:");
+  });
+  it("checked and unchecked shopping items say so in words", async () => {
+    await renderApp({ auth: signedIn });
+    await screen.findByText("Flour 2 lb · 907.18 g");
+    fireEvent.press(
+      screen
+        .getAllByLabelText(/^(Pantry|Suggestions|Shopping list)$/)
+        .filter((n) => n.props.href)[2]!,
+    );
+    expect(await screen.findByText("Checked")).toBeTruthy();
+    expect(screen.getAllByText("Not checked").length).toBeGreaterThan(0);
   });
 });

@@ -67,6 +67,21 @@ export interface ChunkStore extends AuthStorage {
   readonly unavailable: boolean;
 }
 
+/** Splits at 512 UTF-16 units without cutting a surrogate pair, so each chunk is valid text in a UTF-8 keystore. */
+export function splitChunks(value: string): string[] {
+  if (value.length === 0) return [""];
+  const parts: string[] = [];
+  let start = 0;
+  while (start < value.length) {
+    let end = Math.min(start + CHUNK_SIZE, value.length);
+    const last = value.charCodeAt(end - 1);
+    if (end < value.length && last >= 0xd800 && last <= 0xdbff) end -= 1;
+    parts.push(value.slice(start, end));
+    start = end;
+  }
+  return parts;
+}
+
 export function createChunkStore(store: SecureStoreLike): ChunkStore {
   let unavailable = false;
 
@@ -90,9 +105,10 @@ export function createChunkStore(store: SecureStoreLike): ChunkStore {
 
   async function removeAll(name: string): Promise<boolean> {
     let ok = true;
+    // Chunks first and meta last: a failure part-way never leaves token chunks that nothing points at.
     for (const key of [
-      metaKey(name),
       ...[0, 1].flatMap((s) => Array.from({ length: MAX_CHUNKS }, (_, i) => chunkKey(name, s, i))),
+      metaKey(name),
     ]) {
       try {
         await store.deleteItemAsync(key);
@@ -136,7 +152,8 @@ export function createChunkStore(store: SecureStoreLike): ChunkStore {
       return parts.join("");
     },
     async setItem(name, value) {
-      const count = Math.max(1, Math.ceil(value.length / CHUNK_SIZE));
+      const parts = splitChunks(value);
+      const count = parts.length;
       if (count > MAX_CHUNKS) throw new StorageWriteError();
       const current = await readMeta(name).catch(() => {
         throw new StorageWriteError();
@@ -144,10 +161,7 @@ export function createChunkStore(store: SecureStoreLike): ChunkStore {
       const next: 0 | 1 = current ? (current.slot === 0 ? 1 : 0) : 0;
       try {
         for (let i = 0; i < count; i++) {
-          await store.setItemAsync(
-            chunkKey(name, next, i),
-            value.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE),
-          );
+          await store.setItemAsync(chunkKey(name, next, i), parts[i]!);
         }
         await store.setItemAsync(metaKey(name), JSON.stringify({ slot: next, count }));
       } catch {

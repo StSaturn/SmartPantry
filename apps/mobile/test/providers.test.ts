@@ -8,13 +8,15 @@ import {
 } from "../src/auth/providers";
 import { AUTH_CALLBACK_URL } from "../src/config/env";
 
+const AUTHORIZE_URL =
+  "https://auth.example.test/authorize?code_challenge=abc&code_challenge_method=s256";
 const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
 
 function client(over: Partial<SignInClient> = {}): jest.Mocked<SignInClient> {
   return {
     signInWithIdToken: jest.fn(async () => ({ error: null })),
     signInWithOAuth: jest.fn(async () => ({
-      data: { url: "https://auth.example.test/authorize" },
+      data: { url: AUTHORIZE_URL },
       error: null,
     })),
     exchangeCodeForSession: jest.fn(async () => ({ error: null })),
@@ -130,10 +132,7 @@ describe("Google PKCE callback (Q5)", () => {
       provider: "google",
       options: { redirectTo: "pantryinternal://auth-callback", skipBrowserRedirect: true },
     });
-    expect(open).toHaveBeenCalledWith(
-      "https://auth.example.test/authorize",
-      "pantryinternal://auth-callback",
-    );
+    expect(open).toHaveBeenCalledWith(AUTHORIZE_URL, "pantryinternal://auth-callback");
     expect(c.exchangeCodeForSession).toHaveBeenCalledWith("the-code");
   });
   it("classifies cancel, dismiss, an error redirect, a missing code, and exchange failures", async () => {
@@ -167,6 +166,17 @@ describe("Google PKCE callback (Q5)", () => {
         openAuthSession: async () => ({ type: "success", url: `${AUTH_CALLBACK_URL}?code=c` }),
       }),
     ).toEqual({ kind: "offline" });
+    const plain = client({
+      signInWithOAuth: jest.fn(async () => ({
+        data: {
+          url: "https://auth.example.test/authorize?code_challenge=v&code_challenge_method=plain",
+        },
+        error: null,
+      })),
+    });
+    const open = jest.fn();
+    expect(await signInWithGoogle(plain, { openAuthSession: open })).toEqual({ kind: "failed" });
+    expect(open).not.toHaveBeenCalled(); // a plain PKCE challenge never reaches the browser
     const noUrl = client({
       signInWithOAuth: jest.fn(async () => ({ data: { url: null }, error: null })),
     });

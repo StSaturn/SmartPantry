@@ -77,8 +77,13 @@ export class SessionController {
         return;
       case "signOut":
         void this.auth.signOut().then(
-          ({ reachedServer }) =>
-            this.dispatch({ type: "SIGN_OUT_DONE", epoch: effect.epoch, reachedServer }),
+          ({ reachedServer, purged }) =>
+            this.dispatch({
+              type: "SIGN_OUT_DONE",
+              epoch: effect.epoch,
+              reachedServer,
+              ...(purged === undefined ? {} : { purged }),
+            }),
           () => this.dispatch({ type: "SIGN_OUT_DONE", epoch: effect.epoch, reachedServer: false }),
         );
         return;

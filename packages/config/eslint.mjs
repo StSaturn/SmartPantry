@@ -184,6 +184,8 @@ export default tseslint.config(
     // Tests may use Node modules and the real libraries; server-only packages stay forbidden.
     files: ["apps/mobile/test/**/*.{ts,tsx}"],
     rules: {
+      // Jest module-registry tests (isolateModules, doMock) need CommonJS require.
+      "@typescript-eslint/no-require-imports": "off",
       "@typescript-eslint/no-restricted-imports": [
         "error",
         { paths: [...mobileNever, ...mobileTypeOnly] },

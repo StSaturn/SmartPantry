@@ -114,7 +114,9 @@ export async function signInWithGoogle(
       options: { redirectTo: AUTH_CALLBACK_URL, skipBrowserRedirect: true },
     });
     if (error) return failureOf(error);
-    if (!data.url) return { kind: "failed" };
+    // PKCE must be S256. A plain challenge (no WebCrypto) would let an intercepted redirect be redeemed.
+    if (!data.url || !/[?&]code_challenge_method=s256(?:&|$)/i.test(data.url))
+      return { kind: "failed" };
     const result = await deps.openAuthSession(data.url, AUTH_CALLBACK_URL);
     if (result.type === "cancel" || result.type === "dismiss") return { kind: "cancelled" };
     if (result.type !== "success") return { kind: "failed" };

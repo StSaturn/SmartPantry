@@ -18,12 +18,18 @@ export type ParsedAuthorization =
 
 /**
  * Exactly one value of the form `Bearer <token>` (scheme case-insensitive, one space, no other
- * whitespace or commas). Any other `Bearer` shape is malformed; any other scheme (for example a
- * hosting-layer `Basic`) or no header is absent, so the cookie path runs.
+ * whitespace or commas). Any other `Bearer` shape, including a Bearer line combined with another scheme,
+ * is malformed; any other scheme alone (for example a hosting-layer `Basic`) or no header is absent,
+ * so the cookie path runs.
  */
 export function parseBearer(header: string | null | undefined): ParsedAuthorization {
   if (header === null || header === undefined) return { kind: "absent" };
-  if (!/^bearer(?:[\s,]|$)/i.test(header)) return { kind: "absent" };
+  if (!/^bearer(?:[\s,]|$)/i.test(header)) {
+    // Several Authorization lines are joined with commas: a Bearer line hiding behind another scheme is still a Bearer credential.
+    return header.split(",").some((part) => /^\s*bearer(?:\s|$)/i.test(part))
+      ? { kind: "malformed" }
+      : { kind: "absent" };
+  }
   const match = /^bearer ([^\s,]+)$/i.exec(header);
   return match ? { kind: "token", token: match[1]! } : { kind: "malformed" };
 }

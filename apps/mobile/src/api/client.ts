@@ -1,6 +1,6 @@
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import type { AppRouter } from "@smartpantry/api";
-import { NetworkError } from "./errors";
+import { NetworkError, SessionRejectedError } from "./errors";
 
 export type ApiClient = ReturnType<typeof createTRPCClient<AppRouter>>;
 
@@ -61,12 +61,12 @@ export function createAuthedFetch(tokens: TokenSource, fetchImpl: FetchLike = fe
       tokens.onSessionLost?.();
       return first;
     }
-    if (renewed.token === token) {
-      tokens.onSessionLost?.();
-      return first;
-    }
+    // A renewed token the server still refuses is the server failing to verify it (timeout, load shedding),
+    // not proof the session ended: surface a plain error and keep the credentials. A truly ended session
+    // is refused at the next refresh and handled above.
+    if (renewed.token === token) throw new SessionRejectedError();
     const second = await send(input, init, renewed.token);
-    if (await isUnauthorized(second)) tokens.onSessionLost?.();
+    if (await isUnauthorized(second)) throw new SessionRejectedError();
     return second;
   };
 }

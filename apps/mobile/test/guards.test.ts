@@ -32,6 +32,7 @@ const goodConfig = () => ({
     package: "io.github.stsaturn.pantry.internal",
     permissions: ["android.permission.INTERNET"],
   },
+  plugins: [["expo-build-properties", { android: { usesCleartextTraffic: false } }]] as unknown[],
 });
 
 describe("bundle graph gate (AC22, Q7)", () => {
@@ -109,6 +110,25 @@ describe("native configuration gate (AC23, AC30, Q8)", () => {
     const s = goodConfig();
     s.ios.infoPlist.CFBundleURLTypes[0]!.CFBundleURLSchemes.push("evil");
     expect(checkNativeConfig(s).join()).toContain("evil");
+  });
+  it("is an allow-list: an unlisted Info.plist key fails, the cleartext flag must match the variant", () => {
+    for (const key of [
+      "UIBackgroundModes",
+      "LSApplicationQueriesSchemes",
+      "NSAppleMusicUsageDescription",
+    ]) {
+      const c = goodConfig();
+      (c.ios.infoPlist as Record<string, unknown>)[key] = ["x"];
+      expect(checkNativeConfig(c).join()).toContain(key);
+    }
+    const lan = goodConfig();
+    lan.ios.infoPlist.NSAppTransportSecurity = { NSAllowsLocalNetworking: true } as never;
+    expect(checkNativeConfig(lan).join()).toContain("ATS"); // https variant
+    expect(checkNativeConfig(lan, { cleartext: true }).join()).toContain("usesCleartextTraffic");
+    const http = goodConfig();
+    http.ios.infoPlist.NSAppTransportSecurity = { NSAllowsLocalNetworking: true } as never;
+    http.plugins = [["expo-build-properties", { android: { usesCleartextTraffic: true } }]];
+    expect(checkNativeConfig(http, { cleartext: true })).toEqual([]);
   });
   it("requires the exact identifiers, display name, scheme and portrait lock", () => {
     for (const [mutate, word] of [

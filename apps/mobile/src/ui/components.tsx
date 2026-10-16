@@ -1,5 +1,5 @@
-import { useCallback, useRef, type ReactNode } from "react";
-import { useFocusEffect } from "@react-navigation/native";
+import { useContext, useEffect, useRef, type ReactNode } from "react";
+import { NavigationContext } from "@react-navigation/native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { focusHeading } from "../a11y/announce";
 import { fontSizes, spacing, touchTarget, usePalette } from "./theme";
@@ -7,11 +7,12 @@ import { fontSizes, spacing, touchTarget, usePalette } from "./theme";
 export function Heading({ children }: { children: string }) {
   const p = usePalette();
   const ref = useRef<React.ComponentRef<typeof Text>>(null);
-  useFocusEffect(
-    useCallback(() => {
-      focusHeading(ref);
-    }, []),
-  );
+  // Works inside a navigator (focus on every screen focus) and outside one (launch, configuration screens).
+  const navigation = useContext(NavigationContext);
+  useEffect(() => {
+    focusHeading(ref);
+    return navigation?.addListener("focus", () => focusHeading(ref));
+  }, [navigation]);
   return (
     <Text ref={ref} accessibilityRole="header" style={[styles.heading, { color: p.text }]}>
       {children}

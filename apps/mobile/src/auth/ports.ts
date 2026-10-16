@@ -23,7 +23,7 @@ export interface AuthPort {
   restore(): Promise<RestoreResult>;
   signIn(provider: Provider): Promise<SignInResult>;
   /** Ends this device's session (scope local), then purges local storage whatever the network says. */
-  signOut(): Promise<{ reachedServer: boolean }>;
+  signOut(): Promise<{ reachedServer: boolean; purged?: boolean }>;
   /** Clears local credentials without a network call (a refused refresh). */
   purge(): Promise<void>;
   getAccessToken(): Promise<string | null>;

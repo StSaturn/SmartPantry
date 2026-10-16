@@ -29,8 +29,43 @@ const ALLOWED_URL_SCHEMES = new Set([
 const FORBIDDEN_WORDS =
   /camera|location|contacts|microphone|notification|tracking|photo|bluetooth|calendar|health|speech|motion|faceid/i;
 
-/** @param {any} config output of `expo config --type introspect --json` */
-function checkNativeConfig(config) {
+/** Every Info.plist key the introspected configuration may contain (an allow-list, not a deny pattern). */
+const ALLOWED_PLIST_KEYS = new Set([
+  "CFBundleDevelopmentRegion",
+  "CFBundleExecutable",
+  "CFBundleIdentifier",
+  "CFBundleName",
+  "CFBundlePackageType",
+  "CFBundleInfoDictionaryVersion",
+  "CFBundleSignature",
+  "CFBundleShortVersionString",
+  "CFBundleVersion",
+  "CFBundleURLTypes",
+  "CFBundleDisplayName",
+  "CFBundleAllowMixedLocalizations",
+  "LSMinimumSystemVersion",
+  "LSRequiresIPhoneOS",
+  "UILaunchStoryboardName",
+  "UIRequiredDeviceCapabilities",
+  "UIViewControllerBasedStatusBarAppearance",
+  "UIStatusBarStyle",
+  "UIRequiresFullScreen",
+  "UISupportedInterfaceOrientations",
+  "UIUserInterfaceStyle",
+  "CADisableMinimumFrameDurationOnPhone",
+  "ITSAppUsesNonExemptEncryption",
+  "RCTMetroPort",
+  "NSAppTransportSecurity",
+  // development-client tooling (enumerated exceptions)
+  "NSLocalNetworkUsageDescription",
+  "NSBonjourServices",
+]);
+
+/**
+ * @param {any} config output of `expo config --type introspect --json`
+ * @param {{ cleartext: boolean }} variant whether the API address is plain http (development builds only)
+ */
+function checkNativeConfig(config, variant = { cleartext: false }) {
   const problems = [];
   const eq = (what, actual, expected) => {
     if (actual !== expected)
@@ -45,6 +80,8 @@ function checkNativeConfig(config) {
 
   const plist = config.ios?.infoPlist ?? {};
   for (const key of Object.keys(plist)) {
+    if (!ALLOWED_PLIST_KEYS.has(key))
+      problems.push(`ios Info.plist key not on the allow-list: ${key}`);
     if (/^NS.*UsageDescription$/.test(key) && !ALLOWED_USAGE_KEYS.has(key)) {
       problems.push(`ios usage description not allowed: ${key}`);
     }
@@ -54,13 +91,22 @@ function checkNativeConfig(config) {
   if (ats) {
     for (const k of Object.keys(ats)) {
       if (k === "NSAllowsArbitraryLoads" && ats[k] === false) continue;
-      if (k !== "NSAllowsLocalNetworking") problems.push(`ios ATS exception not allowed: ${k}`);
+      if (k === "NSAllowsLocalNetworking" && variant.cleartext) continue;
+      problems.push(`ios ATS exception not allowed: ${k}`);
     }
   }
   for (const entry of plist.CFBundleURLTypes ?? []) {
     for (const s of entry.CFBundleURLSchemes ?? []) {
       if (!ALLOWED_URL_SCHEMES.has(s)) problems.push(`ios URL scheme not allowed: ${s}`);
     }
+  }
+  // Android cleartext is a build property (not in the manifest introspection): check the plugin option.
+  const buildProps = (config.plugins ?? []).find(
+    (p) => Array.isArray(p) && p[0] === "expo-build-properties",
+  );
+  const cleartext = buildProps?.[1]?.android?.usesCleartextTraffic === true;
+  if (cleartext !== variant.cleartext) {
+    problems.push(`android usesCleartextTraffic is ${cleartext}, expected ${variant.cleartext}`);
   }
   for (const key of Object.keys(config.ios?.entitlements ?? {})) {
     if (!ALLOWED_ENTITLEMENTS.has(key)) problems.push(`ios entitlement not allowed: ${key}`);

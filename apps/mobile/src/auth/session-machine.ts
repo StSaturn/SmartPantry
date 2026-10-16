@@ -6,7 +6,14 @@ import type { Provider, RestoreResult, SignInResult } from "./ports";
  * fresh sign-in and on sign-out; a result that arrives for an older epoch is discarded.
  */
 export type SignedOutReason =
-  "none" | "expired" | "signed-out" | "signed-out-offline" | "sign-in-failed" | "offline";
+  | "none"
+  | "expired"
+  | "needs-sign-in"
+  | "signed-out"
+  | "signed-out-offline"
+  | "signed-out-incomplete"
+  | "sign-in-failed"
+  | "offline";
 
 export type SessionState =
   | { tag: "booting" }
@@ -14,7 +21,7 @@ export type SessionState =
   | { tag: "signed-out"; reason: SignedOutReason }
   | { tag: "signing-in"; provider: Provider }
   | { tag: "setting-up" }
-  | { tag: "setup-failed" }
+  | { tag: "setup-failed"; offline: boolean }
   | { tag: "ready" }
   | { tag: "needs-setup" }
   | { tag: "signing-out" };
@@ -34,9 +41,9 @@ export type SessionEvent =
   | { type: "BOOTSTRAP_RESULT"; epoch: number; result: BootstrapResult }
   | { type: "RETRY_SETUP" }
   | { type: "READ_DENIED" }
-  | { type: "SESSION_ENDED" }
+  | { type: "SESSION_ENDED"; reason?: "expired" | "needs-sign-in" }
   | { type: "SIGN_OUT" }
-  | { type: "SIGN_OUT_DONE"; epoch: number; reachedServer: boolean };
+  | { type: "SIGN_OUT_DONE"; epoch: number; reachedServer: boolean; purged?: boolean };
 
 export type SessionEffect =
   | { type: "restore" }
@@ -99,7 +106,7 @@ export function reduce(machine: Machine, event: SessionEvent): Step {
       if (event.result === "expired") {
         return to(machine, { tag: "signed-out", reason: "expired" }, [{ type: "purge" }]);
       }
-      return to(machine, { tag: "setup-failed" });
+      return to(machine, { tag: "setup-failed", offline: event.result === "offline" });
     }
     case "RETRY_SETUP":
       return state.tag === "setup-failed" || state.tag === "needs-setup"
@@ -110,7 +117,10 @@ export function reduce(machine: Machine, event: SessionEvent): Step {
     case "SESSION_ENDED":
       return state.tag === "ready" || state.tag === "setting-up" || state.tag === "needs-setup"
         ? {
-            machine: { state: { tag: "signed-out", reason: "expired" }, epoch: epoch + 1 },
+            machine: {
+              state: { tag: "signed-out", reason: event.reason ?? "expired" },
+              epoch: epoch + 1,
+            },
             effects: [{ type: "purge" }],
           }
         : stay(machine);
@@ -128,7 +138,12 @@ export function reduce(machine: Machine, event: SessionEvent): Step {
       if (state.tag !== "signing-out" || event.epoch !== epoch) return stay(machine);
       return to(machine, {
         tag: "signed-out",
-        reason: event.reachedServer ? "signed-out" : "signed-out-offline",
+        reason:
+          event.purged === false
+            ? "signed-out-incomplete"
+            : event.reachedServer
+              ? "signed-out"
+              : "signed-out-offline",
       });
   }
 }

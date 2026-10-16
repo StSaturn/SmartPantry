@@ -16,6 +16,14 @@ export class NetworkError extends Error {
   }
 }
 
+/** The server still refused a freshly renewed token: it could not verify it (not a sign-out). */
+export class SessionRejectedError extends Error {
+  constructor() {
+    super("rejected");
+    this.name = "SessionRejectedError";
+  }
+}
+
 export function mapApiError(error: unknown): ApiFailure {
   if (error instanceof TRPCClientError) {
     const code = (error.data as { code?: string } | null | undefined)?.code;

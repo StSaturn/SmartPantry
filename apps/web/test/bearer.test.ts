@@ -17,7 +17,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("parseBearer", () => {
   it("treats a missing header and other schemes as absent (cookie path)", () => {
-    for (const h of [null, undefined, "", "Basic abc", "Basic abc, Bearer x.y.z", "Bearerx a"]) {
+    for (const h of [null, undefined, "", "Basic abc", "Bearerx a", "Token bearer"]) {
       expect(parseBearer(h)).toEqual({ kind: "absent" });
     }
   });
@@ -26,8 +26,10 @@ describe("parseBearer", () => {
     expect(parseBearer("bearer a.b.c")).toEqual({ kind: "token", token: "a.b.c" });
     expect(parseBearer("BEARER a.b.c")).toEqual({ kind: "token", token: "a.b.c" });
   });
-  it("calls every other Bearer shape malformed", () => {
+  it("calls every other Bearer shape malformed, including a Bearer line behind another scheme", () => {
     for (const h of [
+      "Basic abc, Bearer x.y.z",
+      "Basic abc,bearer x.y.z",
       "Bearer",
       "Bearer ",
       "Bearer  a.b.c",

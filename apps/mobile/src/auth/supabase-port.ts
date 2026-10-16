@@ -47,8 +47,9 @@ function within<T>(work: Promise<T>, ms: number): Promise<T> {
   return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 }
 
-const isRetryable = (e: { name?: string } | null | undefined) =>
-  e?.name === "AuthRetryableFetchError";
+/** auth-js treats only 500 to 530 as retryable; a 429 is rate limiting, never proof the session is gone. */
+const isRetryable = (e: { name?: string; status?: number | undefined } | null | undefined) =>
+  e?.name === "AuthRetryableFetchError" || e?.status === 429;
 
 /** The single Supabase client of the app and the only place that talks to it (lint-enforced). */
 export function createSupabaseAuthPort(deps: AuthPortDeps): SupabaseAuthPort {
@@ -102,16 +103,22 @@ export function createSupabaseAuthPort(deps: AuthPortDeps): SupabaseAuthPort {
     },
     async signOut() {
       let reachedServer = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        const timeout = new Promise<"timeout">((r) => setTimeout(() => r("timeout"), timeoutMs));
+        const timeout = new Promise<"timeout">((r) => {
+          timer = setTimeout(() => r("timeout"), timeoutMs);
+        });
         const outcome = await Promise.race([client.auth.signOut({ scope: "local" }), timeout]);
         reachedServer = outcome !== "timeout" && !outcome.error;
       } catch {
         reachedServer = false;
+      } finally {
+        clearTimeout(timer);
       }
       await client.auth.stopAutoRefresh().catch(() => undefined);
-      await deps.chunks.purgeAll();
-      return { reachedServer };
+      // A failed purge is retried once and then reported, never shown as a clean sign-out.
+      const purged = (await deps.chunks.purgeAll()) || (await deps.chunks.purgeAll());
+      return { reachedServer, purged };
     },
     async purge() {
       await deps.chunks.purgeAll();

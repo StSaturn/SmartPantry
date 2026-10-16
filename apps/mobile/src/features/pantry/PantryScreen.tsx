@@ -18,7 +18,7 @@ export function PantryScreen() {
         return rows.length === 0 ? (
           <Message kind="status">{PANTRY_EMPTY}</Message>
         ) : (
-          <List label={`Pantry, ${rows.length} items`}>
+          <List label={`Pantry, ${rows.length} ${rows.length === 1 ? "item" : "items"}`}>
             {rows.map((r) => (
               <Row key={r.id} label={r.label} lines={r.lines} />
             ))}

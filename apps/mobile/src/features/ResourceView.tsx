@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { Body, Button, Heading, Message } from "../ui/components";
+import { ViewBoundary } from "./ViewBoundary";
 import { spacing, usePalette } from "../ui/theme";
 import { ERROR_TEXT, OFFLINE_TEXT, type ResourceState } from "./use-resource";
 
@@ -43,9 +44,18 @@ export function ResourceView<T>({
           ) : null}
         </View>
       ) : null}
-      {state.status === "ready" ? children(state.data) : null}
+      {state.status === "ready" ? (
+        <ViewBoundary resetKey={state} onRetry={onReload}>
+          <Render render={children} data={state.data} />
+        </ViewBoundary>
+      ) : null}
     </ScrollView>
   );
 }
 
 export { Body };
+
+/** Calls the view function inside the boundary, so a throw while building rows is caught there. */
+function Render<T>({ render, data }: { render: (data: T) => ReactNode; data: T }) {
+  return <>{render(data)}</>;
+}

@@ -51,10 +51,15 @@ for (const p of ["ios", "android"])
   if (!platforms.has(p)) problems.push(`${p}: no source map found`);
 
 for (const apiUrl of ["", "http://localhost:3000"]) {
+  const cleartext = apiUrl.startsWith("http://");
   const config = JSON.parse(
     run(["expo", "config", "--type", "introspect", "--json"], { EXPO_PUBLIC_API_BASE_URL: apiUrl }),
   );
-  problems.push(...checkNativeConfig(config));
+  problems.push(
+    ...checkNativeConfig(config, { cleartext }).map(
+      (p) => `${cleartext ? "http" : "https"} variant: ${p}`,
+    ),
+  );
 }
 
 if (problems.length > 0) {

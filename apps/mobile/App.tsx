@@ -6,32 +6,36 @@ import { nativeAppVersion } from "./src/auth/native-bindings";
 import { readConfig } from "./src/config/env";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { SessionProvider } from "./src/navigation/session-context";
-import { ConfigMissingScreen, LaunchScreen } from "./src/screens/screens";
-
-const config = readConfig();
+import { ConfigMissingScreen, LaunchScreen, StartupFailedScreen } from "./src/screens/screens";
 
 export default function App() {
+  const [config] = useState(readConfig);
   const [wiring, setWiring] = useState<Wiring | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!config) return;
     let stop: (() => void) | undefined;
     let cancelled = false;
-    void wire(config).then((w) => {
-      if (cancelled) return;
-      stop = w.auth.startLifecycle();
-      w.controller.start();
-      setWiring(w);
-    });
+    void wire(config)
+      .then((w) => {
+        if (cancelled) return;
+        stop = w.auth.startLifecycle();
+        w.controller.start();
+        setWiring(w);
+      })
+      .catch(() => setFailed(true));
     return () => {
       cancelled = true;
       stop?.();
     };
-  }, []);
+  }, [config]);
 
   return (
     <SafeAreaProvider>
       {!config ? (
         <ConfigMissingScreen />
+      ) : failed ? (
+        <StartupFailedScreen />
       ) : !wiring ? (
         <LaunchScreen />
       ) : (

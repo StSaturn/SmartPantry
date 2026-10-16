@@ -1,3 +1,4 @@
+import { useNavigation } from "@react-navigation/native";
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { announce } from "../a11y/announce";
@@ -60,6 +61,17 @@ export function OfflineLaunchScreen() {
   );
 }
 
+export function StartupFailedScreen() {
+  return (
+    <Screen>
+      <Heading>Pantry (internal)</Heading>
+      <Message kind="alert">
+        Something went wrong starting the app. Close it and open it again.
+      </Message>
+    </Screen>
+  );
+}
+
 export function ConfigMissingScreen() {
   return (
     <Screen>
@@ -74,6 +86,11 @@ export function ConfigMissingScreen() {
 const REASON_TEXT: Record<SignedOutReason, { kind: "alert" | "status"; text: string } | null> = {
   none: null,
   expired: { kind: "alert", text: EXPIRED_TEXT },
+  "needs-sign-in": { kind: "alert", text: "Sign in to continue" },
+  "signed-out-incomplete": {
+    kind: "alert",
+    text: "Signed out, but this device could not clear its saved sign-in. Close and reopen the app, then sign out again.",
+  },
   "signed-out": { kind: "status", text: "You signed out." },
   "signed-out-offline": { kind: "status", text: "Signed out on this device" },
   "sign-in-failed": { kind: "alert", text: SIGN_IN_FAILED_TEXT },
@@ -131,18 +148,18 @@ export function AccountSetupScreen() {
   const state = useSessionState();
   const dispatch = useDispatch();
   const failed = state.tag === "setup-failed";
+  // Offline setup uses the No connection wording (AC20); the session is kept either way.
+  const failedText =
+    state.tag === "setup-failed" && state.offline ? OFFLINE_SIGN_IN_TEXT : SETUP_FAILED_TEXT;
   useEffect(() => {
-    announce(
-      failed ? SETUP_FAILED_TEXT : "Setting up your account…",
-      failed ? "assertive" : "polite",
-    );
-  }, [failed]);
+    announce(failed ? failedText : "Setting up your account…", failed ? "assertive" : "polite");
+  }, [failed, failedText]);
   return (
     <Screen>
       <Heading>Account setup</Heading>
       {failed ? (
         <>
-          <Message kind="alert">{SETUP_FAILED_TEXT}</Message>
+          <Message kind="alert">{failedText}</Message>
           <Button label="Try again" primary onPress={() => dispatch({ type: "RETRY_SETUP" })} />
           <Button label="Sign out" onPress={() => dispatch({ type: "SIGN_OUT" })} />
         </>
@@ -182,6 +199,7 @@ export function accountLines(info: AccountInfo): { signedInWith: string; separat
 export function AccountScreen() {
   const dispatch = useDispatch();
   const { auth, appVersion } = useSessionContext();
+  const navigation = useNavigation();
   const [info, setInfo] = useState<AccountInfo | null>(null);
   useEffect(() => {
     let live = true;
@@ -194,6 +212,7 @@ export function AccountScreen() {
   return (
     <Screen>
       <Heading>Account</Heading>
+      <Button label="Close" onPress={() => navigation.goBack()} />
       {lines ? <Body>{lines.signedInWith}</Body> : null}
       {lines?.separate ? <Message kind="notice">{lines.separate}</Message> : null}
       <Body muted>{WEB_NOTE}</Body>

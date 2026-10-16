@@ -25,6 +25,63 @@ if (process.argv.includes("--list")) {
   console.log("H13 H1 H2 H3 H4 H5 H6a H7 H8 H10 H9 H12 H6b H11");
   process.exit(0);
 }
+// H12 only (no users are created): PROBE_H12_USER_ID=<auth user id> PROBE_H12_PROVIDER=google|apple prints the KEY NAMES
+// the auth service stored for a real sign-in identity and diffs them against the expected sets (design note 8.1, Q10).
+const H12_EXPECTED = {
+  google: [
+    "iss",
+    "sub",
+    "name",
+    "full_name",
+    "picture",
+    "avatar_url",
+    "provider_id",
+    "email",
+    "email_verified",
+  ],
+  apple: [
+    "iss",
+    "sub",
+    "provider_id",
+    "email",
+    "email_verified",
+    "is_private_email",
+    "auth_time",
+    "transfer_sub",
+  ],
+};
+if (process.env.PROBE_H12_USER_ID) {
+  const need = ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SECRET_KEY"].filter((k) => !process.env[k]);
+  const expected = H12_EXPECTED[process.env.PROBE_H12_PROVIDER ?? ""];
+  if (need.length || !expected) {
+    console.error(`H12 needs ${need.join(", ")} and PROBE_H12_PROVIDER=google|apple`);
+    process.exit(2);
+  }
+  const admin12 = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SECRET_KEY,
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+    },
+  );
+  const got = await admin12.auth.admin.getUserById(process.env.PROBE_H12_USER_ID);
+  if (got.error || !got.data?.user) {
+    console.error("H12: user not found");
+    process.exit(2);
+  }
+  const names = new Set([
+    ...Object.keys(got.data.user.user_metadata ?? {}),
+    ...(got.data.user.identities ?? []).flatMap((i) => Object.keys(i.identity_data ?? {})),
+  ]);
+  const extras = [...names].filter((k) => !expected.includes(k)).sort();
+  console.log(`INFO H12 keys: [${[...names].sort().join(", ")}]`);
+  console.log(
+    extras.length
+      ? `FAIL H12 extra keys (report to the founder): [${extras.join(", ")}]`
+      : "PASS H12 no keys beyond the expected set",
+  );
+  process.exit(extras.length ? 1 : 0);
+}
 const missing = REQUIRED.filter((k) => !process.env[k]);
 if (missing.length) {
   console.error(`Missing environment: ${missing.join(", ")}`);
@@ -60,7 +117,13 @@ const TABLES = [
   "public.preference_profiles",
   "public.storage_locations",
   "public.pantry_items",
-  "public.shopping_items",
+  "public.shopping_lists",
+  "public.shopping_list_items",
+  "public.inventory_events",
+  "public.recipes",
+  "public.recipe_versions",
+  "public.household_equipment",
+  "public.dietary_restrictions",
 ];
 async function counts() {
   const out = {};
@@ -113,6 +176,32 @@ async function signIn(tag) {
   users[tag].refresh = data.session.refresh_token;
 }
 const claims = (jwt) => JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString("utf8"));
+
+let cleaned = false;
+async function cleanup() {
+  if (cleaned) return;
+  cleaned = true;
+  // H11: cleanup. Households first (households.created_by has no cascade), then the auth users.
+  const ids = Object.values(users).map((u) => u.id);
+  try {
+    await sql`delete from public.households where created_by in (select id from public.user_profiles where auth_user_id = any(${ids}))`;
+  } catch {
+    console.log("WARN cleanup: household delete failed; delete by run label manually");
+  }
+  for (const u of Object.values(users)) {
+    if (u.deleted) continue;
+    const r = await admin.auth.admin.deleteUser(u.id).catch(() => ({ error: true }));
+    if (r.error)
+      console.log("WARN cleanup: a user delete failed; list by run label and delete manually");
+  }
+}
+// Ctrl-C during the long H6(b) wait must not leave users, households or rows behind.
+for (const sig of ["SIGINT", "SIGTERM"]) {
+  process.on(sig, () => {
+    console.log(`WARN ${sig}: cleaning up before exit`);
+    void cleanup().finally(() => process.exit(130));
+  });
+}
 
 let before;
 try {
@@ -170,6 +259,50 @@ try {
     });
     step(`H3 seed ${tag}`, made.status === 200 && shop.status === 200);
   }
+
+  // H3 (AC15a): household A gets an equipment-gated recipe (oven unavailable, recipe requires it) and a dietary
+  // exclusion matching a second recipe, so equipmentHiddenCount, exclusionCount and hiddenCount are non-zero.
+  const a3 = [
+    await call("equipment.set", {
+      token: users.a.token,
+      method: "POST",
+      input: { typeId: "oven", state: "unavailable" },
+    }),
+    await call("recipes.create", {
+      token: users.a.token,
+      method: "POST",
+      input: {
+        title: `${RUN} a baked dish`,
+        baseServings: 2,
+        ingredients: [{ amount: "1 cup", name: "stuff" }],
+        steps: ["Cook {i1}."],
+        equipment: [{ typeId: "oven", requirement: "required" }],
+      },
+    }),
+    await call("preferences.addRestriction", {
+      token: users.a.token,
+      method: "POST",
+      input: { kind: "allergy", label: "Sesame" },
+    }),
+    await call("recipes.create", {
+      token: users.a.token,
+      method: "POST",
+      input: {
+        title: `${RUN} a sesame dish`,
+        baseServings: 2,
+        ingredients: [{ amount: "1 tbsp", name: "sesame oil" }],
+        steps: ["Use {i1}."],
+      },
+    }),
+  ];
+  const sug = await call("suggestions.list", { token: users.a.token, input: {} });
+  step(
+    "H3 AC15a counts are non-zero",
+    a3.every((r) => r.status === 200) &&
+      sug.data?.equipmentHiddenCount > 0 &&
+      sug.data?.exclusionCount > 0 &&
+      sug.data?.hiddenCount > 0,
+  );
 
   // H4: each user sees only their own rows; same shape as the cookie path.
   for (const [mine, theirs] of [
@@ -291,19 +424,7 @@ try {
     );
   }
 } finally {
-  // H11: cleanup. Households first (households.created_by has no cascade), then the auth users.
-  const ids = Object.values(users).map((u) => u.id);
-  try {
-    await sql`delete from public.households where created_by in (select id from public.user_profiles where auth_user_id = any(${ids}))`;
-  } catch {
-    console.log("WARN cleanup: household delete failed; delete by run label manually");
-  }
-  for (const u of Object.values(users)) {
-    if (u.deleted) continue;
-    const r = await admin.auth.admin.deleteUser(u.id).catch(() => ({ error: true }));
-    if (r.error)
-      console.log("WARN cleanup: a user delete failed; list by run label and delete manually");
-  }
+  await cleanup();
   if (before) {
     const after = await counts();
     const diff = Object.keys(before).filter((k) => before[k] !== after[k]);

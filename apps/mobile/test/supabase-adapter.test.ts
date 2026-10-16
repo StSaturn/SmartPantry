@@ -181,7 +181,7 @@ describe("real supabase-js with the chunk store and a stub network (Q5)", () => 
     const b = await open({ expiresAt: nowSec() + 3000 });
     await b.fake.setItemAsync(PROVIDER_HINT_KEY, "google");
     b.net.handler = async () => reply(204);
-    expect(await b.port.signOut()).toEqual({ reachedServer: true });
+    expect(await b.port.signOut()).toEqual({ reachedServer: true, purged: true });
     expect(
       b.net.urls.some((u) => u.startsWith("/auth/v1/logout") && u.includes("scope=local")),
     ).toBe(true);
@@ -192,13 +192,13 @@ describe("real supabase-js with the chunk store and a stub network (Q5)", () => 
     off.net.handler = async () => {
       throw new TypeError("Network request failed");
     };
-    expect(await off.port.signOut()).toEqual({ reachedServer: false });
+    expect(await off.port.signOut()).toEqual({ reachedServer: false, purged: true });
     expect(off.fake.data.size).toBe(0);
     await live!.client.auth.stopAutoRefresh();
 
     const slow = await open({ expiresAt: nowSec() + 3000, signOutTimeoutMs: 20 });
     slow.net.handler = () => new Promise<Response>(() => undefined);
-    expect(await slow.port.signOut()).toEqual({ reachedServer: false });
+    expect(await slow.port.signOut()).toEqual({ reachedServer: false, purged: true });
     expect(slow.fake.data.size).toBe(0);
   });
   it("a token read that fails for a network reason throws instead of reporting no session", async () => {
@@ -221,6 +221,33 @@ describe("real supabase-js with the chunk store and a stub network (Q5)", () => 
     b.net.handler = async () => refreshedOk(1);
     await b.port.refresh();
     expect([...b.fake.data.keys()].every((k) => k.startsWith("sp.auth.v1"))).toBe(true);
+  });
+});
+
+describe("no token, email, or content is logged on error branches (AC12, Q13)", () => {
+  it("refused refresh, offline refresh, failed sign-out", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) =>
+      jest.spyOn(console, m).mockImplementation(() => undefined),
+    );
+    const refused = await open();
+    refused.net.handler = async () =>
+      reply(400, { code: "refresh_token_not_found", message: "Invalid Refresh Token" });
+    await refused.port.restore();
+    await live!.client.auth.stopAutoRefresh();
+    const off = await open({ expiresAt: nowSec() + 3000 });
+    await whileOffline(off, () => off.port.refresh());
+    await live!.client.auth.stopAutoRefresh();
+    const failing = await open({ expiresAt: nowSec() + 3000 });
+    failing.net.handler = async () => reply(500, { message: "server exploded" });
+    await failing.port.signOut();
+    const logged = spies
+      .flatMap((s) => s.mock.calls)
+      .flat()
+      .map((a) => (a instanceof Error ? `${a.name} ${a.message} ${JSON.stringify(a)}` : String(a)))
+      .join("\n");
+    for (const secret of [SENTINEL_EMAIL, OLD_ACCESS, OLD_REFRESH])
+      expect(logged).not.toContain(secret);
+    spies.forEach((s) => s.mockRestore());
   });
 });
 
