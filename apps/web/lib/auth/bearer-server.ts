@@ -35,6 +35,7 @@ export const verifyAccessToken: VerifyAccessToken = (jwt) => {
     verifier ??= build();
     return verifier.verify(jwt);
   } catch {
+    console.error("bearer verifier unavailable"); // fixed text: nothing from the request
     return Promise.resolve({ ok: false });
   }
 };

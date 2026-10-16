@@ -32,6 +32,10 @@ if (missing.length) {
 }
 const { NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: pub } = process.env;
 const api = process.env.API_BASE_URL.replace(/\/$/, "");
+if (!/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(api)) {
+  console.error("API_BASE_URL must be a loopback http address: no token may cross a LAN or tunnel");
+  process.exit(2);
+}
 const RUN = `qa-012-${new Date().toISOString().slice(0, 10)}-${randomBytes(3).toString("hex")}`;
 const admin = createClient(url, process.env.SUPABASE_SECRET_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -39,6 +43,7 @@ const admin = createClient(url, process.env.SUPABASE_SECRET_KEY, {
 const sql = postgres(process.env.DATABASE_URL, { max: 1, prepare: false });
 
 const results = [];
+let skipped = 0;
 const step = (id, ok, note = "") => {
   results.push({ id, ok });
   console.log(`${ok ? "PASS" : "FAIL"} ${id}${note ? ` ${note}` : ""}`);
@@ -140,7 +145,6 @@ try {
   const b1 = await call("account.bootstrap", { token: users.a.token, method: "POST" });
   const b2 = await call("account.bootstrap", { token: users.a.token, method: "POST" });
   const bb = await call("account.bootstrap", { token: users.b.token, method: "POST" });
-  await call("account.bootstrap", { token: users.c.token, method: "POST" }); // C needs a household to delete
   step(
     "H2 bootstrap A, B, idempotent",
     b1.status === 200 &&
@@ -205,7 +209,7 @@ try {
       bootJunk.message === "SIGNED_OUT",
   );
   const delBefore = await counts();
-  const del = await admin.auth.admin.deleteUser(users.c.id);
+  const del = await admin.auth.admin.deleteUser(users.c.id); // C never bootstrapped, so no household blocks the delete
   const cRead = await call("pantry.list", { token: users.c.token, input: {} });
   const cBoot = await call("account.bootstrap", { token: users.c.token, method: "POST" });
   const delAfter = await counts();
@@ -218,7 +222,7 @@ try {
       delAfter["public.households"] === delBefore["public.households"],
     `read=${cRead.status} bootstrap=${cBoot.status}`,
   );
-  users.c.deleted = true;
+  if (!del.error) users.c.deleted = true;
 
   // H7: A against B's data. The mobile allow-list has no by-id reads, so confirm A never sees B.
   const aAll = JSON.stringify([
@@ -272,7 +276,8 @@ try {
 
   // H6(b): finish the held token by waiting for its natural expiry (about an hour), unless skipped.
   if (process.env.PROBE_SKIP_H6B === "1") {
-    info("H6b", "SKIPPED by PROBE_SKIP_H6B; this step must still be recorded before Closure");
+    skipped += 1;
+    console.log("SKIP H6b (PROBE_SKIP_H6B): this step must still be recorded before Closure");
   } else {
     const wait = hc.exp * 1000 - Date.now() + 5000;
     if (wait > 0) {
@@ -286,14 +291,18 @@ try {
     );
   }
 } finally {
-  // H11: cleanup. Delete users (cascades household data), then recount against H1.
+  // H11: cleanup. Households first (households.created_by has no cascade), then the auth users.
+  const ids = Object.values(users).map((u) => u.id);
+  try {
+    await sql`delete from public.households where created_by in (select id from public.user_profiles where auth_user_id = any(${ids}))`;
+  } catch {
+    console.log("WARN cleanup: household delete failed; delete by run label manually");
+  }
   for (const u of Object.values(users)) {
     if (u.deleted) continue;
-    try {
-      await admin.auth.admin.deleteUser(u.id);
-    } catch {
+    const r = await admin.auth.admin.deleteUser(u.id).catch(() => ({ error: true }));
+    if (r.error)
       console.log("WARN cleanup: a user delete failed; list by run label and delete manually");
-    }
   }
   if (before) {
     const after = await counts();
@@ -307,5 +316,5 @@ try {
   await sql.end();
 }
 const failed = results.filter((r) => !r.ok);
-console.log(`${results.length - failed.length}/${results.length} passed`);
-process.exit(failed.length ? 1 : 0);
+console.log(`${results.length - failed.length}/${results.length} passed, ${skipped} skipped`);
+process.exit(failed.length || skipped ? 1 : 0);

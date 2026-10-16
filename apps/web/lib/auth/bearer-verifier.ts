@@ -113,8 +113,11 @@ export function classifyUserResponse(response: {
   const { data, error } = response;
   if (error) {
     const status = typeof error.status === "number" ? error.status : 0;
-    const retryable = error.name === "AuthRetryableFetchError" || status === 0 || status >= 500;
-    return retryable ? { kind: "unavailable" } : { kind: "rejected" };
+    // Only these mean "this token is not good". 429, 408, 5xx and network errors say nothing about it.
+    const definitive = [400, 401, 403, 404, 422].includes(status);
+    return definitive && error.name !== "AuthRetryableFetchError"
+      ? { kind: "rejected" }
+      : { kind: "unavailable" };
   }
   const id = data?.user?.id;
   return typeof id === "string" && id.length > 0

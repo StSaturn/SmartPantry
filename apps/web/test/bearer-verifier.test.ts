@@ -71,6 +71,7 @@ describe("bearer verifier hardening (Q2)", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(await pending).toEqual({ ok: false });
     expect(v.stats().cached).toBe(0);
+    expect(v.stats().inFlight).toBe(1); // the slot is held until the vendor call really settles
     resolve({ kind: "user", userId: "late" }); // the late answer is ignored
     await vi.advanceTimersByTimeAsync(0);
     expect(v.stats().inFlight).toBe(0);
@@ -137,6 +138,14 @@ describe("classifyUserResponse", () => {
     expect(classifyUserResponse({ error: { status: 403, name: "AuthApiError" } })).toEqual({
       kind: "rejected",
     });
+    for (const status of [408, 429, 418]) {
+      expect(
+        classifyUserResponse({ error: { status, name: "AuthApiError" } }),
+        String(status),
+      ).toEqual({
+        kind: "unavailable",
+      });
+    }
     expect(classifyUserResponse({ error: { status: 500, name: "AuthApiError" } })).toEqual({
       kind: "unavailable",
     });
