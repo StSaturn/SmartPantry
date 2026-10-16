@@ -1,0 +1,35 @@
+import { TRPCClientError } from "@trpc/client";
+
+/** What a screen needs to know about a failed call. Never carries server text. */
+export type ApiFailure =
+  | { kind: "signed-out" }
+  | { kind: "expired" }
+  | { kind: "denied" }
+  | { kind: "offline" }
+  | { kind: "unknown" };
+
+/** A fetch that never reached a server (the wrapped client's own marker). */
+export class NetworkError extends Error {
+  constructor() {
+    super("network");
+    this.name = "NetworkError";
+  }
+}
+
+export function mapApiError(error: unknown): ApiFailure {
+  if (error instanceof TRPCClientError) {
+    const code = (error.data as { code?: string } | null | undefined)?.code;
+    if (code === "UNAUTHORIZED") {
+      return error.message === "SESSION_EXPIRED" ? { kind: "expired" } : { kind: "signed-out" };
+    }
+    if (code === "FORBIDDEN" && error.message === "NO_HOUSEHOLD") return { kind: "denied" };
+    // No server answer at all: our fetch wrapper's network error (or the runtime's) is the cause.
+    const cause = error.cause;
+    if (!code && (cause instanceof NetworkError || cause instanceof TypeError)) {
+      return { kind: "offline" };
+    }
+    return { kind: "unknown" };
+  }
+  if (error instanceof NetworkError || error instanceof TypeError) return { kind: "offline" };
+  return { kind: "unknown" };
+}

@@ -23,6 +23,91 @@ const domainForbidden = [
   "@smartpantry/mobile",
 ];
 
+// Task 012: mobile bundle separation (design note section 7, layer 1). The router type graph is
+// imported as types only; server-only packages never. Each concern is limited to its folder.
+const mobileNever = [
+  "drizzle-orm",
+  "postgres",
+  "pg",
+  "server-only",
+  "next",
+  "@supabase/ssr",
+  "@react-native-async-storage/async-storage",
+].map((name) => ({
+  name,
+  message: "Not allowed in the mobile app (server-only or unprotected storage).",
+}));
+
+const mobileTypeOnly = ["@smartpantry/api", "@smartpantry/database"].map((name) => ({
+  name,
+  allowTypeImports: true,
+  message: "The mobile app may import server packages as types only (`import type`).",
+}));
+
+const mobileFolderOnly = (allowedIn, names) =>
+  names
+    .filter((n) => n.folder !== allowedIn)
+    .map(({ name, folder }) => ({
+      name,
+      allowTypeImports: true,
+      message: `Import ${name} only in apps/mobile/src/${folder}/.`,
+    }));
+
+const mobileFolderPackages = [
+  { name: "@trpc/client", folder: "api" },
+  { name: "@supabase/supabase-js", folder: "auth" },
+  { name: "expo-secure-store", folder: "auth" },
+];
+
+const mobileImports = (folder, { nodeAllowed = false } = {}) => [
+  "error",
+  {
+    paths: [...mobileNever, ...mobileTypeOnly, ...mobileFolderOnly(folder, mobileFolderPackages)],
+    ...(nodeAllowed
+      ? {}
+      : {
+          patterns: [{ group: ["node:*"], message: "node: modules are not available in the app." }],
+        }),
+  },
+];
+
+const COLOR_LITERAL = "^(#[0-9a-fA-F]{3,8}|(rgb|hsl)a?\\(.*)$";
+const mobileSyntax = {
+  env: [
+    {
+      selector:
+        "MemberExpression[object.object.name='process'][object.property.name='env']:not([property.name=/^EXPO_PUBLIC_/])",
+      message: "Only process.env.EXPO_PUBLIC_* may be read.",
+    },
+    {
+      selector: ":not(MemberExpression) > Identifier[name='process']",
+      message: "Only process.env.EXPO_PUBLIC_* may be read.",
+    },
+    {
+      selector: "MemberExpression[object.name='process']:not([property.name='env'])",
+      message: "Only process.env.EXPO_PUBLIC_* may be read.",
+    },
+  ],
+  fontScaling: [
+    {
+      selector: "JSXAttribute[name.name=/^(allowFontScaling|maxFontSizeMultiplier)$/]",
+      message:
+        "Text scaling follows the system setting; never set allowFontScaling or maxFontSizeMultiplier.",
+    },
+    {
+      selector: "Property[key.name=/^(allowFontScaling|maxFontSizeMultiplier)$/]",
+      message:
+        "Text scaling follows the system setting; never set allowFontScaling or maxFontSizeMultiplier.",
+    },
+  ],
+  colors: [
+    {
+      selector: `Literal[value=/${COLOR_LITERAL}/]`,
+      message: "Colors are defined only in src/ui/theme.ts.",
+    },
+  ],
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -49,6 +134,14 @@ export default tseslint.config(
     },
   },
   {
+    // CommonJS tooling files (Babel, Jest, build gates) run under Node.
+    files: ["**/*.cjs", "apps/mobile/*.js"],
+    languageOptions: {
+      sourceType: "commonjs",
+      globals: { module: "writable", require: "readonly", process: "readonly" },
+    },
+  },
+  {
     // Release Manager scripts run under Node directly.
     files: ["**/scripts/**/*.mjs"],
     languageOptions: {
@@ -59,6 +152,43 @@ export default tseslint.config(
         Buffer: "readonly",
         setTimeout: "readonly",
       },
+    },
+  },
+  {
+    files: ["apps/mobile/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": mobileImports(""),
+      "no-restricted-syntax": [
+        "error",
+        ...mobileSyntax.env,
+        ...mobileSyntax.fontScaling,
+        ...mobileSyntax.colors,
+      ],
+    },
+  },
+  {
+    files: ["apps/mobile/src/api/**/*.{ts,tsx}"],
+    rules: { "@typescript-eslint/no-restricted-imports": mobileImports("api") },
+  },
+  {
+    files: ["apps/mobile/src/auth/**/*.{ts,tsx}"],
+    rules: { "@typescript-eslint/no-restricted-imports": mobileImports("auth") },
+  },
+  {
+    files: ["apps/mobile/src/ui/theme.ts"],
+    rules: {
+      "no-restricted-syntax": ["error", ...mobileSyntax.env, ...mobileSyntax.fontScaling],
+    },
+  },
+  {
+    // Tests may use Node modules and the real libraries; server-only packages stay forbidden.
+    files: ["apps/mobile/test/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        { paths: [...mobileNever, ...mobileTypeOnly] },
+      ],
+      "no-restricted-syntax": ["error", ...mobileSyntax.fontScaling],
     },
   },
   {
