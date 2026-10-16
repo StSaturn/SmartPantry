@@ -92,6 +92,7 @@ describe("launch (Launch row)", () => {
       await screen.findByText("No connection. Check your connection and try again."),
     ).toBeTruthy();
     expect(screen.queryByText("Flour 2 lb · 907.18 g")).toBeNull();
+    expect(screen.getByText("If this keeps failing, close and reopen the app.")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("header", { name: "Pantry" })).toBeTruthy();
   });

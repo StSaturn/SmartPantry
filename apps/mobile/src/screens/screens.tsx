@@ -56,6 +56,7 @@ export function OfflineLaunchScreen() {
     <Screen>
       <Heading>Pantry (internal)</Heading>
       <Message kind="alert">{OFFLINE_SIGN_IN_TEXT}</Message>
+      <Body muted>If this keeps failing, close and reopen the app.</Body>
       <Button label="Retry" onPress={() => dispatch({ type: "RETRY_LAUNCH" })} />
     </Screen>
   );
