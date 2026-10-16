@@ -501,6 +501,80 @@ Verdict: PASS WITH CHANGES (4 High, 8 Medium, 3 Low), corrected in one docs pass
 
 Pass-wording amendments (QA Q9, applied to the Specification): AC5 and AC11 "may remain accepted until expiry" is superseded by ADR 0004: a token of an ended session or deleted user is expected to be rejected at once (when the sign-out request reached the server); acceptance is a hosted deviation for the Technical Lead and Portfolio PM, not a pass. Effective once the founder accepts ADR 0004.
 
+## Implementation record (Gate 4, 2026-10-16)
+
+Branch `task-012-implementation`, started from `main` at `e702929` (PR #21 merge). Scope: the approved design and ADR 0004 only. No migration, no change under `packages/api`, `packages/domain`, or `packages/database`; the only `packages/*` file touched is the shared ESLint config (`packages/config/eslint.mjs`, mobile guard blocks) and a test script in `packages/config`. Locks unchanged: migration none (0011 unreserved), API contract owner none, non-schema slot held. No provider account, credential, accepted term, enrollment, hosted change, store submission, or public build exists or was made. PR #20 and the draft record PR #22 are untouched and unmerged.
+
+### What was built
+
+- Server slice (reviewed first, separately, before any client code): `apps/web/lib/auth/bearer.ts` (pure resolver), `bearer-verifier.ts` (timeout, failure-only cache, concurrency cap, vendor response classifier), `bearer-server.ts` (server-only wiring, one stateless client), `lib/trpc-context-core.ts` and `lib/trpc-context.ts`, `lib/trpc-handler.ts`, the route change, tests, the CI route probe, and the hosted probe script `apps/web/scripts/bearer-probe.mjs`. Production code is 302 gross lines and 221 code lines (blank and comment lines excluded), so the S4 "roughly 250 lines" budget was not exceeded and S4 is not re-armed. `Context`, `SessionState`, routers, `proxy.ts`, the cookie path, and every page are unchanged.
+- Mobile app `apps/mobile` (Expo SDK 58): config, chunked keystore storage with install marker, single Supabase client (PKCE, foreground-only auto refresh), Apple and Google adapters, session machine and controller, typed API client with the single-flight 401 handling, the four-procedure `AllowedApi`, view models, three read tabs and the Account sheet, sign-in, launch, setup, and needs-setup screens, theme tokens, announcements, build gates.
+- Tooling: Jest 30 with `jest-expo` 58 and React Native Testing Library 14 under `pnpm test`; `expo export` for both platforms plus the bundle-graph gate and the native-configuration gate under `pnpm build`; a mobile block in the shared ESLint config proved by a plain Node test (`packages/config/test`); the named secret scan (`apps/mobile/scripts/secret-scan.mjs`).
+
+### Local results at the implementation commit
+
+`pnpm check` passes. `pnpm test` passes: domain 427, database 159, API 506 (one skipped file as before), web 286 (was 246; new: bearer resolver, verifier, full-chain handler, parity), mobile 148, config 7. `pnpm build` passes (web production build; mobile two-platform export and both gates). `pnpm --filter @smartpantry/web e2e` passes 23 of 23 (22 existing plus the new route probe, Q4). `node apps/mobile/scripts/secret-scan.mjs` is clean. CI environment: `EXPO_NO_TELEMETRY=1` added to the workflow; the 15-minute limit is unchanged and the PR run measures cold install plus export (recorded in the Delivery record).
+
+### Re-proved spike claims (exit criterion of Implementation step 2)
+
+| Reported claim | Result in this implementation |
+| --- | --- |
+| Isolated pnpm install resolves the Expo tree | Passed (warm install a few seconds; cold CI install measured by the PR run) |
+| Jest 30 with `jest-expo` runs a render test and imports `@smartpantry/domain` source | Passed (the shell test, then the full mobile suite; the domain package is imported at runtime in view models) |
+| `jest-expo` peer / `expo install --check` suggests Jest 29.7 | Confirmed; Jest 30 is pinned and `jest` and `@types/jest` are listed in `expo.install.exclude` as a recorded vendor-check exception, so `expo install --check` passes |
+| Metro bundles iOS and Android with the domain source and no server module | Passed: `expo export` for both platforms (Hermes bytecode compiled), source-map scan finds the domain sources and zero denied modules |
+| A deliberate runtime import of a server package fails | Proved twice: the gate test feeds the checker a denied path for each deny-list entry and an empty map (fails); the lint test proves a runtime `@smartpantry/api` import is an error. The spike's Metro failure on `node:crypto` is not re-run as a separate experiment |
+| `tsc` passes only with Node types | Re-proved: `tsc --types jest` (no Node types) fails; with `types: ["node", "jest"]` it passes. The mobile lint block bounds the widening (no `node:` imports in `src`) |
+| `expo config --type introspect` runs headlessly | Passed, and is parsed by the native-configuration gate in `pnpm build` |
+| Plugin options remove unneeded permissions | `expo-secure-store` with `faceIDPermission: false` leaves no `NSFaceIDUsageDescription`; Android `blockedPermissions` removes storage and overlay permissions; the introspected Android permissions are `INTERNET` only |
+
+Found while doing this (recorded, not design deviations): (1) with no explicit setting the Expo default for development builds writes `NSAllowsArbitraryLoads: true` into the iOS config; `app.config.ts` now always sets App Transport Security explicitly (`NSAllowsArbitraryLoads: false`, or `NSAllowsLocalNetworking` only when the API address is plain http) and the gate rejects a broad exception. (2) auth-js 2.118 retries a failed refresh with back-off for up to about 30 seconds and then suppresses further refresh requests with the same refresh token for 60 seconds. The app stops waiting after 8 seconds and reports No connection (the session is kept); a Retry inside the 60-second window may report No connection again even if the network is back. Recorded as R-012-22 (Low). (3) The tab bar items expose role "button" with a selected state in React Navigation 7 (not a "tab" role); the selected state also has a weight and underline cue. Assistive-technology behavior is R8 (not run).
+
+### Acceptance criteria to evidence (draft traceability matrix; QA owns the final matrix)
+
+Files are under `apps/mobile/test` (Jest) unless marked W (`apps/web/test`, Vitest), E (`apps/web/e2e`, Playwright), C (`packages/config/test`). "Not run" means the evidence needs a device, an account, or the hosted project and carries the Q11 disposition.
+
+| AC | Evidence | Status |
+| --- | --- | --- |
+| AC1 | `screens.test.tsx` "account setup": one `account.bootstrap` after a fresh sign-in, lands on Pantry; `session-machine.test.ts` epoch/effect rows; real Google run | Automated pass; real run Not run (founder setup) |
+| AC2 | `screens.test.tsx` sign-in: no Apple button when unavailable (Android has no Apple dependency, `native-bindings.ts`); button when available; `providers.test.ts` Apple nonce (Q5) | Automated pass; real Apple run Not run (D1 enrollment) |
+| AC3 | W `bearer-handler.test.ts` "provisions through the bearer path once and idempotently"; `session-machine.test.ts` "never calls bootstrap on launch" | Pass |
+| AC4 | `account-theme.test.ts` (provider hint, relay, no email), `screens.test.tsx` account sheet; the web-email link case is vendor behavior | Automated pass; link case Not run (real run) |
+| AC5 | W `bearer.test.ts` resolution table, `bearer-handler.test.ts` denial run (no token, junk, expired claim, rejected token, two values; no data, no household created), E route probe; app messages in `screens.test.tsx`; hosted H5, H6 | Automated pass; hosted Not run |
+| AC6 | `api-client.test.ts` (401 then refresh then retry once; refused; offline; same token), `supabase-adapter.test.ts` (one refresh for concurrent reads; relaunch offline keeps the session), `screens.test.tsx` launch rows | Automated pass; hosted H6 Not run |
+| AC7 | W `bearer-handler.test.ts` two households through the real handler, the Q1 rows (verifier id beats a decoded `sub`, by-id probe, unprovisioned user) | Pass |
+| AC8 | W `bearer-handler.test.ts` (FORBIDDEN NO_HOUSEHOLD, zero rows); `screens.test.tsx` "NO_HOUSEHOLD shows the setup message" | Pass; hosted H8 Not run |
+| AC9 | `api-client.test.ts` "AC9" full scripted session; `allow-list.test.ts` (exactly four members, a five-member fixture fails, `.mutate(` once, no write control labels) | Pass |
+| AC10 | `session-machine.test.ts`, `screens.test.tsx` (dismissed: no error, no API call; failed; setup failure keeps the session, Try again, Sign out) | Pass |
+| AC11 | `supabase-adapter.test.ts` (scope=local request, purge of every key, offline and timed-out sign-out), `chunk-store.test.ts`, `screens.test.tsx` ("Signed out on this device"); hosted H9 including the offline variant | Automated pass; hosted Not run |
+| AC12 | `supabase-adapter.test.ts` no-log spy with sentinel email and tokens, W `bearer.test.ts` and `bearer-handler.test.ts` no-log spies, `guards.test.ts` (no analytics, crash, tracking, or async-storage dependency; secret scan), `chunk-store.test.ts` (keystore-only, key and size limits) | Pass |
+| AC13 to AC17, AC15a | `view-models.test.ts` (including exclusion and equipment-hidden counts, zero and non-zero hidden count, empty states, API order), `screens.test.tsx` | Pass |
+| AC18 to AC21 | `screens.test.tsx` (loading text and announcement, error with Retry and no technical text, offline with no earlier data, Refresh control) | Automated pass; slow-server and airplane-mode simulator run Not run (no simulator runtime) |
+| AC22 | `pnpm build` bundle gate; `guards.test.ts`; C `mobile-lint.test.mjs`; `view-models.test.ts` (order preserved, no decimal library, no arithmetic) | Pass |
+| AC23 | `pnpm build` native-configuration gate on the introspected config; `guards.test.ts` (permission-bearing config fails). `aapt2`/`plutil` on built artifacts (Q8) | Config pass; built-artifact dumps Not run (no native build) |
+| AC24 | W `mobile-parity.test.tsx` (web render to goldens) with `view-models.test.ts` | Pass; deliberate differences listed below |
+| AC25 | W full suite unchanged (existing 246 tests pass), `bearer-handler.test.ts` cookie rows (cookie resolver never runs with a Bearer header; runs without), E route probe; hosted H10 | Pass; hosted Not run |
+| AC26, AC27 | `accessibility.test.tsx` (names, 48 target both ways, list grouping, tab selected cue, no font-scaling opt-out), `account-theme.test.ts` (contrast of every pair, light and dark), C lint rules, announcement assertions in `screens.test.tsx`; simulator run at the largest text size and dark appearance | Automated pass; simulator run Not run |
+| AC28 | Not run, risk accepted (R8). Automated evidence above is compensating only | Never Pass |
+| AC29 | Final diff review, secret scan, `pnpm check`, `pnpm test`, `pnpm build`, no migration or `packages/api|domain|database` change | Pass at the commit |
+| AC30 | Exact-equality identifiers in the native-configuration gate; simulator, emulator, and internal install runs | Config pass; installs Not run |
+
+### Deliberate mobile versus web differences (AC24)
+
+Empty-state and "do it on the web" wording (mobile cannot link to a page); the empty-pantry banner text (no link); the exclusion note adds "Change your exclusions on the web"; hidden recipes are never listed or revealed (web offers a Show button); equipment-hidden recipes are counted, not listed; the checked state is a text line ("Checked" or "Not checked") instead of a checkbox; no per-recipe link, filters, or servings control; sign-in wording follows T012-D6; the Account sheet states the separate-account note.
+
+### Assumptions and Unverified items (Q11 dispositions)
+
+- No iOS Simulator runtime and no Android SDK are installed on this machine, and installing them is a multi-gigabyte download that was not authorized. So no simulator or emulator run, native build, `aapt2` or `plutil` dump, install-time semantics check, Hermes storage behavior check, LAN reachability check (R-012-19), or largest-text-size and dark-appearance run was possible. Each stays Unverified with this reason; Closure is blocked for any that affects an acceptance criterion until it is run or the founder accepts the risk in writing. The Hermes bytecode compile of the whole bundle succeeded.
+- URL support: the Expo runtime installs `URL` and `URLSearchParams` (`expo/src/winter/runtime.native.ts`, read in this session); the callback parser does not rely on them. Need for `react-native-url-polyfill` is Unverified until a device run; none was added.
+- The vendor behavior in ADR 0004 (the auth server refuses a token whose session ended or whose user was deleted) is read from source and is a hosted fact (H5, H9). The probe script `apps/web/scripts/bearer-probe.mjs` exists for the Release Manager; it was syntax-checked and reviewed but not run (it needs the service credential and a hosted project, which this session does not hold).
+- Real Apple and Google sign-in, H12 (stored metadata keys), and the AC4 web-email link case remain founder or designee actions after the provider setup.
+- Library behavior recorded: R-012-22 above. Server residual risk F6 (below).
+
+### Findings from the server-slice review (independent session, before any client code) and dispositions
+
+PASS WITH CHANGES. F1 High (hosted probe cleanup assumed households cascade; they do not, `households.created_by` has no cascade) fixed: the probe deletes the run's households first, checks every delete result, and never bootstraps the deleted-user probe user. F2 Medium (all 4xx were cached as rejections, including 429 and 408) fixed: only 400, 401, 403, 404, 422 are definitive and cached; everything else is unavailable and uncached, with test rows. F3 Low fixed: the probe refuses a non-loopback API address. F4 Low fixed: a skipped H6(b) is counted as skipped and fails the run. F5 Low fixed: a verifier construction failure logs one fixed line. F8 Low fixed: the test asserts the concurrency slot is held until the vendor call settles. F7 Low: S4 line count recorded above (221 code lines). F6 Low, accepted as a design tradeoff and recorded as R-012-23: 16 stuck vendor calls (each bounded by a 10 second abort) make every bearer request report `expired` briefly, so an unauthenticated sender of forged future-expiry tokens can degrade the mobile path; identical in-flight tokens are not coalesced; the web path has the same vendor dependency. Revisit with the first mobile write slice or if observed.
+
 ## Delivery record
 
 ```text

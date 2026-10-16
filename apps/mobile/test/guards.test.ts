@@ -164,8 +164,10 @@ describe("repository hygiene (AC12, Q13)", () => {
   it("the secret scanner finds seeded secrets and ignores clean text", () => {
     const fakeJwt = ["eyJhbGciOiJub25lIn0", "eyJzdWIiOiIxMjM0NTYifQ", "c2lnbmF0dXJl"].join(".");
     expect(scanText("f", `const t = "${fakeJwt}";`).length).toBe(1);
-    expect(scanText("f", "const k = 'sb_secret_abcdefghijkl';").length).toBe(1);
-    expect(scanText("f", "mail me at real.person@gmail.com").length).toBe(1);
+    expect(scanText("f", `const k = '${["sb", "secret", "abcdefghijkl"].join("_")}';`).length).toBe(
+      1,
+    );
+    expect(scanText("f", `mail me at ${["real.person", "gmail.com"].join("@")}`).length).toBe(1);
     expect(scanText("f", "person@example.test and relay@privaterelay.appleid.com").length).toBe(0);
     expect(scanText("f", 'const apiBaseUrl = "http://localhost:3000";').length).toBe(0);
   });
