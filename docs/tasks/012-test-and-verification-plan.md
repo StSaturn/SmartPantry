@@ -120,7 +120,7 @@ Then: tell the Delivery Lead only "setup done" and the fingerprints and bundle i
 
 ## 7. Design/Architecture addendum (Gate 3, 2026-10-16; Technical Lead)
 
-Tooling and seams are chosen in `012-design-architecture.md` section 8: Jest 30 with `jest-expo` and React Native Testing Library under `pnpm test` (no device), a build gate for the bundle graph and the introspected native configuration under `pnpm build`, and manual recorded simulator and emulator runs. Where this addendum and sections 1 to 6 differ, this addendum governs once the Portfolio PM acknowledges amendments A1 to A8 and the founder accepts ADR 0004.
+Tooling and seams are chosen in `012-design-architecture.md` section 8: Jest 30 with `jest-expo` and React Native Testing Library under `pnpm test` (no device), a build gate for the bundle graph and the introspected native configuration under `pnpm build`, and manual recorded simulator and emulator runs. Where this addendum and sections 1 to 6 differ, this addendum governs once the Portfolio PM acknowledges amendments T012-A1 to T012-A8 and the founder accepts ADR 0004.
 
 ### 7.1 Changes to section 1 (evidence layers)
 
@@ -134,11 +134,12 @@ Tooling and seams are chosen in `012-design-architecture.md` section 8: Jest 30 
 - H5 and H9 expected result (changed from "recorded as observed, window allowed"): a token for a signed-out session or a deleted user is rejected as expired at once (the auth server checks the session and user each call). Record exactly what is observed. A still-accepted token contradicts ADR 0004 and goes to the Technical Lead and Portfolio PM before Closure.
 - H6 has two parts: (a) a token whose session was ended by sign-out (immediate); (b) a held token left to expire naturally (default one hour, start it first and record the time). The project's access-token lifetime setting is not changed.
 - New H12 (U7): after the first real Google sign-in and, separately, the first real Apple sign-in, list the key names (never the values) of the auth service's stored user metadata and identity data for that user, and record them against the expectation in the design note, section 9. Any key beyond that expectation is reported to the founder before more real sign-ins.
-- Real sign-in runs wait for the founder's answer on T012-D6 (Google) and, for Apple, the paid enrollment (D1, U1).
+- H9 also has an offline variant (sign out with the network blocked, then record whether the old refresh token and access token are still accepted). New H13: confirm anonymous sign-ins are disabled in hosted development.
+- Real sign-in runs wait for the founder's answers on T012-D6 and T012-D7 (Google) and, for Apple, the paid enrollment (D1, U1).
 
 ### 7.3 Changes to section 6 (founder setup checklist), proposed
 
-Proposed in place of Google steps 4 to 7 (Apple steps 1 to 3 are unchanged). It needs the Portfolio PM's acknowledgement as amendment A3 and T012-D6 answered before the founder starts Google setup. Reason: the app signs in to Google through Supabase's authorization-code flow with PKCE in the system browser, so no iOS or Android OAuth client and no signing-key fingerprint are needed.
+Proposed in place of Google steps 4 to 7 (Apple steps 1 to 3 are unchanged). It needs the founder's answer on T012-D7 (and T012-D6) before the founder starts Google setup. Reason: the app signs in to Google through Supabase's authorization-code flow with PKCE in the system browser, so no iOS or Android OAuth client and no signing-key fingerprint are needed.
 
 4. In Google Cloud, create a project (decline any billing prompt and tell the Delivery Lead if one cannot be skipped).
 5. Configure the OAuth consent screen as External, status Testing, requesting only the basic sign-in scopes (openid, email, profile), as before.
