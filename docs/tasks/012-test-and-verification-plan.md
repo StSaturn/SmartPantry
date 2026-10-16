@@ -140,7 +140,7 @@ Tooling and seams are chosen in `012-design-architecture.md` section 8: Jest 30 
 
 ### 7.3 Changes to section 6 (founder setup checklist), proposed
 
-Proposed in place of Google steps 4 to 7 (Apple steps 1 to 3 are unchanged). It needs the founder's answer on T012-D7 (and T012-D6) before the founder starts Google setup. Reason: the app signs in to Google through Supabase's authorization-code flow with PKCE in the system browser, so no iOS or Android OAuth client and no signing-key fingerprint are needed.
+Approved by the founder on 2026-10-16 (T012-D7 option (a), with T012-D6 option (a)) in place of Google steps 4 to 7; Apple steps 1 to 3 are unchanged. The founder performs these steps, and only after T012-D4 values are in use and when the first real Google sign-in is needed. Reason: the app signs in to Google through Supabase's authorization-code flow with PKCE in the system browser, so no iOS or Android OAuth client and no signing-key fingerprint are needed.
 
 4. In Google Cloud, create a project (decline any billing prompt and tell the Delivery Lead if one cannot be skipped).
 5. Configure the OAuth consent screen as External, status Testing, requesting only the basic sign-in scopes (openid, email, profile), as before.

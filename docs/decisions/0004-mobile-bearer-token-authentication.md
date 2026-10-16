@@ -1,6 +1,6 @@
 # 0004: Mobile bearer-token authentication for the typed API
 
-- Status: Proposed
+- Status: Accepted (2026-10-16, founder; see "Review and acceptance")
 - Date: 2026-10-16
 - Owners: Technical Lead (author, Task 012 Design/Architecture); Founder (approver; a new ADR is a material architecture decision under `delivery/team-charter.md`)
 - Task: `../tasks/012-mobile-client-foundation.md`; full design and test mapping: `../tasks/012-design-architecture.md`
@@ -56,4 +56,4 @@ A native app cannot use those cookies. It needs a way to present its Supabase ac
 
 ## Review and acceptance
 
-Proposed. The founder reviews it at Gate 3. It becomes Accepted only on the founder's explicit approval, recorded in `../delivery/status.md`. Until then Implementation is not authorized.
+Proposed 2026-10-16 by the Technical Lead; independent Technical Lead design review and QA testability review passed with changes, all corrected. Accepted 2026-10-16 by the founder, exactly as proposed, together with T012-D6 and T012-D7 (accept as recommended). Recorded in `../delivery/status.md` and `../tasks/012-mobile-client-foundation.md`. Implementation is authorized under the reviewed design; any departure (split trigger S1 to S6, S4 re-arm conditions in the design note section 10, or a hosted result that contradicts decision 3) returns to the Technical Lead and the founder.

@@ -1,6 +1,6 @@
 # Task 012: Design/Architecture note (Gate 3)
 
-- Status: Gate 3 package complete and reviewed: independent Technical Lead design review PASS WITH CHANGES and independent QA testability review PASS WITH CHANGES, both corrected in one pass each (recorded in the task file, "Design/Architecture (Gate 3)"). Awaiting the founder (ADR 0004, T012-D6, T012-D7) and the Portfolio PM's Implementation authorization. Companion to `012-mobile-client-foundation.md` (scope, AC1 to AC30, decisions) and `012-test-and-verification-plan.md` (tests, hosted steps, founder setup).
+- Status: Gate 3 package complete and reviewed: independent Technical Lead design review PASS WITH CHANGES and independent QA testability review PASS WITH CHANGES, both corrected in one pass each (recorded in the task file, "Design/Architecture (Gate 3)"). Founder accepted ADR 0004, T012-D6, and T012-D7 as recommended and authorized Implementation on 2026-10-16 (section 14). Companion to `012-mobile-client-foundation.md` (scope, AC1 to AC30, decisions) and `012-test-and-verification-plan.md` (tests, hosted steps, founder setup).
 - Owner: Technical Lead (author, 2026-10-16). Approvers: Independent QA Engineer for testability; the founder for the Proposed ADR (`../decisions/0004-mobile-bearer-token-authentication.md`).
 - Base: `main` at `41d7b17` (PR #19 merged; merge CI run 38908176777 passed). Docs-only: no product code, provider account, credential, accepted term, enrollment, hosted change, or migration was made. Docs-only PR #20 (merge record) is unmerged and nothing here depends on it.
 - Evidence labels used below: **Verified** (read from a primary vendor source or npm on 2026-10-16, or checked in the repository), **Reported** (observed in the throwaway spike in section 15, which was not retained; re-proving it is an exit criterion of Implementation step 2), **Design** (a choice made here), **Unverified** (cannot be proven without a device, an account, or a live token; carried to a named later check).
@@ -378,6 +378,8 @@ Carried unchanged: R-012-1 to R-012-14, R1 to R8 (R6 and R8: manual VoiceOver an
 5. Docs, `CLAUDE.md` commands (after they exist and pass), README sentence, traceability.
 
 ## 14. Implementation authorization package (exact)
+
+**Recorded 2026-10-16: authorized.** The founder explicitly accepted ADR 0004 exactly as proposed, approved T012-D6 and T012-D7 exactly as recommended (option (a) each), and authorized Task 012 Implementation under this reviewed design, the Portfolio PM's relay recording it. Prerequisites 1 and 3 below are met; prerequisite 2 (acknowledgement of T012-A1 to T012-A8) is covered by the same instruction. Everything below stays binding. The text that follows is the package as authorized.
 
 The Portfolio PM is asked to authorize Implementation of Task 012 on these terms. Nothing here is authorized until the PM and, for the ADR, the founder record it.
 

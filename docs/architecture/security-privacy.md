@@ -18,9 +18,9 @@ be sensitive. Collect only what serves an explained feature.
 - Define retention windows for imports, logs, analytics, and deleted content.
 - Rate-limit authentication, imports, sharing, comments, and model endpoints.
 
-## Mobile sessions (Task 012, Proposed)
+## Mobile sessions (Task 012, ADR 0004 Accepted)
 
-- The mobile client presents its Supabase access token as `Authorization: Bearer` to the same `/api/trpc` endpoint; the server verifies it with the auth service and resolves the same `SessionState` the cookie path produces. Session credentials live only in platform-secure storage; sign-out ends only the device's session. Not in force until ADR 0004 is Accepted. Details: `../decisions/0004-mobile-bearer-token-authentication.md`, `../tasks/012-design-architecture.md`.
+- The mobile client presents its Supabase access token as `Authorization: Bearer` to the same `/api/trpc` endpoint; the server verifies it with the auth service and resolves the same `SessionState` the cookie path produces. Session credentials live only in platform-secure storage; sign-out ends only the device's session. ADR 0004 was Accepted 2026-10-16; the behavior exists only once Task 012 is implemented. Details: `../decisions/0004-mobile-bearer-token-authentication.md`, `../tasks/012-design-architecture.md`.
 
 ## Shared product catalog (Task 011)
 
