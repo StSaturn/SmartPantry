@@ -619,7 +619,7 @@ Owner: an Independent QA Engineer session that did not write or previously revie
 
 No Critical or High finding. Every criterion that can be proven without a device, a provider account, or the hosted project has passing evidence that QA opened and read. Every other criterion keeps the honest "Not run" disposition below. The "changes" are not product-code fixes:
 
-1. A separate session must review the two QA-authored test files before they count as evidence (they are listed below and do not yet count).
+1. Done (2026-10-17): a separate session reviewed the two QA-authored test files; they count as evidence after the bounded correction recorded below (R1 to R3).
 2. The approver must sign off (Gate 5 requires a session that neither implemented nor authored this QA evidence).
 3. The Low findings and the Not run dispositions are recorded; the Not run items still block Closure as the Implementation record already says.
 4. Medium TL-6 / R-012-22 (refresh retry cooldown) stays open as accepted by the Technical Lead; QA found nothing that changes that decision.
@@ -711,7 +711,7 @@ Paths: M = `apps/mobile/test`, W = `apps/web/test`, E = `apps/web/e2e`, C = `pac
 
 Real Google and Apple sign-in, the AC4 web-email link case, and H12 on real identities (founder provider setup and Apple enrollment pending). All hosted probes H1 to H13 (needs the Release Manager's service credential). iOS Simulator, Android emulator, native builds, `aapt2`/`plutil` dumps, internal installs, largest-text and dark-appearance runs, airplane-mode and slow-server runs (no runtime or SDK installed). Manual VoiceOver and TalkBack (R8, accepted, never Pass). Device-only unknowns still Unverified: S256 PKCE with the Expo crypto shim (R-012-24), the real focus helper, URL support, Hermes storage behavior, install-time marker, LAN reachability, and the R-012-22 cooldown.
 
-### QA-authored tests (await review by a separate session; they do not count as evidence until then)
+### QA-authored tests (reviewed by a separate session 2026-10-17; see "Review of the QA-authored tests" below; accepted as evidence)
 
 | File | Tests | What they add |
 | --- | --- | --- |
@@ -719,6 +719,23 @@ Real Google and Apple sign-in, the AC4 web-email link case, and H12 on real iden
 | `apps/mobile/test/qa-adversarial.test.tsx` | 23 (Jest) | Session machine random walks (invariants), stale results by epoch, double taps; chunk store size boundary with the old value kept, structurally invalid meta, purge past a failing delete, and `QA-F1` as `it.failing`; API client races (two separate expired requests, renewed token refused again, non-JSON 401, 500 claiming UNAUTHORIZED, token read failure, error mapping); view models with odd payloads; screens under races (last-issued Refresh wins, failure after data removes rows, session ending and household loss during a Refresh, no previous-user rows after sign-out and sign-in, hung bootstrap) |
 
 Mutation checks QA ran on the code under test (each reverted; `git status` clean afterwards): letting the bearer path fall back to the cookie when the token is invalid fails four web probes; removing the stale-response guard in `use-resource.ts` fails the Refresh race probe; removing the epoch check on `BOOTSTRAP_RESULT` fails the epoch probe. (The first draft of the epoch probe did not catch the last mutation; it was strengthened and re-run.) `it.failing` marks QA-F1: it passes while the defect exists and turns red when fixed, at which point the marker is removed.
+
+### Review of the QA-authored tests (separate session, 2026-10-17)
+
+A fresh session that did not implement Task 012 and did not write this QA evidence reviewed `apps/web/test/qa-bearer-adversarial.test.ts` and `apps/mobile/test/qa-adversarial.test.tsx`, the findings log, and the matrix (read-only; it ran the tests, ran ten mutation experiments on the code under test, and reverted all of them). Verdicts: the web file ACCEPT AS EVIDENCE (16 of 16; three shuffled runs pass; PGlite and run-time fake tokens only, no network, no real token or email; the unhandled-rejection listener is removed in a `finally`); the mobile file ACCEPT WITH CHANGES. Mutations that the QA tests catch: bearer fallback to cookies (4 failures), `exp >=`, caching an unavailable result (2), loosened `parseBearer` (fuzz), freeing the concurrency slot at timeout, removing the stale-response guard, removing the `BOOTSTRAP_RESULT` epoch check, removing the purge on `SESSION_ENDED` (2), mapping any FORBIDDEN to denied; the mutation removing the epoch check on `SIGN_IN_RESULT` is caught only by the existing `session-machine.test.ts` (1 of 201). `it.failing` (QA-F1) was confirmed non-vacuous (as a plain `it` it fails on `Received: null`, the claimed reason) and safe for CI (it goes red when the defect is fixed, which is the signal to remove the marker). The matrix was spot-checked on 20 or more rows including every row citing a QA probe: each cited test exists and asserts what the row says; the Not run items are honestly stated. The reviewer found nothing missed at Medium or higher.
+
+Review findings R1 to R6 and the bounded correction made on this branch:
+
+| ID | Sev | Finding | Disposition |
+| --- | --- | --- | --- |
+| R1 | Low/Medium | The mobile "older, slower response" race test leaked React act state into later tests in its file: any reorder (`--randomize`) failed 3 to 5 of them (QA-6 had worked around it by running it last) | Fixed: the test moved to its own file `apps/mobile/test/qa-adversarial-refresh.test.tsx` (file isolation), the hung-bootstrap test unmounts; the whole mobile suite now passes under `--randomize` with five seeds (this also exposed and fixed an order dependence in the implementer's `corrections.test.tsx` App-root test: the wiring mock is cleared before each test) |
+| R2 | Low | One test title claimed a stale sign-in result was checked; the body checks only a stale bootstrap result | Fixed: renamed; the stale sign-in result is covered by `session-machine.test.ts` "discards a result for an older epoch" |
+| R3 | Low | The web saturation test used a fixed 1 ms wait against a 15 ms timeout (flaky on a stalled CI machine) | Fixed: waits for the vendor call to exist instead of a fixed delay |
+| R4 | Low | The hung-bootstrap test's label regex is loose | Accepted: corroboration only; the main AC9 evidence is the static allow-list test |
+| R5 | Info | `it.failing` would also pass if its setup broke | Accepted; noted |
+| R6 | Info | Some matrix citations use truncated test titles | Accepted; every one checked exists |
+
+With R1 to R3 corrected the QA tests are evidence. After the correction, fresh runs: web 304 (21 files) and mobile 201 (17 suites), both green; the mobile suite also green under `--randomize`; `pnpm check` green.
 
 ### Findings log
 
@@ -772,7 +789,7 @@ QA compared the list in "Implementation record" against the view-model code and 
 
 ### Next action
 
-A separate session reviews the two QA-authored test files and the findings here and signs off as Gate 5 approver (a session that did not implement and did not write this evidence). Then the Release Manager runs the completeness check (matrix covers every criterion, findings have dispositions, approver and commit SHA recorded, QA tests reviewed, scripts and cleanup plan exist) and records it in `status.md`, before Hosted Verification. Findings QA-1 to QA-3 and QA-6 are optional Implementation touches and do not block that path.
+The QA-authored test review is done (2026-10-17). Still to come: the Gate 5 approver, a session that neither implemented nor authored this evidence, signs off on the matrix, the findings, and the commit under test; then the Release Manager runs the completeness check (matrix covers every criterion, findings have dispositions, approver and commit SHA recorded, QA tests reviewed, scripts and cleanup plan exist) and records it in `status.md`, before Hosted Verification. Findings QA-1 to QA-3 and QA-6 are optional Implementation touches and do not block that path.
 
 ## Delivery record
 

@@ -5,7 +5,7 @@
  * `it.failing` marks a probed defect: it passes while the defect exists and goes red when it is fixed,
  * so the fixer removes the marker (see the findings log in docs/tasks/012-mobile-client-foundation.md).
  */
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import { TRPCClientError } from "@trpc/client";
 import { createAllowedApi } from "../src/api/allowed-api";
 import { createApiClient, type TokenSource } from "../src/api/client";
@@ -114,7 +114,7 @@ describe("QA: session machine invariants", () => {
     }
   });
 
-  it("a stale result never changes state: late bootstrap ok after sign-out, late sign-in after a newer attempt", () => {
+  it("a stale bootstrap result after sign-out never changes state (the stale sign-in result is covered by session-machine.test.ts)", () => {
     let m = reduce(initialMachine, { type: "RESTORED", result: { kind: "none" } }).machine;
     m = reduce(m, { type: "CHOOSE_PROVIDER", provider: "google" }).machine;
     const staleEpoch = m.epoch;
@@ -484,31 +484,6 @@ describe("QA: screens under races and failures", () => {
     expect(
       screen.queryByRole("button", { name: /add|edit|delete|check|archive|deduct/i }),
     ).toBeNull();
-  });
-
-  it("an older, slower response never overwrites a newer one after repeated Refresh presses", async () => {
-    const resolvers: Array<(v: unknown) => void> = [];
-    const pantry = jest.fn(() =>
-      resolvers.length === 0
-        ? Promise.resolve(pantryFixture)
-        : new Promise<unknown>((r) => resolvers.push(r)),
-    );
-    // the first call answers at once; every later call is held so the test controls the order
-    pantry.mockImplementationOnce(async () => {
-      resolvers.push(() => undefined);
-      return pantryFixture;
-    });
-    await renderApp({ auth: signedIn, api: { pantry } });
-    await screen.findByText("Flour 2 lb · 907.18 g");
-    fireEvent.press(screen.getByRole("button", { name: "Refresh" }));
-    fireEvent.press(screen.getByRole("button", { name: "Refresh" }));
-    await waitFor(() => expect(resolvers.length).toBeGreaterThanOrEqual(2));
-    const issued = resolvers.slice(1);
-    const named = issued.map((_, i) => [{ ...(pantryFixture[2] as object), name: `RICE-${i}` }]);
-    // answer in reverse order: the last issued request must win
-    for (let i = issued.length - 1; i >= 0; i--) await act(async () => issued[i]!(named[i]));
-    expect(await screen.findByText(new RegExp(`RICE-${issued.length - 1}`))).toBeTruthy();
-    for (let i = 0; i < issued.length - 1; i++)
-      expect(screen.queryByText(new RegExp(`RICE-${i}`))).toBeNull();
+    await screen.unmount();
   });
 });

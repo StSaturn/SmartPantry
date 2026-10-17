@@ -339,7 +339,8 @@ describe("QA: verifier cache, timeout, and concurrency in the loop", () => {
     await new Promise((r) => setTimeout(r, 5));
     expect(v.stats().inFlight).toBe(0);
     const ok = v.verify(fakeJwt({ exp: future(), good: 2 }));
-    await new Promise((r) => setTimeout(r, 1));
+    // Resolve as soon as the vendor call exists (no fixed wait, so a slow CI machine cannot hit the 15 ms limit first).
+    await vi.waitFor(() => expect(pending).toHaveLength(17));
     pending[16]!({ kind: "user", userId: "good-user" });
     expect(await ok).toEqual({ ok: true, userId: "good-user" });
   });
