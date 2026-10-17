@@ -611,6 +611,169 @@ New residual risks from this pass: R-012-22 (refresh retry cooldown, Medium, ope
 
 PASS WITH CHANGES. F1 High (hosted probe cleanup assumed households cascade; they do not, `households.created_by` has no cascade) fixed: the probe deletes the run's households first, checks every delete result, and never bootstraps the deleted-user probe user. F2 Medium (all 4xx were cached as rejections, including 429 and 408) fixed: only 400, 401, 403, 404, 422 are definitive and cached; everything else is unavailable and uncached, with test rows. F3 Low fixed: the probe refuses a non-loopback API address. F4 Low fixed: a skipped H6(b) is counted as skipped and fails the run. F5 Low fixed: a verifier construction failure logs one fixed line. F8 Low fixed: the test asserts the concurrency slot is held until the vendor call settles. F7 Low: S4 line count recorded above (221 code lines). F6 Low, accepted as a design tradeoff and recorded as R-012-23: 16 stuck vendor calls (each bounded by a 10 second abort) make every bearer request report `expired` briefly, so an unauthenticated sender of forged future-expiry tokens can degrade the mobile path; identical in-flight tokens are not coalesced; the web path has the same vendor dependency. Revisit with the first mobile write slice or if observed.
 
+## Independent QA (Gate 5, 2026-10-16)
+
+Owner: an Independent QA Engineer session that did not write or previously review this code. Commit under test: `d52e135` on `task-012-implementation` (base `main` at `e702929`, delivery PR #23). This record lives on branch `task-012-qa` (docs plus QA-authored tests, draft PR into `task-012-implementation`, unmerged). The separate-session approver and the Release Manager completeness check are still to come; nothing here is an approval.
+
+### Verdict: PASS WITH CHANGES
+
+No Critical or High finding. Every criterion that can be proven without a device, a provider account, or the hosted project has passing evidence that QA opened and read. Every other criterion keeps the honest "Not run" disposition below. The "changes" are not product-code fixes:
+
+1. A separate session must review the two QA-authored test files before they count as evidence (they are listed below and do not yet count).
+2. The approver must sign off (Gate 5 requires a session that neither implemented nor authored this QA evidence).
+3. The Low findings and the Not run dispositions are recorded; the Not run items still block Closure as the Implementation record already says.
+4. Medium TL-6 / R-012-22 (refresh retry cooldown) stays open as accepted by the Technical Lead; QA found nothing that changes that decision.
+
+### Fresh run at the commit under test
+
+All with the turbo cache bypassed (`TURBO_FORCE=true`, "0 cached"), after `pnpm install --frozen-lockfile` (lockfile up to date).
+
+| Check | Result |
+| --- | --- |
+| `pnpm check` (lint, typecheck, Prettier) | Pass, 5 of 5 tasks, 0 cached |
+| `pnpm test` | Pass, 6 of 6 tasks: domain 427, database 159, API 508 (1 skipped file, as before), web 288 (20 files), mobile 178 (15 suites), config 7 (Node test) |
+| `pnpm build` | Pass, 2 of 2, 0 cached: web production build; mobile two-platform export; "mobile build gate passed: 2 source maps, no server-only modules, native config within allow-list" |
+| `pnpm --filter @smartpantry/web e2e` | Pass, 23 of 23 (includes the Q4 route probe) |
+| `node apps/mobile/scripts/secret-scan.mjs` | Clean, 101 files |
+| Same scan over `docs packages .github .env.example CLAUDE.md` | Clean, 191 files |
+| Added lines of the whole diff grepped for JWT-looking strings, provider key prefixes, emails, `.supabase.co`, private-key headers | Only the scanner's own patterns and unsigned `alg: none` test fixtures |
+| After adding the QA tests (`pnpm check` and `pnpm test` again, cache bypassed; scan over `docs packages .github .env.example CLAUDE.md apps/web/test apps/mobile/test`) | Pass; web 304 (21 files), mobile 201 (16 suites); scan clean, 232 files |
+
+The mobile run prints React "environment is not configured to support act(...)" console errors from the existing suites (see QA-6).
+
+### Boundary confirmations (diff `e702929..d52e135`, 89 files)
+
+| Guard | Result |
+| --- | --- |
+| No migration; 0011 unreserved | Confirmed: no file under `packages/database/migrations` changed; the highest is `0010_catalog.sql` |
+| Nothing under `packages/api`, `packages/domain`, `packages/database` | Confirmed (`git diff --stat` empty for all three). The only `packages/` files changed are `packages/config/eslint.mjs`, `package.json`, and `test/mobile-lint.test.mjs` |
+| `Context`, `SessionState`, routers, no new procedure or write flow | Confirmed unchanged (no `packages/api` diff). The mobile client has exactly four calls, one mutation (`account.bootstrap`); `apps/web/lib/trpc-context-core.ts` only builds the same `Context` |
+| Web changes limited to the token path | Confirmed: `app/api/trpc/[trpc]/route.ts`, `lib/auth/bearer*.ts`, `lib/trpc-context*.ts`, `lib/trpc-handler.ts`, `scripts/bearer-probe.mjs`, tests, one e2e test. Cookie path (`proxy.ts`, `lib/auth/server.ts`) untouched |
+| No secret or personal data | Clean (scans above); `.env.example` adds three public build variables with no values |
+| `apps/mobile/README.md` "framework selection pending" sentence | Removed |
+
+### Final traceability matrix, AC1 to AC30
+
+Paths: M = `apps/mobile/test`, W = `apps/web/test`, E = `apps/web/e2e`, C = `packages/config/test`. "QA read" means QA opened the test and confirmed it asserts what is claimed. "QA probe" means a QA-authored test (awaiting review, so corroborating only, not evidence yet).
+
+| AC | Evidence | Result |
+| --- | --- | --- |
+| AC1 | M `screens.test.tsx` "calls account.bootstrap once after sign-in, shows Setting up, then lands on Pantry"; M `session-machine.test.ts` "signs in, then bootstraps once for that sign-in epoch", "restores, signs in with one bootstrap, and lands ready"; QA probe: double taps emit one effect (state machine), a stale bootstrap result is discarded by epoch | Automated Pass. Real Google run: Not run (founder provider setup pending) |
+| AC2 | M `screens.test.tsx` "no Apple button when unavailable" and "only when the native sheet is available"; M `native-bindings.test.ts` (Android never gets the Apple dependency); M `providers.test.ts` "sends hash(raw) to Apple and the raw nonce to Supabase; requests the email scope only", "uses a fresh nonce each time" | Automated Pass. Real Apple run: Not run (D1 enrollment) |
+| AC3 | W `bearer-handler.test.ts` "provisions through the bearer path once and idempotently (AC3)"; M `session-machine.test.ts` "AC3: bootstrap is never called on launch or by a restored session"; QA probe: bootstrap with A's token returns A's household twice, never B's | Pass |
+| AC4 | M `account-theme.test.ts` Google verified email, hint wins, Apple relay hidden and separate, no email separate, account wording; M `screens.test.tsx` account sheet (provider and email; relay note) | Automated Pass. The web-email link case is vendor behavior: Not run (real sign-in) |
+| AC5 | W `bearer.test.ts` resolution table; W `bearer-handler.test.ts` "denies no token, malformed, expired-claim, and rejected tokens ... and creates nothing (AC5)" (4 procedures by 6 cases, status, message, no result, counts unchanged); E "the bearer path is wired into the real route (ADR 0004, Q4)"; M `corrections.test.tsx` "a SIGNED_OUT result shows 'Sign in to continue'"; M `screens.test.tsx` expired message. QA probes: header edge cases, exp boundaries, batch denial, no cookie or echo in denials, invalid Bearer with a valid cookie returns nothing | Automated Pass. Hosted H5, H6: Not run |
+| AC6 | M `api-client.test.ts` (refresh once then retry once; 207 batch body; refused is terminal; retryable never loses the session; same token is not a sign-out); M `supabase-adapter.test.ts` "two concurrent token reads ... exactly one refresh request", "concurrent forced refreshes share one request", "restore: ...", "a retryable refresh failure never signs the user out"; M `screens.test.tsx` launch rows; QA probes: two separate expired requests retry once each, no loop; a renewed token refused again keeps credentials; 401 with a non-JSON body is not a sign-out; the session ending during a Refresh shows sign-in, no rows, one purge | Automated Pass. Hosted H6 and the 60 second cooldown (R-012-22): Not run |
+| AC7 | W `bearer-handler.test.ts` "returns only A's data for A's token and only B's for B's (AC7)" (pantry, shopping, suggestions), "uses the verifier's id, never a decoded claim (Q1)", "answers A's bearer with B's identifier as not found"; QA probe: valid Bearer for A with a cookie for B returns only A | Pass. Hosted H4, H7: Not run |
+| AC8 | W `bearer-handler.test.ts` "gives a never-bootstrapped user FORBIDDEN NO_HOUSEHOLD and zero rows (AC8)"; M `screens.test.tsx` "NO_HOUSEHOLD shows the setup message with zero data, Set up again, and Sign out"; QA probe: losing the household during a Refresh shows the setup message and zero rows | Pass. Hosted H8: Not run |
+| AC9 | M `allow-list.test.ts` (exactly four members from the real source; a five-member source fails; `.mutate(` once, only for `account.bootstrap`; no write-control label in any `label="..."`); M `api-client.test.ts` "AC9" scripted session (procedure paths and methods); QA probe: a hung `account.bootstrap` renders no write controls | Pass (the allow-list test is a static source scan; the scripted session and lint guard cover behavior) |
+| AC10 | M `session-machine.test.ts` (dismissed, failed, setup failure keeps the session); M `screens.test.tsx` "a dismissed sheet shows no error and calls nothing on the API", "a failed sign-in ...", "on failure keeps the session, offers Try again and Sign out, and retries only on the action" | Pass |
+| AC11 | M `supabase-adapter.test.ts` "sign-out requests scope=local, then purges every key, whatever the network says", "offline and timed-out sign-out still purge ..."; M `chunk-store.test.ts` purge rows; M `corrections.test.tsx` "an incomplete sign-out purge is reported"; M `screens.test.tsx` "Signed out on this device"; QA probe: after sign-out and a new sign-in the previous rows never reappear | Automated Pass. Hosted H9 (refresh refused, old access token refused at once, offline variant): Not run |
+| AC12 | M `supabase-adapter.test.ts` no-log spies over success, refused, offline, and failed sign-out branches; W `bearer.test.ts` and `bearer-handler.test.ts` no-log spies (sentinel email and tokens); M `guards.test.ts` "no analytics, crash-reporting, tracking, or unprotected-storage dependency" and secret-scanner tests; M `chunk-store.test.ts` (keystore only, key and size limits); QA scans above | Pass |
+| AC13 | M `view-models.test.ts` "pantry rows equal the web rows line for line, in API order", "shows what the web row shows and nothing else (no storage location)"; W `mobile-parity.test.tsx` "pantry rows"; QA probe: whitespace-only original text, 10,000 character note, unicode name | Pass |
+| AC14 | M `view-models.test.ts` "an empty pantry has no rows and the exact guidance"; M `screens.test.tsx` loading test resolves to the empty text | Pass |
+| AC15, AC15a | M `view-models.test.ts` "suggestion rows equal the web rows", "AC15a: exclusion notice, hidden count and the not-a-safety-guarantee sentence; equipment-hidden count", "AC15a fixtures cover exclusionCount above zero with hiddenCount zero and above zero", "marks tags author-supplied"; M `screens.test.tsx` "suggestions shows the exclusion notice and counts (AC15a)" (no reveal control); QA probe: reversed scores keep API order, an unknown dietary tag shows no "undefined" | Pass |
+| AC16 | M `view-models.test.ts` "AC16: empty pantry banner sits above the API's list ..."; M `screens.test.tsx` "empty states for suggestions and shopping" | Pass |
+| AC17 | M `view-models.test.ts` "shopping rows equal the web rows apart from the added Checked / Not checked text line", "uses the list's measurement system", "keeps API order (open before checked) and has the empty text"; QA probe: edited item without sources | Pass |
+| AC18 | M `screens.test.tsx` "loading text is shown and announced, never an empty state before the response (AC18)", launch "Opening…" | Automated Pass. Native announcement behavior: R8, Not run |
+| AC19 | M `screens.test.tsx` "a server error shows the plain message with Retry that repeats the request, no technical text (AC19)"; M `corrections.test.tsx` "a response with an unexpected shape shows the plain error with Retry instead of crashing" | Pass |
+| AC20 | M `screens.test.tsx` "offline shows No connection with Retry and no earlier data as if current (AC20)", offline sign-in; M `corrections.test.tsx` offline setup; QA probe: a failed refresh after a good load removes the earlier rows | Automated Pass. Airplane-mode simulator run: Not run |
+| AC21 | M `screens.test.tsx` "the Refresh control reloads like a fresh load (AC21)"; QA probe: repeated Refresh presses, the last issued request wins when answers arrive in reverse order | Pass for the visible Refresh control. Pull-to-refresh (`RefreshControl onRefresh={onReload}`, `ResourceView.tsx`) has no test (QA-3, Low) |
+| AC22 | `pnpm build` bundle gate ("no server-only modules", source maps scanned); M `guards.test.ts` (each deny-list entry fails; empty scan and missing domain sources fail); C `mobile-lint.test.mjs` (server packages types only, `node:` banned, libraries confined, only `EXPO_PUBLIC_*`, colors in theme); M `view-models.test.ts` order preservation, no decimal library, no arithmetic | Pass |
+| AC23 | `pnpm build` native-configuration gate on the real introspected config (passed); M `guards.test.ts` (each camera, location, contacts, microphone, tracking, photo, notification permission or entitlement fails; allow-list of Info.plist keys; ATS and cleartext per variant) | Config Pass. Built artifacts (`aapt2 dump permissions`, `plutil -p`): Not run (no native build) |
+| AC24 | W `mobile-parity.test.tsx` (web components rendered to the committed goldens) with M `view-models.test.ts` against the same goldens; deliberate differences listed in "Deliberate mobile versus web differences" and re-checked against the view-model code | Pass |
+| AC25 | Full web suite unchanged (existing tests all pass; 288 at the commit); W `bearer-handler.test.ts` "never reads cookies when any Bearer header exists, and reads them when none does (AC25)"; E route probe; QA probes: invalid Bearer plus a valid cookie yields no data, a valid Bearer plus another user's cookie yields only the Bearer user | Pass. Hosted H10 and the signed-in browser run: Not run |
+| AC26 | M `accessibility.test.tsx` (every control named and with a 48 target both ways, list grouping, tab selected cue, errors with a text mark, checked state as text); M `account-theme.test.ts` (every pair in `colorPairs`, light and dark; QA re-derived the used tokens from the source and ran primary and border on the surface: 6.09, 9.59, 4.39, 5.62, all above their minimums); C `mobile-lint.test.mjs` | Automated Pass (static styles, not rendered layout). Device layout: Not run |
+| AC27 | M `accessibility.test.tsx` "never opts out of system text scaling, and no maximum multiplier is set"; C text-scaling lint rule; focus helper called on each screen and on Account (M `corrections.test.tsx`) | Partial: clipping at 200 percent and real focus movement rest on the no-opt-out rule and a mocked focus helper. Simulator run: Not run |
+| AC28 | R8 accepted by the founder 2026-10-16 | Not run, risk accepted. Never Pass |
+| AC29 | Fresh `pnpm check`, `pnpm test`, `pnpm build`, e2e; boundary confirmations above; scan clean; README corrected; commands in `CLAUDE.md` exist and were run by QA | Pass |
+| AC30 | M `guards.test.ts` "requires the exact identifiers, display name, scheme and portrait lock"; the gate in `pnpm build` | Config Pass. Simulator, emulator, and internal installs: Not run |
+
+### Design note section 8.1, Q1 to Q14
+
+| ID | Evidence | Result |
+| --- | --- | --- |
+| Q1 | W `bearer-handler.test.ts` (verifier id beats a decoded `sub`; unprovisioned user; counts unchanged; cookie resolver spy; by-id probe); W `bearer.test.ts` (missing or non-numeric `exp` signed-out, `exp` equal to now expired). QA probes add result-based checks of the cookie rule | Pass |
+| Q2 | W `bearer-verifier.test.ts` (cache hit one call; 60 s expiry; 1000 eviction; 17th concurrent call; 3 s timeout; success never cached). QA probes: unavailable vendor never locks out a good token, late rejection after timeout is not cached and causes no unhandled rejection, saturation sheds the 17th and recovers | Pass |
+| Q3 | No session injector or auth bypass exists (QA grep of `apps/mobile/src` for `__DEV__` and `process.env`: only the three `EXPO_PUBLIC_*` reads). No simulator identity supplied | Not run (no runtime, no identity); no bypass present |
+| Q4 | E "the bearer path is wired into the real route (ADR 0004, Q4)" | Pass |
+| Q5 | M `providers.test.ts` (Apple nonce, PKCE callback parsing, cancel/failure/offline); M `supabase-adapter.test.ts` (real supabase-js, chunk store, stub fetch: one refresh for concurrent reads, `scope=local`); `FakeSecureStore` rejects illegal keys and values over 2048 bytes; M `native-bindings.test.ts` | Pass |
+| Q6 | W `mobile-parity.test.tsx` and goldens, M `view-models.test.ts`; deliberate differences listed | Pass |
+| Q7 | C `mobile-lint.test.mjs` uses `ESLint.lintText` (2 uses) on virtual paths; M `guards.test.ts` failing fixtures; M `allow-list.test.ts` five-member fixture; M `view-models.test.ts` order test and decimal ban | Pass |
+| Q8 | Exact-equality identifiers in `guards.test.ts` and the build gate; `aapt2` and `plutil` dumps | Config Pass; dumps Not run |
+| Q9 | Pass wording amended in the Gate 3 section of this file; the probe script expects rejection at once (H5, H6a/H9) | Pass (documentation); hosted result Not run |
+| Q10 | `bearer-probe.mjs` reviewed against the order, users A to D (plus H for the held token), table list, H12 expected keys, and cleanup (see the hosted package below) | Script review Pass with notes; hosted run Not run |
+| Q11 | The disposition table in the design note, applied in this matrix and in the Not run list below | Pass |
+| Q12 | No Q12 row exists in section 8.1 (the table jumps from Q11 to Q13). Numbering gap only | Documentation nit (QA-7) |
+| Q13, Q14 | M `corrections.test.tsx` AC5/AC6 app messages; `supabase-adapter.test.ts` sentinel email and tokens; secret-scan command exists and is clean; C lint bans (AsyncStorage, colors outside the theme); M `allow-list.test.ts` write labels plus the QA runtime check; M `accessibility.test.tsx`; M `view-models.test.ts` AC15a fixtures. The color pair list is hand-maintained, not enumerated from the rendered tree (QA-5) | Pass with one Low note |
+
+### Not run, with reason (Q11 dispositions stand; none is a Pass)
+
+Real Google and Apple sign-in, the AC4 web-email link case, and H12 on real identities (founder provider setup and Apple enrollment pending). All hosted probes H1 to H13 (needs the Release Manager's service credential). iOS Simulator, Android emulator, native builds, `aapt2`/`plutil` dumps, internal installs, largest-text and dark-appearance runs, airplane-mode and slow-server runs (no runtime or SDK installed). Manual VoiceOver and TalkBack (R8, accepted, never Pass). Device-only unknowns still Unverified: S256 PKCE with the Expo crypto shim (R-012-24), the real focus helper, URL support, Hermes storage behavior, install-time marker, LAN reachability, and the R-012-22 cooldown.
+
+### QA-authored tests (await review by a separate session; they do not count as evidence until then)
+
+| File | Tests | What they add |
+| --- | --- | --- |
+| `apps/web/test/qa-bearer-adversarial.test.ts` | 16 (Vitest, PGlite, real tRPC handler) | Duplicate Authorization lines; invalid Bearer with a valid cookie (result check); valid Bearer with another user's cookie; `exp` boundaries and types; batch verifies once and a batch denial; denials set no cookie and echo nothing; `account.bootstrap` household identity; a 3,000-case parser fuzz; verifier throwing or returning junk; vendor unavailable vs rejected caching; timeout through the handler; late rejection with no unhandled rejection; saturation and recovery; odd vendor response shapes; and a dry run of the hosted probe's H3 seeding inputs (every call the script makes, with the non-zero AC15a counts) |
+| `apps/mobile/test/qa-adversarial.test.tsx` | 23 (Jest) | Session machine random walks (invariants), stale results by epoch, double taps; chunk store size boundary with the old value kept, structurally invalid meta, purge past a failing delete, and `QA-F1` as `it.failing`; API client races (two separate expired requests, renewed token refused again, non-JSON 401, 500 claiming UNAUTHORIZED, token read failure, error mapping); view models with odd payloads; screens under races (last-issued Refresh wins, failure after data removes rows, session ending and household loss during a Refresh, no previous-user rows after sign-out and sign-in, hung bootstrap) |
+
+Mutation checks QA ran on the code under test (each reverted; `git status` clean afterwards): letting the bearer path fall back to the cookie when the token is invalid fails four web probes; removing the stale-response guard in `use-resource.ts` fails the Refresh race probe; removing the epoch check on `BOOTSTRAP_RESULT` fails the epoch probe. (The first draft of the epoch probe did not catch the last mutation; it was strengthened and re-run.) `it.failing` marks QA-F1: it passes while the defect exists and turns red when fixed, at which point the marker is removed.
+
+### Findings log
+
+No Critical, High, or Medium finding. Dispositions below are proposals for the approver; none needs a product-code change before Hosted Verification.
+
+| ID | Sev | Finding | Disposition |
+| --- | --- | --- | --- |
+| QA-1 | Low | Hosted probe: the cleanup query passes the user ids as `any(${ids})` to postgres.js, and this path has never run against a database (only a static test and syntax check exist). By postgres.js 3.4.9 source (parameter types come back from the server and an array serializer is registered), it should work, but QA could not run it (no hosted access, no local Postgres) | Unverified. The Release Manager should do a dry run on a throwaway local Postgres first, or change it to `sql(ids)`; a failure only warns and leaves the run label for manual cleanup, and the H11 count check would catch it. Implementation owns any script edit |
+| QA-2 | Low | Hosted probe: stale comment ("equipment-gated recipe seeding is added by the Release Manager") although H3 now seeds it. QA's local dry run proves the exact H3 inputs work and give non-zero `equipmentHiddenCount`, `exclusionCount`, `hiddenCount` | Cosmetic; QA-authored dry run recorded |
+| QA-3 | Low | AC21 says "pulls down or chooses the visible Refresh control"; only the Refresh button is tested. The pull handler is one line (`refreshControl onRefresh={onReload}`) | Add a pull-to-refresh test in the next Implementation touch, or cover it in the first simulator run |
+| QA-4 | Low (QA-F1) | `secure-chunk-store.ts` `getItem` treats a missing chunk as corruption and wipes the key. A read that overlaps a slot switch by `setItem` (reader on the old slot while the writer deletes it) would delete the freshly written session. The auth library serializes storage access in one process (getSession, refresh, and save all hold its lock), so this is not reachable today; it is defense in depth | Accepted Low by recommendation; the probe is an `it.failing` characterization. A fix would re-read the meta once before purging |
+| QA-5 | Low | The contrast test uses a hand-maintained `colorPairs` list; Q14 asked for pairs enumerated from use. QA verified the list against every token the source uses (`primary` text on the background and `border`) and measured the extra pairs: all pass | Accepted; drift risk only |
+| QA-6 | Low | The existing mobile suites print "The current testing environment is not configured to support act(...)" and "not wrapped in act" errors; state updates run outside `act`, which can hide ordering problems (the suite relies on `waitFor`). Also, an unresolved render in one test left `screen` empty for the next test in the QA file, so QA ordered its race test last | Accepted Low; consider setting `IS_REACT_ACT_ENVIRONMENT` in the Jest setup in a later cleanup |
+| QA-7 | Low | Design note section 8.1 has no Q12 row | Documentation nit; no action |
+| QA-8 | Info | Session size: a conservative session JSON (Google plus Apple plus email identities, long avatar URL) is about 4,700 characters against the 6,144 character cap (12 chunks of 512). A larger real session would make `setItem` throw `StorageWriteError`, after which a rotated refresh token could not be saved and the user would be signed out | No action; record the real session size at the first device run or at H12 |
+| QA-9 | Info | Offline at launch with a stored session shows only Retry (no Sign out) | By design (Launch row of the spec); noted |
+| QA-10 | Info | Server design tradeoffs already accepted and re-observed by QA probes: while 16 vendor calls hang, a good token is answered "expired" (R-012-23); identical in-flight tokens are not coalesced | Accepted by the Technical Lead earlier |
+
+### Hosted verification package (Gate 5 required items; nothing here was run)
+
+Review of `apps/web/scripts/bearer-probe.mjs` as the Release Manager would run it, against plan section 7.2 and Q10. QA ran only offline commands: `node --check` (syntax ok), `--list`, no environment (exits 2 with the missing names), and a fake environment with a non-loopback address (exits 2, "must be a loopback http address", no network call). Nothing was run against any hosted service.
+
+Matches the plan: order H13, H1, H2, H3, H4, H5, H6a, H7, H8, H10, H9, H12, H6b, H11 (H10 before H9 ends A's session; H6b minted before everything else and awaited last, before cleanup); users A, B, C (deleted, never bootstrapped), D (signed in, never bootstrapped), plus H for the held token; before and after counts for auth users, identities, sessions, the household tables, and every table the probes seed, compared at H11 (skipped steps count as a failure); H12 expected key sets equal Q10; token acquisition by admin `generateLink` and `verifyOtp` (the Q-TESTACCT method); loopback-only API address; log lines carry names, status, and counts only; SIGINT and SIGTERM run cleanup.
+
+Release Manager run sheet:
+
+1. Preconditions: Gate 5 approved and the completeness check recorded in `status.md` on this exact commit; the hosted development project; a local server of this commit built with the hosted public values (`NEXT_PUBLIC_*` are inlined at build time) and started with `next start` on loopback; the service credential and `DATABASE_URL` only in the shell's own secret store.
+2. Environment: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `DATABASE_URL`, `API_BASE_URL=http://localhost:3000`. Optional `PROBE_SKIP_H6B=1` (a skipped H6b exits non-zero and must still be recorded before Closure).
+3. Dry run first: `--list`, then a throwaway local Postgres for the cleanup query (QA-1).
+4. Run `node apps/web/scripts/bearer-probe.mjs`; allow about an hour for H6(b); do not interrupt (Ctrl-C does clean up).
+5. Expected: all PASS, "N/N passed, 0 skipped", exit 0. H5 and H6a/H9 expect rejection at once (`401 SESSION_EXPIRED`); acceptance of an ended session's or deleted user's token contradicts ADR 0004 and goes to the Technical Lead and Portfolio PM, it is not a pass.
+6. Record: timestamped step log, the H6 token lifetime line, and the H12 key lists (names only).
+7. After the first real sign-ins, run H12 alone: `PROBE_H12_USER_ID`, `PROBE_H12_PROVIDER=google|apple` (prints key names; any key beyond the expected set goes to the founder).
+8. Optional additions QA suggests (not blocking): a hosted by-id probe (A's bearer reading a recipe id from B) as in Q1, which the local QA test covers through the real handler.
+
+Signed-in browser script (web regression only; `quality-strategy.md`; the mobile sign-in is not exercised here). Release Manager, Chrome, hosted development, an ephemeral test identity (admin-created, one-time session, no bypass), run label `qa-012-<date>-<random>`:
+
+1. Sign in through the normal flow with the test identity; land on the app; record console errors (expect none).
+2. Pantry: add one labelled item; it appears with its amount text; edit nothing else.
+3. Suggestions: list renders, exclusion and equipment notes behave as on the previous task; Shopping list: add a manual item, check it off, uncheck it.
+4. Reload: still signed in (cookie path unchanged); the same data appears.
+5. Sign out: returns to sign-in; a protected page redirects with "Sign in to continue"; a stale cookie shows the expired-session message.
+6. Force states: empty (fresh identity), offline (network off, expect the web's existing error handling), signed-out and expired as in step 5.
+7. Record step log with timestamps and results; no tokens, links, or emails in artifacts; screenshots without personal data.
+
+Cleanup plan (documented, not executed): the run label marks every created name; the probe deletes its households first (`households.created_by` has no cascade) and then its auth users, and H11 compares the 16 counted tables with the H1 record. After the browser run: delete that identity's rows the same way and record exact before and after counts for the same tables. Real sign-in identities and their households get their own record and are deleted only with the identity owner's agreement, otherwise listed as retained. If any step leaves a difference, list the run label and delete by label, then re-count; do not leave an unexplained delta.
+
+### Deliberate mobile versus web differences (AC24), QA re-check
+
+QA compared the list in "Implementation record" against the view-model code and the goldens: the differences are the empty-state wording, the empty-pantry banner without a link, the exclusion note's added "Change your exclusions on the web", hidden recipes never listed or revealed, the equipment-hidden count shown without a list, the Checked / Not checked text line, no per-recipe link, filter, or servings control, the D6 sign-in wording, and the Account sheet's separate-account note. No other difference was found in the parity tests.
+
+### Next action
+
+A separate session reviews the two QA-authored test files and the findings here and signs off as Gate 5 approver (a session that did not implement and did not write this evidence). Then the Release Manager runs the completeness check (matrix covers every criterion, findings have dispositions, approver and commit SHA recorded, QA tests reviewed, scripts and cleanup plan exist) and records it in `status.md`, before Hosted Verification. Findings QA-1 to QA-3 and QA-6 are optional Implementation touches and do not block that path.
+
 ## Delivery record
 
 ```text
@@ -620,8 +783,9 @@ PASS WITH CHANGES. F1 High (hosted probe cleanup assumed households cascade; the
 - Migration class (A or B) and delegation: not applicable; any migration triggers S1. Gate 3 classification of every privileged writer or database effect: see `012-design-architecture.md` section 4 (no new writer, none Class B, no migration).
 - Decisions: T012-D1 to T012-D5 approved as recommended by the founder on 2026-10-16 (see "Founder decisions recorded"); R8 accepted (T012-D5 b). Go for Design/Architecture recorded 2026-10-16. Approved 2026-10-16 as recommended: T012-D6 (vendor-side storage of Google name and picture URL, U7) and T012-D7 (Google PKCE flow and reduced checklist; physical-device transport), founder-only, recommended (a) for both, answer needed before the Google console setup and any real Google sign-in.
 - Gate log: see docs/delivery/status.md
-- Traceability (AC -> evidence): planned matrix above (AC1 to AC30); QA owns the final matrix.
+- Traceability (AC -> evidence): planned matrix above (AC1 to AC30); final matrix by Independent QA: see "Independent QA (Gate 5, 2026-10-16)".
 - Findings: Gate 1 findings G1-1 to G1-11 corrected. Gate 2 findings G2-1 to G2-11 (2 High, 5 Medium, 4 Low) corrected in one pass; see "Gate 2 review". Gate 2 review commit `fc0137b`, CI run 38813266071 passed.
+- Independent QA (Gate 5): 2026-10-16, PASS WITH CHANGES on `d52e135` (no Critical, High, or Medium finding; QA-authored tests await separate-session review; approver and completeness check pending); see "Independent QA (Gate 5, 2026-10-16)".
 - Hosted verification, browser record, and cleanup: not started; outline in `012-test-and-verification-plan.md` section 3 as amended by its section 7.
 - Portfolio PM audit: Intake audit 2026-10-15 PASS WITH ONE DOCUMENTATION CORRECTION (made); Specification audit 2026-10-15 PASS WITH ONE DOCUMENTATION CORRECTION (stale Dashboard phrase in `status.md`, made); audited head `fc0137b`, CI run 38813266071 passed.
 - CI (Implementation): draft delivery PR #23 (head `10fe86f`, which includes the Technical Lead re-check change): CI run 38927329025 passed in about 8.7 minutes cold (install, check, test, build with both mobile gates, Playwright), inside the 15-minute limit with about 6 minutes of headroom; the workflow limit is unchanged. A final docs-only commit records this and is checked by its own run. Earlier: PR #17 merged as `f97274a`; merge-commit run 38801598933 passed. Intake-record PR #18 merged as `7694a62`; PR head `c59ec78` run 38802591749 passed. Anomaly: GitHub created no push run for `7694a62`; the Portfolio PM verified that `7694a62` and `c59ec78` have the identical tree `f854c0fc19a56d42d76cab415a019df136751c55` (re-verified in this session with git), so the green PR run covers that exact tree. Recorded as a narrowly scoped CI-trigger anomaly, not a failed product test. Specification PR: see status.md.
@@ -637,3 +801,4 @@ PASS WITH CHANGES. F1 High (hosted probe cleanup assumed households cascade; the
 4. Done (2026-10-16): Design/Architecture drafted (design note, Proposed ADR 0004, plan addendum). Next: independent Technical Lead design review and QA testability review (one consolidated correction pass each), then the founder reviews ADR 0004 and answers T012-D6, then the Portfolio PM decides whether to authorize Implementation on the package in `012-design-architecture.md` section 14.
 5. Done (2026-10-16): founder accepted ADR 0004, approved T012-D6 and T012-D7 as recommended, and authorized Implementation. Next: one fresh Implementation session starting from `main` at the PR #21 merge commit (see `status.md`, Dashboard), server slice first.
 6. Done (2026-10-16): Implementation built on `task-012-implementation`; server slice reviewed first; Technical Lead and QA reviews of the whole branch corrected in one pass; draft delivery PR opened (see `status.md`). Next: Technical Lead re-check of the corrections, then Independent QA (Gate 5) by a fresh QA session and the completeness check, then Hosted Verification (Release Manager, probe script `apps/web/scripts/bearer-probe.mjs`). Founder-only acts that remain: Apple enrollment and terms, provider consoles, first real sign-in runs; installing the iOS Simulator runtime and Android SDK is needed for the simulator and emulator evidence.
+7. Done (2026-10-16): Independent QA (Gate 5) record written on branch `task-012-qa` (PASS WITH CHANGES). Next: a separate session reviews the QA-authored tests and signs off as approver; then the Release Manager completeness check; then Hosted Verification with `apps/web/scripts/bearer-probe.mjs`.
