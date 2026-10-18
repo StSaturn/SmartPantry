@@ -32,7 +32,7 @@ The full final matrix (AC1 to AC30, Q1 to Q14) is in `012-mobile-client-foundati
 
 ## 5. Automated and manual test results (at `cbf5aee`; fresh runs by the QA delta reviewer, cache bypassed)
 
-`pnpm check` clean; `pnpm test`: domain 427, database 159, API 508 (1 skipped file), web 288 (304 with the QA files), mobile 193 (201 plus the QA files: 216 total over 18 suites), config 7; `pnpm build` passes both mobile gates (https and http variants); Playwright 23 of 23; secret scan clean (257 files); mobile Jest also green under `--randomize` apart from finding F-A below. Manual: simulator and emulator runs recorded in the device record; signed-in web browser run recorded in the hosted record.
+`pnpm check` clean; `pnpm test`: domain 427, database 159, API 508 (1 skipped file), web 288 (304 with the QA files), mobile 193 (216 with the QA files, 18 suites), config 7; `pnpm build` passes both mobile gates (https and http variants); Playwright 23 of 23; secret scan clean (257 files); mobile Jest also green under `--randomize` apart from finding F-A below. Manual: simulator and emulator runs recorded in the device record; signed-in web browser run recorded in the hosted record.
 
 ## 6. Independent QA findings and resolutions
 
@@ -47,6 +47,7 @@ Run 2026-10-17 on the hosted development project only, product commit `d52e135` 
 - PR #23 (`task-012-implementation`) head `cbf5aee`: run 39089292781, success.
 - PR #24 (`task-012-qa`) latest recorded head with CI at the time of the delta review: `9c07696`, run 39089712530, success; later docs-only commits are verified by their own runs (see `status.md`).
 - Earlier: `10fe86f` run 38927329025; `d52e135` lineage runs recorded in the task file. Required for Closure and not yet possible: a green CI run on the merge commit.
+- Also verified in the completeness audit (2026-10-17): `d52e135` run 38928529194 and `aacdda7` run 39087095996, both success; PR #24 docs-only heads `70aab28` / `1c91907` and the audit head are checked by their own runs (not yet merge-commit CI). The audit verdict is INCOMPLETE with one blocking gap (G-1, an Independent QA review of the Gate 6 evidence is not recorded); see the task file, "Closure completeness audit".
 
 ## 9. Residual risks (to be acknowledged by the founder at Closure)
 

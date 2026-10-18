@@ -1,5 +1,7 @@
 # Task 012 hosted verification record (Gate 6)
 
+> Update (Closure audit, 2026-10-17): the "Not run" rows for the simulator, emulator and native builds and the R-012-24 "Medium" status below describe the state at this run. The free simulator/emulator verification ran afterwards (`012-device-verification-record.md`), the Technical Lead set R-012-24 to Low, and the correction pass `cbf5aee` followed. Real Google/Apple sign-in, H12 on real identities, the AC4 link case and the physical devices remain Not run. CI of the commit under test `d52e135`: run 38928529194, success.
+
 Date: 2026-10-17 (UTC). Role: Release Manager (a fresh session that did not implement, QA, or approve Task 012).
 Authority: the founder's explicit chat approval of Hosted Verification with all recommended options, relayed by
 the Portfolio PM session. Scope: product commit `d52e135` only, the hosted DEVELOPMENT project only, ephemeral
