@@ -180,3 +180,7 @@ Emulator and simulator shut down; the loopback server and Metro stopped; scratch
 worktree removed (the screenshots stayed in the session scratch directory, not committed). The SDKs, runtime,
 JDK and CocoaPods stay installed (locations and sizes above). The `ios/` and `android/` native directories in the
 scratch worktrees are untracked and were not committed.
+
+## Addendum (2026-10-17): F2 to F4 resolved, rebuilt on `cbf5aee`
+
+The Technical Lead delta review ruled on F2 to F4 and R-012-24; the one correction pass is commit `cbf5aee` (see the task file, "Correction pass"). Re-measured on rebuilt artifacts, replacing the rows above: Android merged permissions are only `INTERNET` and the app's own signature-level receiver permission; URL schemes on both platforms are `pantryinternal` plus the inert development-client scheme `exp+pantry-internal` (no bundle-identifier alias); F2 is proven by building both platforms with `NODE_PATH` unset; the Android backup rules exclude the SecureStore shared preferences from cloud backup and device transfer (L3). R-012-24 is Low (residual, open): S256 verified on the iOS 27 simulator and Android 16 emulator Release builds, not on a physical device or through a real provider code exchange (deferred, accepted at Closure, never a pass).

@@ -286,7 +286,7 @@ Accessibility
 Boundary and delivery
 
 - AC29. Given the final diff, then it contains no migration, table, grant, row-security change, or router input or output change; `pnpm check`, `pnpm test`, and `pnpm build` pass with `apps/mobile` present; the run and test commands are in `CLAUDE.md` only after they exist and pass; the `apps/mobile/README.md` "framework selection pending" sentence is corrected; a secret scan of the diff is clean.
-- AC30. Given T012-D1 and T012-D4 outcomes, then the app runs on an iOS simulator and an Android emulator, and the founder or designee installs an internal (non-store) build on one iPhone and one Android device (iPhone installation depends on the D1 outcome; under option (c) it is split to Task 012b per S2). The build uses exactly the identifier, display name, and URL scheme approved in T012-D4 and no other.
+- AC30. Given T012-D1 and T012-D4 outcomes, then the app runs on an iOS simulator and an Android emulator, and the founder or designee installs an internal (non-store) build on one iPhone and one Android device (iPhone installation depends on the D1 outcome; under option (c) it is split to Task 012b per S2). The build uses exactly the identifier, display name, and URL scheme approved in T012-D4 and registers no other URL scheme, except the development-client scheme `exp+pantry-internal` (enumerated in the native-configuration gate), whose launcher code is not present in Release builds. (Wording corrected 2026-10-17 by the Technical Lead delta review, ruling 5; the original ended "and no other". The correction adds no capability.)
 
 ### Screens and states
 
@@ -937,6 +937,28 @@ Checked and clean: ADR 0004 compliance (no change to the token path, sign-out sc
 ### Residual risk statuses after this review
 
 R-012-22 unchanged: Medium, open, deferred (reproduction needs a real session). R-012-24: Low, residual (wording in ruling 2). R8 unchanged: accepted, never a pass. Not closed; nothing merged.
+
+## Correction pass (2026-10-17, one consolidated bounded pass)
+
+Commit `cbf5aee` on `task-012-implementation` (PR #23) applies the Technical Lead delta-review patches verbatim (`012-tl-delta-patches.md`): F2 (`babel-preset-expo ~58.0.16` declared in `apps/mobile` devDependencies; three-line lockfile change), F3 (`android.blockedPermissions` gains `VIBRATE`, `USE_BIOMETRIC`, `USE_FINGERPRINT` and the Play install-referrer permission; the gate now requires all seven enumerated permissions blocked, checks the generated manifest, and `scripts/check-merged-manifest.mjs` checks a BUILT APK), F4 (the iOS bundle-identifier URL scheme alias is removed; AC30 wording corrected above). Mobile tests 193 (was 181). The product commit under test for device evidence is now `cbf5aee` (delta over `aacdda7`: build and gate configuration plus tests; no application source change).
+
+Local gates at `cbf5aee`: `pnpm install --frozen-lockfile` valid; `pnpm check` green; `pnpm test` green (domain 427, database 159, API 508 plus 1 skipped file, web 304 on this branch lineage 288, mobile 193, config 7); `pnpm build` green with both mobile gates (https and http variants); Playwright 23 of 23; secret scan clean.
+
+Rebuilt from a clean scratch worktree of `cbf5aee` with `NODE_PATH` unset (this proves F2):
+
+| Check | Result |
+| --- | --- |
+| Android `expo prebuild` + `./gradlew :app:assembleRelease` | BUILD SUCCESSFUL; APK 25.96 MB |
+| `aapt2 dump permissions` | only `android.permission.INTERNET` and the app's own `...DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (was six permissions) |
+| `node apps/mobile/scripts/check-merged-manifest.mjs <apk>` | "merged manifest permissions within the allow-list" |
+| Android URL schemes | `pantryinternal` and `exp+pantry-internal` only (plus the https browsable scheme from the auth intent filter) |
+| Android backup rules (finding L3) | `fullBackupContent` and `dataExtractionRules` reference expo-secure-store's rules: `sharedpref` `SecureStore` is excluded from cloud backup and device transfer (read from `expo-secure-store/android/src/main/res/xml`) |
+| Emulator `sp-pixel` | installed, launched: heading below the status bar, no Apple button, privacy wording, no error; Google button opened Chrome (first-run page, terms NOT accepted) and Back returned to sign-in with no error; largest text (`font_scale 2.0`) and dark appearance (`cmd uimode night yes`) on the sign-in screen: wraps, nothing clipped |
+| iOS `pod install` + `xcodebuild` Release simulator (ad-hoc signing) | BUILD SUCCEEDED (CocoaPods needed `LANG=en_US.UTF-8`) |
+| iOS Info.plist (`plutil -p`) | URL schemes `pantryinternal` and `exp+pantry-internal` only (bundle-identifier alias gone); display name and bundle id exact; no usage descriptions; `NSAllowsLocalNetworking` only (the loopback build) |
+| iOS simulator `sp-iphone` | installed, launched; largest text (`xcrun simctl ui ... content_size accessibility-extra-extra-extra-large`) and dark appearance: heading clear of the status bar, text wraps |
+
+F2, F3 and F4 are RESOLVED. Simulators and the emulator were shut down; scratch worktree and logs removed. R-012-24 is set to Low per the delta review (below). R-012-22 and R8 unchanged.
 
 ## Delivery record
 
