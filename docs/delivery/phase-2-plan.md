@@ -52,7 +52,7 @@ changes an API contract or client, so the work-in-progress limit applies.
 | 010 | Equipment inventory and recipe equipment filtering | US-2.3 | Yes | Content (curated recipes unreviewed) |
 | 011 | Barcode-assisted entry | US-2.4 | Yes | External provider, cost, privacy |
 | 012 | Mobile client foundation (Expo, Apple and Google sign-in) | US-2.5 (partly; offline half is 013) | No | External provider, cost, privacy (identity linking), material architecture (mobile token path ADR), D12 |
-| 013 | Mobile offline read cache for pantry and shopping list | US-2.5 | No | Scope of offline writes |
+| 013 | Mobile offline read cache for pantry and shopping list | US-2.5 | No | Scope of offline writes (default read-only taken; none present at Intake) |
 | 014 | Generic shopping-list export | US-2.8 | No | Privacy (user-initiated share) |
 | 015 | AI-guided suggestions | US-2.6 | Decide | External provider, cost, privacy, safety |
 | 016 | Permitted recipe import | US-2.7 | Decide | External source, legal, attribution |
@@ -141,6 +141,7 @@ changes an API contract or client, so the work-in-progress limit applies.
   message in this task. Queued offline writes (client IDs, idempotency keys,
   conflict review per `../architecture/overview.md`) are a separate decision
   and a candidate follow-up task.
+- Intake: `../tasks/013-mobile-offline-read-cache.md` (Gate 1, 2026-10-18; pantry and shopping list only, Suggestions excluded, read-only).
 - Depends on: 012. Queued writes would also need the idempotency pattern (a later decision).
 
 ### 014 Generic shopping-list export
