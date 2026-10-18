@@ -187,7 +187,7 @@ Out of scope (unchanged; each returns to Intake): offline writes of any kind (qu
 | `offline-at-launch` is entered when `restore()` returns `offline`: `getSession()` timed out (8 s) or failed with a retryable error (network, 429, 5xx). A launch with a valid unexpired local token goes straight to `ready` with no server contact | `supabase-port.ts` `restore`, machine `RESTORED` | Two ways to be offline: `ready` with a failed live load, and `offline-at-launch`. Both are specified (AC1, AC2) |
 | `RETRY_LAUNCH` returns `offline-at-launch` to `booting` and re-runs `restore()`; a refused restore becomes `signed-out` `expired` | machine | AC13 (reconnect) |
 | `SESSION_ENDED`, `BOOTSTRAP_RESULT` `expired` and sign-out (`SIGN_OUT_DONE`, incl. `purged: false` reported as `signed-out-incomplete`) purge credentials (the `purge` effect clears the secure-store key space via `purgeAll`). `RESTORED` `expired` goes to `signed-out` with NO purge effect today, and `READ_DENIED` goes to `needs-setup` with no effect (the session is kept) | machine, `session-controller.ts`, `secure-chunk-store.ts` | 013 adds a snapshot purge on `RESTORED` `expired` and on `READ_DENIED` (AC15, AC16); credential behavior on those two paths is unchanged. Sign-out, `SESSION_ENDED` and expired bootstrap purge snapshots in the same transition |
-| `mapApiError` kinds: `signed-out`, `expired` (both `UNAUTHORIZED`), `denied` (`FORBIDDEN` `NO_HOUSEHOLD`), `offline` (no server answer: `NetworkError` or `TypeError`), `unknown` (everything else, including `SessionRejectedError`: a renewed token the server still refused, which 012 deliberately treats as "could not verify", not a sign-out) | `api/errors.ts`, `api/client.ts` | The failure classification table (AC3) |
+| `mapApiError` kinds: `signed-out`, `expired` (both `UNAUTHORIZED`), `denied` (`FORBIDDEN` `NO_HOUSEHOLD`), `offline` (no server answer: `NetworkError` or `TypeError`), `unknown` (everything else, including `SessionRejectedError`: a renewed token the server still refused; 012 keeps the credentials and does not sign out, but under T013-D1 it is a confirmed server rejection for the cache) | `api/errors.ts`, `api/client.ts` | The failure classification table (AC3) |
 | `useResource` shows `loading`, then `ready` or `failed`; a failure never leaves earlier data on screen; `ResourceView` renders the loading, offline, error states and Retry; `ViewBoundary` turns a render throw into the plain error with Retry | `features/use-resource.ts`, `ResourceView.tsx`, `ViewBoundary.tsx` | 013 adds a saved-data outcome beside these; the existing states and wording are otherwise unchanged |
 | `AllowedApi` exposes exactly `account.bootstrap`, `pantry.list`, `suggestions.list`, `shopping.get`; the only write is the idempotent `account.bootstrap`; `bootstrap` returns `{ householdId }` | `api/allowed-api.ts` | No mobile inventory write exists to disable (AC11) |
 | R-012-22 (auth-js suppresses a repeat refresh for 60 s after a failure, so Retry after an offline launch can say No connection again; Medium, open, deferred) and R-012-24 (Low, residual), R8 (accepted), Deferred-1 to Deferred-3 | `012-mobile-client-foundation.md` | Carried unchanged; R-012-22 interacts with AC13 and is handled in R-013-13 |
@@ -205,8 +205,8 @@ These are inputs, not Specification text to be improved. Ordinary choices that i
 - **Eligible snapshot**: readable, in a known version, within the size bound, bound to the current user and household, and at most 7 days old by the age rule (T013-D5).
 - **Saved view**: the Pantry or Shopping list screen showing an eligible snapshot with the saved-data banner.
 - **Saved-data banner**: the visible, announced block at the top of a saved view (wording in AC4).
-- **Confirmed rejection**: the server answered `UNAUTHORIZED` (expired or signed-out), the restore was refused as expired, the renewal was refused, or the server answered `FORBIDDEN` `NO_HOUSEHOLD`. Network failure, timeout, a retryable auth error (429, 5xx) and a missing connection are NOT rejections.
-- **Unconfirmed rejection**: `SessionRejectedError` (the server refused a token that was just renewed). 012 keeps the session for it; 013 hides saved data for that load but does not purge (T013-D9).
+- **Confirmed rejection**: the server answered `UNAUTHORIZED` (expired or signed-out), the restore was refused as expired, the renewal was refused, the server still refused a just-renewed token (`SessionRejectedError`), or the server answered `FORBIDDEN` `NO_HOUSEHOLD`. Network failure, timeout, a retryable auth error (429, 5xx) and a missing connection are NOT rejections.
+- **Cache purge is independent of session handling**: a confirmed rejection hides and purges the snapshots (T013-D1). For `SessionRejectedError` Task 012 keeps the credentials and the session (no sign-out, unchanged); only the snapshots are purged, by the load handler, not by a session-machine transition.
 
 ### Numbered acceptance criteria
 
@@ -222,8 +222,8 @@ Given/when/then; each is observable by someone who did not write it through the 
   | --- | --- | --- |
   | Success | live data, no banner | replaced as a whole (AC5) |
   | `offline` failure, timeout | saved view if eligible (AC1, AC2), else existing No connection | kept |
-  | Server error or any `unknown` failure other than below (for example 5xx, a 429 answer, a malformed response) | saved view if eligible with the "Couldn't refresh" line (AC6), else the existing error with Retry | kept |
-  | Unconfirmed rejection (`SessionRejectedError`) | existing error with Retry; saved data NOT shown for this load | kept |
+  | Server error or any `unknown` failure other than `SessionRejectedError` (for example 5xx, a 429 answer, a malformed response) | saved view if eligible with the "Couldn't refresh" line (AC6), else the existing error with Retry | kept |
+  | `SessionRejectedError` (the server refused a just-renewed token) | existing error with Retry; saved data NOT shown; credentials and session kept as in Task 012 | purged (confirmed rejection, T013-D1; AC15) |
   | `UNAUTHORIZED` (`expired` or `signed-out`), renewal refused, restore refused | existing session handling (sign-in screen with its message); nothing shown | purged (AC15) |
   | `FORBIDDEN` `NO_HOUSEHOLD` (`denied`) | existing needs-setup handling; nothing shown | purged (AC16) |
 
@@ -244,7 +244,7 @@ Given/when/then; each is observable by someone who did not write it through the 
 **Reconnect and re-evaluation**
 
 - **AC13 (reconnect from offline at launch).** Given `offline-at-launch` with a saved view, when the user taps Try to reconnect, then the app runs the existing restore. If it succeeds (a session), the session becomes `ready` and the views load live (AC5); if renewal is refused, the session becomes `signed-out` and the snapshots are purged (AC15); if it is still offline, the saved views stay with the Still-offline line (AC6). If the 60-second refresh cooldown (R-012-22) makes a retry report offline again, the saved views stay visible and the screen shows the existing hint "If this keeps failing, close and reopen the app." Reproducing the cooldown needs a real session and is Not run.
-- **AC14 (age and bound re-evaluated while open).** Given a saved view on screen, when the snapshot's age passes 7 days (fake clock), then at the next re-evaluation the snapshot is purged and the view shows the existing No connection state (AC7) without a restart. Eligibility is also checked on every read and render; the timer only bounds an already-displayed view, so a displayed snapshot may exceed 7 days by at most 15 minutes. Re-evaluation happens when the app returns to the foreground, on every Refresh, Retry, Try to reconnect and tab switch, and on a timer no longer than 15 minutes while a saved view is displayed (T013-D10).
+- **AC14 (age and bound re-evaluated while open).** Given a saved view on screen, when the snapshot's age passes exactly 7 days (fake clock: 7 days exactly is still eligible, 7 days plus one millisecond is expired, per AC21), then the snapshot is purged and the view shows the existing No connection state (AC7) without a restart, with no grace period (T013-D2). The expiry is scheduled for the exact moment the snapshot becomes ineligible while a saved view is displayed; eligibility is also checked on every read and render, when the app returns to the foreground, and on every Refresh, Retry, Try to reconnect and tab switch (T013-D10). If a timer is delayed by the platform, the next foreground or action check applies the same exact rule.
 
 **Lifecycle, separation and purge (T013-D1, D2, binding baseline)**
 
@@ -264,7 +264,7 @@ Given/when/then; each is observable by someone who did not write it through the 
 
 **Privacy, accessibility, evidence**
 
-- **AC25 (privacy in logs and analytics).** Given any new code path, then no log line, error text, thrown message, crash report, analytics event, screenshot, fixture, or documentation contains snapshot contents, tokens, emails, user or household identifiers, or item names; fixtures are synthetic; the secret scan covers the new files (`node apps/mobile/scripts/secret-scan.mjs`), and a capture test fails if any console or error sink receives snapshot content during save, read, purge, corruption and failure paths.
+- **AC25 (privacy in logs and analytics).** Given any new code path, then no log line, error text, thrown message, crash report, analytics event, screenshot, fixture, or documentation contains REAL snapshot contents, tokens, emails, user or household identifiers, or item names (a real user's or household's data is never logged, stored in source, or sent to any sink); the synthetic user, household and item fixtures that the tests need are allowed and carry no real identifiers or content; the secret scan covers the new files (`node apps/mobile/scripts/secret-scan.mjs`), and a capture test (using synthetic markers as the snapshot content) fails if any console or error sink receives snapshot content during save, read, purge, corruption and failure paths.
 - **AC26 (accessibility).** Given VoiceOver or TalkBack semantics (as far as automated tests can show): the saved-data banner is exposed as a status region that is announced politely when a saved view appears, with the age in the accessible text in words (not only an icon or color); a refresh failure on a saved view is announced (alert for a server error, status for still offline); "Try to reconnect", Refresh and Retry have labels and roles and a minimum touch target of 44 points; the banner is not conveyed by color alone and meets the contrast checks used in Task 012; text wraps at the largest dynamic text size without truncating the age or "may be out of date"; focus order is banner, then controls, then items. Manual VoiceOver and TalkBack remain R8 (accepted, never a pass).
 - **AC27 (evidence labeling).** Given the traceability matrix and every evidence record for this task, then each row states its evidence type; results from fake storage, fake clock and fake session ports are labelled "unit/component evidence, not device evidence"; a real signed-in offline run (open the loaded tab, turn the network off, relaunch) is recorded Not run; no session injector, auth bypass, or fake signed-in build is added to produce it; US-2.5 stays open and Phase 2 acceptance-journey step 9 stays unsatisfied until a real signed-in session exists or a recorded founder decision accepts the limit.
 - **AC28 (no regression, no boundary change).** Given the change, then the web unit, integration and Playwright suites and the Task 012 mobile suites pass unchanged; `apps/mobile` still imports no server-only code (bundle-graph and native-configuration gates pass); nothing changes under `packages/api`, `packages/domain`, `packages/database`, `apps/web`, or `packages/database/migrations`; migration 0011 stays free; the existing Task 012 state wording and tests for loading, empty, error, offline, denied and expired states keep passing, and any intended wording change in them, the machine purge additions, the rejected failure kind and the request timeout are listed in the Design/Implementation record.
@@ -282,7 +282,7 @@ Given/when/then; each is observable by someone who did not write it through the 
 | Offline, no eligible snapshot | existing No connection + Retry (AC7) | unchanged |
 | Server error, eligible snapshot | saved view + "Couldn't refresh" alert (AC6) | unchanged |
 | Server error, no snapshot | existing error + Retry | unchanged |
-| Unconfirmed rejection | existing error + Retry; saved data not shown | unchanged |
+| `SessionRejectedError` (confirmed rejection) | existing error + Retry; saved data not shown and purged; session kept as in 012 | unchanged |
 | Expired / revoked / signed out | existing sign-in screen with its message; nothing cached shown | unchanged |
 | Permission denied / no household | existing needs-setup screen; nothing cached shown | unchanged |
 | Snapshot older than 7 days, corrupt, mismatched, wrong version | treated as no snapshot (AC7, AC20) | unchanged |
@@ -316,8 +316,8 @@ Founder decisions are approved and recorded exactly above (T013-D1, T013-D2). Or
 | T013-D6 | What "last successful authenticated sync" means | Per view: the time of the last successful authenticated load of that view. Not extended by bootstrap, token renewal, or the other view. Reason: the strictest honest reading of D1/D2; the banner's age is then true for the data shown |
 | T013-D7 | Size and count | 1 MiB per snapshot, one snapshot per view, two per device, one user and household at a time. Reason: far above a household list, small enough to bound crash and storage risk; exceeding it is "not saved", not an error |
 | T013-D8 | Strong age wording | From 24 hours the banner adds "This is more than a day old". Reason: a plain visual step for older data without a new state |
-| T013-D9 | Unconfirmed rejection (`SessionRejectedError`) | Hide saved data for that load, keep the snapshot and session, show the existing error with Retry. Reason: the server answered (so it is not an offline outcome), but 012 treats it as "could not verify", so a purge would be unjustified and display would contradict D1's "rejection hides". Flagged for the Technical Lead to confirm |
-| T013-D10 | Re-evaluation cadence | On foreground, on Refresh/Retry/Try to reconnect/tab switch, and at most every 15 minutes while a saved view is displayed |
+| T013-D9 | `SessionRejectedError` | Treated as a confirmed server rejection under T013-D1: saved data is hidden and the snapshots are purged. Task 012 credential and session behavior is preserved (the session is kept, no sign-out); the cache purge is independent of it. Reason: the server answered by refusing a just-renewed token, and D1 says any confirmed rejection hides and purges (Portfolio PM ruling PM-1; the earlier "unconfirmed" exception is withdrawn) |
+| T013-D10 | Re-evaluation | Exact-expiry check (no grace period) while a saved view is displayed, plus on every read and render, on foreground, and on Refresh/Retry/Try to reconnect/tab switch (Portfolio PM ruling PM-2) |
 | T013-D11 | One account at a time on a device | A different user's sign-in purges any earlier snapshot before the first save. Reason: simplest separation rule that satisfies AC17 and AC18 |
 | T013-D12 | Offline-at-launch controls | Pantry, Shopping list and Suggestions tabs (making no API calls) plus Try to reconnect; no Account or sign-out (not available in 012's offline-at-launch either). A "clear saved data" control is not added (R-013-12). Reason: scope |
 | T013-D13 | Hosted Verification | N/A, rationale for Technical Lead approval: no database, API, server, or web change, so `phase-gates.md` rule 6 does not forbid N/A. If any appears, T013-S1 fires and the read-only hosted minimum applies |
@@ -336,7 +336,7 @@ Additions by Specification: **T013-S9** (a new trigger): the offline-at-launch u
 2. Storage mechanism, encryption at rest, backup exclusion mechanism per platform, and the rationale (AC23); the dependency, if any (T013-S6).
 3. How the offline-at-launch machine state renders the tabs (a Task 012 change limited to adding the saved-data outcome), and that the load budget (T013-D4) exists on the real client.
 4. The test seams: storage port, clock port, session/user port, and the log-capture test (AC25).
-5. Two Task 012 file changes are implied and must be listed in the Design record: `ApiFailure` gets a rejected kind so `SessionRejectedError` is distinguishable (AC3 row 4; today `mapApiError` returns `unknown`), and the client gets a request timeout (T013-D4; none exists today). Both are allowed by T013-S9 and AC28 as listed exceptions.
+5. Two Task 012 file changes are implied and must be listed in the Design record: `ApiFailure` gets a rejected kind so `SessionRejectedError` is distinguishable and can trigger the snapshot purge without any session-state change (AC3; today `mapApiError` returns `unknown`), and the client gets a request timeout (T013-D4; none exists today). Both are allowed by T013-S9 and AC28 as listed exceptions.
 6. Whether the slice fits T013-S8 (one new storage module plus the two screens' hooks and the saved-data state), else split.
 
 ### Risks (Intake risks R-013-1 to R-013-8 stand; changes and additions)
@@ -344,7 +344,7 @@ Additions by Specification: **T013-S9** (a new trigger): the offline-at-launch u
 | ID | Risk | Severity | Disposition |
 | --- | --- | --- | --- |
 | R-013-5 | Offline-at-launch interplay shows data to a user whose session is invalid | Medium | Resolved to a rule by T013-D1: shown only for a matched user and household within 7 days and no confirmed rejection; residual in R-013-9 |
-| R-013-9 | A user removed from the household, a revoked session, or a deleted account stays offline and still sees saved data until the next server contact or 7 days | Medium | Accepted by T013-D1 and T013-D2 as the cost of offline reading; repeated unconfirmed rejections (T013-D9) hide data without purging and are likewise bounded only by the 7-day rule; bounded by 7 days; hidden and purged at first contact (AC16). The founder approved the rule, so no new decision |
+| R-013-9 | A user removed from the household, a revoked session, or a deleted account stays offline and still sees saved data until the next server contact or 7 days | Medium | Accepted by T013-D1 and T013-D2 as the cost of offline reading; a `SessionRejectedError` is a confirmed rejection and purges (T013-D9); bounded by 7 days; hidden and purged at first contact (AC16). The founder approved the rule, so no new decision |
 | R-013-10 | The offline-at-launch user and household match cannot be proven from local data | Medium | Fail closed (AC19): nothing is shown; a Design obligation with stop T013-S7/S9 |
 | R-013-11 | Device clock changes defeat the 7-day bound | Low | Fail-closed rule T013-D5 (AC22); cannot be fully solved offline |
 | R-013-12 | No user control to clear saved data from the offline-at-launch screen (sign-out is not offered there in 012) | Low | Accepted; data is bounded to 7 days and removed at the next contact or sign-out; a clear control is a candidate follow-up |
@@ -361,13 +361,13 @@ Additions by Specification: **T013-S9** (a new trigger): the offline-at-launch u
 | AC | Planned evidence |
 | --- | --- |
 | AC1, AC2 | Screen and hook tests with a fake clock and fake storage/session/auth ports in each state (`ready` offline, `offline-at-launch`); per-view independence |
-| AC3 | One test per row of the classification table, including `SessionRejectedError`, 429, malformed response, timeout |
+| AC3 | One test per row of the classification table, including `SessionRejectedError` (hides and purges, session kept), 429, malformed response, timeout |
 | AC4, AC26 | Banner text and age-bucket table tests (0 s, 59 s, 1 min, 59 min, 23 h 59 min, 24 h, 6 d 23 h, 7 d), forbidden-word test, role/label/target-size/contrast/largest-text checks reusing the 012 accessibility harness |
 | AC5, AC6, AC9 | Hook tests: replace-as-a-whole, failure keeps snapshot and time, loading not showing old data, announcements |
 | AC7, AC8 | State tests for no snapshot and saved-empty |
 | AC10 | Identical-rows test (live versus snapshot), no domain import into the cache module |
 | AC11, AC12 | Control inventory test; storage content test after a Suggestions load |
-| AC13, AC14 | Reconnect outcomes with a fake restore; fake-clock expiry while displayed |
+| AC13, AC14 | Reconnect outcomes with a fake restore; fake-clock expiry at the exact moment (7 days eligible, +1 ms purged, no grace) while displayed, plus a delayed-timer case |
 | AC15 to AC19 | Per-path purge tests (every session-ending event and `purged: false`), two-user and two-household tests, identity-proof-fails test |
 | AC20, AC21, AC22 | Corruption/version table, exact 7-day, 1 MiB and 5-minute boundaries |
 | AC23 | Native-configuration gate assertions for the chosen mechanism; Not run on a device |
@@ -387,23 +387,22 @@ Additions by Specification: **T013-S9** (a new trigger): the offline-at-launch u
 ### Gate 2 self-check (Product/UX Designer; the Technical Lead is the approver)
 
 - Every criterion has an ID and is given/when/then, with loading (AC9), empty (AC8), offline (AC1, AC2, AC7), stale (AC4, AC14, AC21), error (AC3, AC6), permission-denied (AC16), expired/revoked (AC15), corruption/version (AC20), user and household separation (AC17, AC18), sign-out and deletion purge (AC15, AC16), accessibility (AC26), size and age bounds (AC21, AC22), backup exclusion (AC23), and evidence labeling (AC27).
-- T013-D1 and T013-D2 are recorded as approved, verbatim. Ordinary choices have defaults and reasons.
 - No founder trigger is open; none was created by this Specification.
 - No schema, API, server, or web change; migration 0011 free; no contract owner; no code written.
 
 ## Delivery record
 
-- Gate: 2 Specification drafted 2026-10-18 (docs only; PR number and heads in the PR and `status.md`); independent Technical Lead Gate 2 review PASS WITH CHANGES and one correction pass done; awaiting the Portfolio PM audit and the Delivery Lead's "go". Gate 1 Intake PASSED 2026-10-18 (history below). Design/Architecture NOT started and NOT authorized.
-- Roles held: Delivery Lead (Intake author). Product/UX Designer: this Specification session. Technical Lead Gate 1 approver: a fresh independent session. Technical Lead Gate 2 approver: a fresh independent session that did not write the Specification (PASS WITH CHANGES, "Gate 2 review" below). Portfolio PM: Gate 1 audit of PR #26; Gate 2 audit pending. Engineers, QA, Release Manager: not assigned.
+- Gate: 2 Specification drafted 2026-10-18 (docs only; PR number and heads in the PR and `status.md`); independent Technical Lead Gate 2 review PASS WITH CHANGES and one correction pass done; Portfolio PM Gate 2 audit PASS WITH CHANGES (PM-1 to PM-4) and one correction pass done; awaiting the PM's verification and the Delivery Lead's "go". Gate 1 Intake PASSED 2026-10-18 (history below). Design/Architecture NOT started and NOT authorized.
+- Roles held: Delivery Lead (Intake author). Product/UX Designer: this Specification session. Technical Lead Gate 1 approver: a fresh independent session. Technical Lead Gate 2 approver: a fresh independent session that did not write the Specification (PASS WITH CHANGES, "Gate 2 review" below). Portfolio PM: Gate 1 audit of PR #26; Gate 2 audit of head `7383bb3` PASS WITH CHANGES. Engineers, QA, Release Manager: not assigned.
 - Locks: migration none (0011 free, not reserved); API contract owner none.
 - Migration class and delegation: not applicable (no migration; any migration fires T013-S1). Development migration approval: not delegated and not needed.
-- Decisions: T013-D1 and T013-D2 founder-approved 2026-10-18 exactly as recorded in the Specification; T013-D3 to T013-D13 ordinary choices with documented defaults (T013-D9 flagged for Technical Lead confirmation).
+- Decisions: T013-D1 and T013-D2 founder-approved 2026-10-18 exactly as recorded in the Specification; T013-D3 to T013-D13 ordinary choices with documented defaults (T013-D9 and T013-D10 as amended by the Portfolio PM audit).
 - Gate log: Gate 1 passed 2026-10-18 (`af66d23` merge of PR #26, `main` CI run 39109101129 success). Gate 2 Specification drafted 2026-10-18 on branch `task-013-specification` from `af66d2313befef19a2a5a0cce0f68c36c9f453f3`; authority: the founder's approval of T013-D1/D2 and the standing PM delegation for the Specification phase.
 - Traceability: see "Specification (Gate 2)", "Traceability" (planned evidence; QA owns the final matrix). Roadmap Phase 2 P1 and US-2.5 (offline half) map to AC1 to AC10, AC13, AC14; journey step 9 UNSATISFIED until a real signed-in session exists.
 - Findings: Gate 1 G1-1 to G1-9 fixed in `3fee8ba`. Gate 2 Technical Lead review PASS WITH CHANGES (head `499bd35`): G2-1 to G2-7 (3 Medium, 4 Low), all fixed in one pass, see "Gate 2 review".
 - Hosted verification, browser record, and cleanup: N/A at Specification; the task expects N/A (T013-D13) subject to Technical Lead approval. Real signed-in device evidence: Not run.
-- Portfolio PM audit: Gate 1 PASS WITH CHANGES (corrections applied, 2026-10-18). Gate 2 audit pending.
-- CI: Gate 1: PR #26 heads `6154626` run 39107833124 and `3fee8ba` run 39107940421 success; merge commit `af66d23` `main` run 39109101129 success. Gate 2: recorded in "Gate 2 review" and `status.md`.
+- Portfolio PM audit: Gate 1 PASS WITH CHANGES (corrections applied, 2026-10-18). Gate 2 audit 2026-10-18 on head `7383bb3`: PASS WITH CHANGES, PM-1 to PM-4 corrected (see "Gate 2 Portfolio PM audit").
+- CI: Gate 1: PR #26 heads `6154626` run 39107833124 and `3fee8ba` run 39107940421 success; merge commit `af66d23` `main` run 39109101129 success. Gate 2: PR #27 head `499bd35` run 39112633902 success; head `7383bb3` run 39112795215 success; the corrected final head and its run are in the PR comment.
 - Follow-ups and residual risks: Task 012 residual risks carried unchanged (R1 to R8, `H-R1-3`, L-010-1, L-011-1 to L-011-4, R-012-15 to R-012-24, Deferred-1 to Deferred-3). Intake risks R-013-1 to R-013-8 and Specification risks R-013-9 to R-013-15. Candidate follow-ups, not part of this task: queued offline writes with idempotency keys and conflict review; a user-facing "clear saved data" control (R-013-12).
 
 ## Gate 1 review (Technical Lead approver, independent fresh session, 2026-10-18)
@@ -426,7 +425,7 @@ The reviewer expected a clean PASS once findings 1 to 4 were made. This review d
 
 ## Gate 2 review (Technical Lead approver, independent fresh session, 2026-10-18)
 
-Reviewed PR #27 head `499bd353beeb92038aa8c887f3f4d491f3a244aa` (base `af66d23`), read-only, against `phase-gates.md` Gate 2, `security-privacy.md`, `quality-strategy.md`, and the code in `apps/mobile/src`. Verdict: **PASS WITH CHANGES**, no Critical or High finding. Verified OK: T013-D1/D2 recorded verbatim in the task file and `status.md`; every AC given/when/then and all required state classes covered; decisions, delivery record and migration line present; migration 0011 free; no schema, API, server or web change; fences hold; no new founder trigger; real device evidence Not run, journey step 9 and US-2.5 open; session-machine, `mapApiError`, `AllowedApi` and `RootNavigator` claims accurate; D6 and D9 defensible and not contradicting D1/D2.
+Reviewed PR #27 head `499bd353beeb92038aa8c887f3f4d491f3a244aa` (base `af66d23`), read-only, against `phase-gates.md` Gate 2, `security-privacy.md`, `quality-strategy.md`, and the code in `apps/mobile/src`. Verdict: **PASS WITH CHANGES**, no Critical or High finding. Verified OK: T013-D1/D2 recorded verbatim in the task file and `status.md`; every AC given/when/then and all required state classes covered; decisions, delivery record and migration line present; migration 0011 free; no schema, API, server or web change; fences hold; no new founder trigger; real device evidence Not run, journey step 9 and US-2.5 open; session-machine, `mapApiError`, `AllowedApi` and `RootNavigator` claims accurate; D6 defensible; D9 as then written was found by the Portfolio PM audit to contradict D1 (PM-1).
 
 | ID | Severity | Finding | Disposition |
 | --- | --- | --- | --- |
@@ -434,8 +433,19 @@ Reviewed PR #27 head `499bd353beeb92038aa8c887f3f4d491f3a244aa` (base `af66d23`)
 | G2-2 | Medium | Spec silent on whether saved views call the API in `offline-at-launch`, where the machine ignores `SESSION_ENDED`/`READ_DENIED` | Fixed: no API call in that state; rejection observed only through restore; test row added (AC2, D12) |
 | G2-3 | Medium | AC16/AC18 implied a household id in live responses; only `account.bootstrap` returns it and it is not persisted | Fixed: wording limited to bootstrap/server-confirmed identity; Design obligation 1 states the dependency and the S9 case |
 | G2-4 | Low | `SessionRejectedError` maps to `unknown`; no request timeout exists | Fixed: Design obligation 5 and S9/AC28 list the rejected failure kind and the timeout |
-| G2-5 | Low | Display may overrun 7 days by the timer interval | Fixed: stated in AC14 (at most 15 minutes) |
-| G2-6 | Low | Repeated unconfirmed rejections hide without purge indefinitely | Fixed: noted in R-013-9 as bounded by the 7-day rule |
+| G2-5 | Low | Display may overrun 7 days by the timer interval | Fixed in the first pass with a 15-minute allowance; withdrawn by PM-2 (exact expiry, no grace) |
+| G2-6 | Low | Repeated unconfirmed rejections hide without purge indefinitely | Superseded by PM-1: `SessionRejectedError` is a confirmed rejection and purges |
 | G2-7 | Low | AC23 gate claim too strong for iOS; AC17 "merging" vague | Fixed: AC23 split between configuration gate and storage-module unit test; AC17 reworded |
 
 All findings were applied in one consolidated docs-only pass. The review does not authorize Design/Architecture; the Portfolio PM audit and the Delivery Lead's recorded "go" are still required.
+
+## Gate 2 Portfolio PM audit (2026-10-18)
+
+Audited PR #27 head `7383bb38abe46b8a2a0c31bf3880dd1e480d6799` (CI run 39112795215 success). Verdict: **PASS WITH CHANGES**, one consolidated docs-only correction pass.
+
+| ID | Severity | Finding | Disposition |
+| --- | --- | --- | --- |
+| PM-1 | Medium | `SessionRejectedError` is a server refusal of a just-renewed token, so it is a confirmed server rejection under T013-D1; the "unconfirmed rejection" hide-only exception was invented | Fixed: exception removed; the path hides and purges the snapshots; Terms, AC3, state table, T013-D9, R-013-9, Design obligation 5 and planned tests updated; Task 012 credential and session behavior preserved, cache purge independent |
+| PM-2 | Medium | AC14/T013-D10 allowed up to 15 minutes past 7 days; T013-D2 has no grace period | Fixed: exact-expiry re-evaluation plus foreground and actions; AC21's exactly-7-days eligible and +1 ms expired rule preserved |
+| PM-3 | Low | AC25 had to prohibit REAL identifiers and content while allowing synthetic fixtures | Fixed |
+| PM-4 | Low | Duplicated T013-D1/D2 self-check bullet; Delivery and status CI and audit fields stale | Fixed: bullet removed; Delivery record and `status.md` updated with this audit; the corrected final head and run are recorded in the PR comment (a record inside the file would change the head) |
