@@ -142,6 +142,7 @@ changes an API contract or client, so the work-in-progress limit applies.
   conflict review per `../architecture/overview.md`) are a separate decision
   and a candidate follow-up task.
 - Intake: `../tasks/013-mobile-offline-read-cache.md` (Gate 1, 2026-10-18; pantry and shopping list only, Suggestions excluded, read-only).
+- Specification: same file (Gate 2, drafted 2026-10-18; AC1 to AC28). Founder-approved T013-D1 (show saved data at offline launch for a matched user and household, no auth rejection) and T013-D2 (7-day maximum retention, labelled saved with age, read-only). Journey step 9 stays unsatisfied until a real signed-in session exists.
 - Depends on: 012. Queued writes would also need the idempotency pattern (a later decision).
 
 ### 014 Generic shopping-list export
