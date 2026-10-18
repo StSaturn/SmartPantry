@@ -1,6 +1,6 @@
 # Task 012 Closure decision package (consolidated task report, Gate 7 input)
 
-Date: 2026-10-17. Prepared by the implementing session acting as Delivery Lead from the repository records. Status: **prepared for the fresh Portfolio PM / Release Manager completeness audit; not an approval, not Done.** Nothing is merged. Task 012 is not closed. Task 013 is not started.
+Date: 2026-10-17. Prepared by the implementing session acting as Delivery Lead from the repository records. Status: **superseded by the Closure record (2026-10-18): PR #23 and #24 merged, Task 012 Done** (see `012-mobile-client-foundation.md`, "Closure record (Gate 7, 2026-10-18)"). The text below is the pre-merge package, kept as written.
 
 Authority notes: the founder deferred paid Apple enrollment, provider-console setup, provider accounts and credentials, and all evidence that depends on them; these are accepted as explicit residual risk at Closure, never as a pass (task file "Next steps" items 8 to 9a, `PROJECT_PM.md`).
 

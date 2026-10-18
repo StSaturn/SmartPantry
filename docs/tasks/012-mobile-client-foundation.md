@@ -1,6 +1,6 @@
 # Task 012: Mobile client foundation
 
-- Status: In progress, Closure (Gate 7) preparation (2026-10-17): Gates 1 to 5 recorded, Gate 6 ran and passed what could run, delta reviews and the Closure decision package done; fresh completeness audit verdict INCOMPLETE with one blocking gap (no recorded Independent QA review of the Gate 6 evidence), since cured by the Independent QA review of the Gate 6 evidence (ACCEPT WITH CHANGES, completeness COMPLETE after G-1); nothing merged, not Done, Task 013 not started. Earlier: Gate 5 approved by the Portfolio PM 2026-10-17; Implementation built 2026-10-16 and authorized the same day; Specification approved and T012-D1 to T012-D5 decided 2026-10-16.
+- Status: **Done (2026-10-18)**. Closure (Gate 7) passed: PR #23 merged as `2df6458`, PR #24 merged as `c6b0d3e`, merge-commit CI green on both; see "Closure record (Gate 7, 2026-10-18)" at the end of this file. Task 013 not started; no release.
 - Owner: Delivery Lead (Intake); Product/UX Designer (Specification, drafted); Technical Lead (Design/Architecture, drafted 2026-10-16)
 - Related decision/docs: `012-design-architecture.md` (Gate 3 design note), `../decisions/0004-mobile-bearer-token-authentication.md` (Proposed ADR), `012-test-and-verification-plan.md` (test, accessibility, hosted, and founder-setup detail), `product/roadmap.md` (Phase 2, P1 mobile client; D1, D3, D9, D10, D12), `product/user-stories.md` US-2.5, `product/mvp.md`, `product/open-questions.md`, `delivery/phase-2-plan.md` (Task 012, Q-MOBILE, Wave C), `delivery/quality-strategy.md` (Mobile row; known gaps), `architecture/overview.md` (offline and typed API), `architecture/security-privacy.md` (mobile credential storage), `decisions/0001-technology-stack.md` (Expo, Supabase Auth, tRPC)
 
@@ -1147,3 +1147,26 @@ G-1 is cured by this review. Gate 6 is accepted by its approver role as ACCEPT W
 11. Done (2026-10-17): the correction pass `cbf5aee` (PR #23), the fresh QA delta review (PASS WITH CHANGES, Low items fixed in docs) and the Closure decision package `012-closure-package.md`. Next: the Closure completeness audit (recorded below), then the founder's merge and Closure decisions. Do not merge or close before then.
 12. Closure still needs (see "Closure completeness audit"): an Independent QA review of the Gate 6 evidence (blocking), the founder's merge authority and acknowledgement of the residual risks, a green merge-commit CI run, the Portfolio PM audit entry in `status.md`, then Done, lock release and the next task named (not started).
 
+## Closure record (Gate 7, 2026-10-18)
+
+Executed by the Delivery Lead session under the founder's authority. Nothing here is a release.
+
+**Authority.** The founder acknowledged every residual risk in `012-closure-package.md` section 9 and authorized the Closure chain: merge PR #23 then PR #24, close superseded docs PRs #20 and #22 without merging, and record Done only after required merge-commit CI is green and the Closure audit is recorded. Release and Task 013 were not authorized. (Relayed in the session instruction; not a verbatim chat quotation.)
+
+**Merge evidence (reviewed order #23 then #24).**
+
+| Step | PR | Head | Result | Merge commit | CI |
+| --- | --- | --- | --- | --- | --- |
+| 1 | #23 `task-012-implementation` to `main` | `cbf5aee10302b2824b885d5c84dcd6ec0a16ec90` | merged (merge commit) | `2df645848620b35eb8c6ee08f477c00619b32d07` | `main` run 39102931213, success |
+| 2 | #24 `task-012-qa`, retargeted from `task-012-implementation` to `main`, closed and reopened once to re-run PR CI on the new base | `35db463b00455d3869afaaefedf2c3d22fd4fff6` (10 files vs the old base unchanged; GitHub: MERGEABLE, CLEAN, no conflict; the head tree still lacks `cbf5aee` but the three-way merge keeps main's copy: `apps/mobile/test/safe-area.test.tsx` verified present in the merge result) | merged (merge commit) | `c6b0d3e69727fb7c9eaa76143eff784ee418785c` | PR run on new base 39104525841 success; `main` run 39104858050 success |
+| 3 | #20 and #22 | `06a4186`, `1886ed1` | closed WITHOUT merging, with a comment | none | none (superseded; their content is covered by this record) |
+
+No lineage or documentation conflict arose, so no mechanical fix was needed. The one-line `corrections.test.tsx` randomize fix (finding F-A) is now on `main` through PR #24.
+
+**Locks.** Migration: none ever reserved; 0011 stays free. API contract owner: none. Non-schema slot released. No file under `packages/api`, `packages/domain` or `packages/database` changed.
+
+**Closure audit (final).** Performed in this session from repository and GitHub evidence, recorded on behalf of the Portfolio PM audit seat; it is not an entry from the "Codex Portfolio PM" thread and that seat may countersign or object. Checks: (1) CI green on both merge commits, exact SHAs above; (2) merge order as reviewed; (3) completeness COMPLETE after G-1 (Independent QA review of the Gate 6 evidence); (4) no migration or contract lock; (5) residual risks below unchanged and none converted to a pass; (6) `status.md` Dashboard, Work in progress, Task board and gate log, this file and the closure package agree. Verdict: **PASS, Task 012 Done.**
+
+**Residual risks carried unchanged (accepted by the founder, never passes).** Deferred-1 (real Apple/Google sign-in, AC4 link case, H12 on real identities, Apple nonce), Deferred-2 (signed-in mobile views on a device or simulator), Deferred-3 (physical-device installs, LAN reachability R-012-19), R8 (VoiceOver/TalkBack, AC28), R-012-22 (Medium, open), R-012-24 (Low), R-012-23 (Low), R7 (transaction-mode pooler untested), R-012-15 to R-012-21, R1 to R6, H-R1-3, L-010-1, L-011-1 to L-011-4. Open Low finding F-H (optional gate hardening) remains.
+
+**Still open (human).** Release gates in `status.md` "Human release gates" are all OPEN (curated-recipe review D6, name/trademark D12, public-launch items). US-2.5 is not complete (offline half is Task 013). Task 013 is named, not started, with no go. `PROJECT_PM.md` and `PROJECT_INSTRUCTIONS.md` live outside the repository and were not available to this session, so they were not updated; the Portfolio PM or founder must mirror this record there.
