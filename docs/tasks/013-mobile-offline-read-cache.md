@@ -147,10 +147,17 @@ None required at Intake. The recommended defaults are recorded and are ordinary 
 
 - Q-OFFLINE: read-only in Phase 2 (the plan's recommended default). Not a new decision.
 - Scope of cached data: pantry and shopping list only; Suggestions excluded (T013-S3).
-- Privacy judgment: an on-device copy of the user's own household data, removed with the session, is not a new data class (see boundaries); Technical Lead confirms at Gate 1.
+- Privacy judgment: an on-device copy of the user's own household data, removed with the session, is not a new data class (see boundaries); Technical Lead confirmed the classification at Gate 1 (see the review below).
 - Task 018 step 9 (journey) depends on provider setup; to be handled by the plan's recorded-decision rule when 018 is reached.
 
-Specification (Gate 2) will batch any decision that really is founder-level: for example, whether saved data may be shown while the session cannot be renewed (privacy and safety), and how long saved data may be kept. Intake default (stricter option): saved data is shown only while the session machine holds an unexpired stored session for the same user and household, and never in the signed-out, expired, revoked, denied or setup-failed states. The options Specification must batch are show-while-session-unrenewable (the offline-at-launch case) versus hide, and the retention period.
+Founder privacy decision batch for Gate 2 Specification (not an ordinary choice, not approved, and not needed to pass Intake). The roadmap authorizes an offline cache; it does not authorize an unbounded retention policy or display after session renewal cannot be confirmed. Specification presents both once, with these options:
+
+| ID (to be assigned at Specification) | Decision | Options | Recommendation |
+| --- | --- | --- | --- |
+| Offline-at-launch display | May saved data be shown when a stored session exists but renewal could not reach the server (`offline-at-launch`)? | (a) Hide: show only the no-connection state. (b) Show while the stored session is unexpired and matches the same user and household, with the saved-data banner. | Specification recommends with evidence; Intake leans (a) as the safer default, since (b) displays data when the server cannot confirm the session, and journey step 9 needs (b) |
+| Retention duration | How long may the saved copy live on the device without a successful refresh? | (a) 7 days. (b) 30 days. (c) Until sign-out or session end only (no time limit). | (a) with a size bound; (c) is the unbounded option and is not recommended |
+
+Binding baseline, not part of the batch and unchanged by it: the copy is app-private and excluded from device and cloud backup; keyed to the same user and household; hidden and purged in the signed-out, expired, revoked, denied and setup-failed states and on household removal or account deletion; real signed-in device evidence stays Not run. Until the founder decides, the stricter interpretation applies (hide when the session cannot be confirmed; the shortest retention option).
 
 ### Next gate
 
@@ -158,17 +165,17 @@ Gate 1 (Intake) approval by an independent Technical Lead and a Portfolio PM aud
 
 ## Delivery record
 
-- Gate: 1 Intake (drafted 2026-10-18, awaiting independent Technical Lead review and Portfolio PM audit).
-- Roles held: Delivery Lead (Intake author, session of 2026-10-18). Technical Lead (Gate 1 approver), Portfolio PM (audit): see the review sections below once recorded. Designer, Engineers, QA, Release Manager: not assigned.
+- Gate: 1 Intake PASSED 2026-10-18 on the final docs-only head after the Portfolio PM audit corrections; Task 013 is ready for Gate 2 Specification, which is NOT started.
+- Roles held: Delivery Lead (Intake author). Technical Lead Gate 1 approver: a fresh independent session (did not write the Intake). Portfolio PM: audit of PR #26 head `3fee8ba`. Designer, Engineers, QA, Release Manager: not assigned.
 - Locks: migration none (0011 free, not reserved); API contract owner none.
 - Migration class and delegation: not applicable (no migration). No delegation line is needed until Specification, and a migration would trigger T013-S1.
-- Decisions: none at Intake (no `T013-D` IDs assigned yet).
-- Gate log: Gate 1 drafted 2026-10-18 on branch `task-013-intake` from `main` at `ee86f3a`.
+- Decisions: none at Intake (no `T013-D` IDs assigned yet). The offline-at-launch display rule and the retention duration are a founder privacy decision batch for Gate 2, recommendations recorded in "Founder decisions"; neither is approved.
+- Gate log: Gate 1 drafted 2026-10-18 on branch `task-013-intake` from `main` at `ee86f3a`; Technical Lead review PASS WITH CHANGES (head `6154626`, fixes in `3fee8ba`); Portfolio PM audit PASS WITH CHANGES (head `3fee8ba`); Gate 1 PASS after the correction pass, authority: the founder's standing delegation of 2026-10-18.
 - Traceability: not applicable until Specification.
-- Findings: none yet.
+- Findings: Gate 1 Technical Lead findings G1-1 to G1-9 (4 Medium, 5 Low), all fixed in `3fee8ba`. Portfolio PM audit: PASS WITH CHANGES, one docs-only correction pass (stale Delivery record and status fields; the offline-at-launch display and retention duration recast as a founder privacy decision batch for Gate 2, not ordinary choices).
 - Hosted verification, browser record, and cleanup: not applicable at Intake; expected N/A for the task if no API or server change (Technical Lead to approve at Specification).
-- Portfolio PM audit: pending (Technical Lead review PASS WITH CHANGES recorded above, all nine findings applied).
-- CI: see `status.md` once the draft PR runs.
+- Portfolio PM audit: 2026-10-18, PR #26 head `3fee8ba`: PASS WITH CHANGES. Bounded, on-roadmap, non-schema and client-only, household authorization and the Task 012 evidence limits preserved, fits the WIP slot, no founder decision needed to pass Intake. Corrections applied in the next docs-only commit; Gate 1 recorded PASS after them.
+- CI: PR #26 head `6154626` run 39107833124 success; head `3fee8ba` run 39107940421 success. The final corrected head's PR run and the merge-commit `main` run are recorded in the PR and the merge history.
 - Follow-ups and residual risks: Task 012 residual risks carried unchanged (R1 to R8, `H-R1-3`, L-010-1, L-011-1 to L-011-4, R-012-15 to R-012-24, Deferred-1 to Deferred-3). New Intake risks R-013-1 to R-013-8 above. Candidate follow-up, not part of this task: queued offline writes with idempotency keys and conflict review.
 
 ## Gate 1 review (Technical Lead approver, independent fresh session, 2026-10-18)
