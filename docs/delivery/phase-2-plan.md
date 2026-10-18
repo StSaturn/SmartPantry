@@ -141,6 +141,7 @@ changes an API contract or client, so the work-in-progress limit applies.
   message in this task. Queued offline writes (client IDs, idempotency keys,
   conflict review per `../architecture/overview.md`) are a separate decision
   and a candidate follow-up task.
+- Intake: `../tasks/013-mobile-offline-read-cache.md` (Gate 1, 2026-10-18; pantry and shopping list only, Suggestions excluded, read-only).
 - Depends on: 012. Queued writes would also need the idempotency pattern (a later decision).
 
 ### 014 Generic shopping-list export
