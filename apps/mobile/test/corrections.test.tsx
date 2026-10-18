@@ -48,6 +48,7 @@ describe("App root (F1): the real App.tsx with the wiring mocked", () => {
     for (const k of Object.keys(ENV)) delete process.env[k];
     Object.assign(process.env, env);
   };
+  beforeEach(() => wire.mockClear());
   afterEach(() => setEnv({}));
 
   it("shows the configuration message when the public values are missing", async () => {
