@@ -52,7 +52,12 @@ export function fakeApi(over: Over = {}): { api: AllowedApi; mocks: Api } {
 }
 
 export async function renderApp(
-  opts: { auth?: Partial<AuthPort>; api?: Over; tokensAllowed?: boolean } = {},
+  opts: {
+    auth?: Partial<AuthPort>;
+    api?: Over;
+    tokensAllowed?: boolean;
+    insets?: { top: number; left: number; right: number; bottom: number };
+  } = {},
 ) {
   const auth = fakeAuth(opts.auth);
   const { api, mocks } = fakeApi(opts.api);
@@ -61,7 +66,7 @@ export async function renderApp(
     <SafeAreaProvider
       initialMetrics={{
         frame: { x: 0, y: 0, width: 390, height: 844 },
-        insets: { top: 0, left: 0, right: 0, bottom: 0 },
+        insets: opts.insets ?? { top: 0, left: 0, right: 0, bottom: 0 },
       }}
     >
       <SessionProvider

@@ -3,7 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { Body, Button, Heading, Message } from "../ui/components";
 import { ViewBoundary } from "./ViewBoundary";
-import { spacing, usePalette } from "../ui/theme";
+import { useScreenPadding, usePalette } from "../ui/theme";
 import { ERROR_TEXT, OFFLINE_TEXT, type ResourceState } from "./use-resource";
 
 /** Shared frame for the three tabs: heading, Refresh control, pull to refresh, and the state matrix. */
@@ -21,11 +21,12 @@ export function ResourceView<T>({
   children: (data: T) => ReactNode;
 }) {
   const p = usePalette();
+  const padding = useScreenPadding(false);
   const navigation = useNavigation<{ navigate(name: string): void }>();
   return (
     <ScrollView
       style={{ backgroundColor: p.background }}
-      contentContainerStyle={{ padding: spacing.md }}
+      contentContainerStyle={padding}
       refreshControl={<RefreshControl refreshing={false} onRefresh={onReload} />}
     >
       <Heading>{title}</Heading>

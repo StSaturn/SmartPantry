@@ -6,7 +6,7 @@ import type { AccountInfo } from "../auth/ports";
 import type { SignedOutReason } from "../auth/session-machine";
 import { useDispatch, useSessionContext, useSessionState } from "../navigation/session-context";
 import { Body, Button, Heading, Message } from "../ui/components";
-import { spacing, usePalette } from "../ui/theme";
+import { spacing, usePalette, useScreenPadding } from "../ui/theme";
 
 export const SIGN_IN_TEXT =
   "Use Apple or Google to see your pantry, what you can cook, and your shopping list. To change items, use the web for now.";
@@ -29,10 +29,11 @@ export const WEB_NOTE =
 
 function Screen({ children }: { children: React.ReactNode }) {
   const p = usePalette();
+  const padding = useScreenPadding(true);
   return (
     <ScrollView
       style={{ backgroundColor: p.background }}
-      contentContainerStyle={{ padding: spacing.md, flexGrow: 1 }}
+      contentContainerStyle={{ ...padding, flexGrow: 1 }}
     >
       {children}
     </ScrollView>

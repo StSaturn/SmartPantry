@@ -1,4 +1,5 @@
 import { useColorScheme } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /** The only place colors are defined (lint-enforced). Pairs in use are contrast-tested. */
 export interface Palette {
@@ -41,6 +42,21 @@ export const darkPalette: Palette = {
 export const touchTarget = 48;
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24 } as const;
 export const fontSizes = { body: 16, small: 14, heading: 24, title: 18 } as const;
+
+/**
+ * Content padding that keeps text clear of the status bar, notch and home indicator. Navigation
+ * headers are off, and Android 16 draws edge to edge, so each screen must apply the insets itself.
+ * Tab screens sit above the tab bar, which already covers the bottom inset, so they pass `false`.
+ */
+export function useScreenPadding(includeBottom: boolean) {
+  const insets = useSafeAreaInsets();
+  return {
+    paddingTop: insets.top + spacing.md,
+    paddingBottom: (includeBottom ? insets.bottom : 0) + spacing.md,
+    paddingLeft: insets.left + spacing.md,
+    paddingRight: insets.right + spacing.md,
+  };
+}
 
 export function usePalette(): Palette {
   return useColorScheme() === "dark" ? darkPalette : lightPalette;
