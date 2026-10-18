@@ -1,6 +1,6 @@
 # Task 013: Mobile offline read cache
 
-- Status: **Draft** (Gate 1 Intake passed 2026-10-18; Gate 2 Specification drafted 2026-10-18 on branch `task-013-specification`, Technical Lead review PASS WITH CHANGES (corrected), awaiting Portfolio PM audit and the Delivery Lead's "go"; Design/Architecture NOT started and not authorized)
+- Status: **Ready** (Gate 1 Intake passed 2026-10-18; Gate 2 Specification PASSED 2026-10-18: Technical Lead PASS WITH CHANGES and Portfolio PM audit PASS WITH CHANGES, both corrected, Portfolio PM verification PASS; merged by PR #27 as `6fd2be6a0fdd7bcd41575b1daed4f73931fd0483`, `main` CI run 39116298097 success; Design/Architecture authorized under the standing PM delegation, recorded 2026-10-18)
 - Owner: Delivery Lead (Intake); Product/UX Designer (Specification)
 - Related decision/docs: `product/roadmap.md` (Phase 2, P1 "offline cache of pantry and list"), `product/user-stories.md` US-2.5, `product/mvp.md`, `delivery/phase-2-plan.md` (Task 013, Q-OFFLINE, risk "Offline conflicts corrupt quantities", acceptance-journey step 9), `delivery/quality-strategy.md` ("State and failure requirements", Mobile row), `architecture/overview.md` ("Offline and synchronization"), `architecture/security-privacy.md` ("Mobile sessions"), `decisions/0004-mobile-bearer-token-authentication.md` (Accepted), `012-mobile-client-foundation.md` (Closure record, residual risks), `012-design-architecture.md` (session machine, secure store)
 
@@ -392,7 +392,7 @@ Additions by Specification: **T013-S9** (a new trigger): the offline-at-launch u
 
 ## Delivery record
 
-- Gate: 2 Specification drafted 2026-10-18 (docs only; PR number and heads in the PR and `status.md`); independent Technical Lead Gate 2 review PASS WITH CHANGES and one correction pass done; Portfolio PM Gate 2 audit PASS WITH CHANGES (PM-1 to PM-4) and one correction pass done; awaiting the PM's verification and the Delivery Lead's "go". Gate 1 Intake PASSED 2026-10-18 (history below). Design/Architecture NOT started and NOT authorized.
+- Gate: 2 Specification PASSED 2026-10-18 and merged (PR #27, merge commit `6fd2be6a0fdd7bcd41575b1daed4f73931fd0483`, `main` CI run 39116298097 success; spec head `f4b2fd7e345d86f5901c5445b6035709bb472990`, PR run 39114604652 success). Task is Ready; Delivery Lead "go" recorded for Design/Architecture (Gate 3) under the standing PM delegation, 2026-10-18. Gate 1 Intake PASSED 2026-10-18 (history below). Implementation NOT authorized.
 - Roles held: Delivery Lead (Intake author). Product/UX Designer: this Specification session. Technical Lead Gate 1 approver: a fresh independent session. Technical Lead Gate 2 approver: a fresh independent session that did not write the Specification (PASS WITH CHANGES, "Gate 2 review" below). Portfolio PM: Gate 1 audit of PR #26; Gate 2 audit of head `7383bb3` PASS WITH CHANGES. Engineers, QA, Release Manager: not assigned.
 - Locks: migration none (0011 free, not reserved); API contract owner none.
 - Migration class and delegation: not applicable (no migration; any migration fires T013-S1). Development migration approval: not delegated and not needed.
