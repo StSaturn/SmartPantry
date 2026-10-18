@@ -13,7 +13,9 @@ const EXPECTED = {
 const DEV_TOOLING_EXCEPTIONS = [
   "ios:NSLocalNetworkUsageDescription (expo-dev-client)",
   "ios:NSBonjourServices (expo-dev-client)",
-  "ios:URL scheme exp+pantry-internal (expo-dev-client)",
+  "ios:URL scheme exp+pantry-internal (expo-dev-client; the launcher itself is Debug-only and absent from Release)",
+  "android:URL scheme exp+pantry-internal (expo-dev-client; no launcher classes in the Release dex)",
+  "android:permission <package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION (androidx.core; signature-level, own package)",
   "ios:NSAppTransportSecurity.NSAllowsLocalNetworking (only when the API address is http)",
   "android:usesCleartextTraffic (only when the API address is http)",
 ];
@@ -21,11 +23,32 @@ const DEV_TOOLING_EXCEPTIONS = [
 const ALLOWED_USAGE_KEYS = new Set(["NSLocalNetworkUsageDescription"]);
 const ALLOWED_ANDROID_PERMISSIONS = new Set(["android.permission.INTERNET"]);
 const ALLOWED_ENTITLEMENTS = new Set(["com.apple.developer.applesignin"]);
-const ALLOWED_URL_SCHEMES = new Set([
-  EXPECTED.scheme,
-  EXPECTED.bundleIdentifier,
-  "exp+pantry-internal",
-]);
+/** Expo adds the bundle identifier as a scheme; app.config.ts removes it again, so it is not allowed here. */
+const ALLOWED_URL_SCHEMES = new Set([EXPECTED.scheme, "exp+pantry-internal"]);
+
+/**
+ * Permissions that libraries or the Expo template add to the merged Android manifest and that this app
+ * does not use. The introspected configuration cannot see library manifests, so the build must BLOCK each
+ * one explicitly (app.config.ts android.blockedPermissions) and the gate fails if one is missing.
+ */
+const REQUIRED_BLOCKED_ANDROID_PERMISSIONS = [
+  "android.permission.READ_EXTERNAL_STORAGE",
+  "android.permission.WRITE_EXTERNAL_STORAGE",
+  "android.permission.SYSTEM_ALERT_WINDOW",
+  "android.permission.VIBRATE",
+  "android.permission.USE_BIOMETRIC",
+  "android.permission.USE_FINGERPRINT",
+  "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+];
+
+/**
+ * The only permissions the merged release manifest may hold: INTERNET, and the app's own signature-level
+ * DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION that androidx.core adds for non-exported receivers (it grants
+ * access to nothing outside this app). Checked on a built APK by scripts/check-merged-manifest.mjs.
+ */
+const ALLOWED_MERGED_PERMISSION_NAMES = ["android.permission.INTERNET"];
+const OWN_PERMISSION_SUFFIX = ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION";
+const ALLOWED_ANDROID_SCHEMES = new Set([EXPECTED.scheme, "exp+pantry-internal"]);
 const FORBIDDEN_WORDS =
   /camera|location|contacts|microphone|notification|tracking|photo|bluetooth|calendar|health|speech|motion|faceid/i;
 
@@ -115,7 +138,61 @@ function checkNativeConfig(config, variant = { cleartext: false }) {
     if (!ALLOWED_ANDROID_PERMISSIONS.has(perm))
       problems.push(`android permission not allowed: ${perm}`);
   }
+  // Library-added permissions never appear in the introspected permissions: they must be blocked.
+  const blocked = new Set(config.android?.blockedPermissions ?? []);
+  for (const perm of REQUIRED_BLOCKED_ANDROID_PERMISSIONS) {
+    if (!blocked.has(perm))
+      problems.push(`android permission not blocked in blockedPermissions: ${perm}`);
+  }
+  // The generated app manifest (plugin output) is part of the introspection: check what it requests.
+  const manifest = config._internal?.modResults?.android?.manifest?.manifest;
+  if (manifest) {
+    for (const entry of manifest["uses-permission"] ?? []) {
+      const name = entry?.$?.["android:name"];
+      if (entry?.$?.["tools:node"] === "remove") continue;
+      if (!ALLOWED_ANDROID_PERMISSIONS.has(name))
+        problems.push(`android manifest permission not allowed: ${name}`);
+    }
+    for (const app of manifest.application ?? []) {
+      for (const activity of app.activity ?? []) {
+        for (const filter of activity["intent-filter"] ?? []) {
+          for (const data of filter.data ?? []) {
+            const scheme = data?.$?.["android:scheme"];
+            if (scheme && !ALLOWED_ANDROID_SCHEMES.has(scheme))
+              problems.push(`android URL scheme not allowed: ${scheme}`);
+          }
+        }
+      }
+    }
+  }
   return problems;
 }
 
-module.exports = { checkNativeConfig, DEV_TOOLING_EXCEPTIONS, EXPECTED };
+/**
+ * Checks `aapt2 dump permissions <apk>` output of a BUILT release APK (the merged manifest, which includes
+ * library manifests). Run by scripts/check-merged-manifest.mjs as a documented release step.
+ * @param {string} text
+ * @param {string} [packageName]
+ */
+function checkMergedPermissions(text, packageName = EXPECTED.androidPackage) {
+  const problems = [];
+  const names = [...text.matchAll(/^uses-permission(?:-sdk-23)?: name='([^']+)'/gm)].map(
+    (m) => m[1],
+  );
+  if (!names.includes("android.permission.INTERNET"))
+    problems.push("merged manifest: expected permission missing: android.permission.INTERNET");
+  for (const name of names) {
+    if (ALLOWED_MERGED_PERMISSION_NAMES.includes(name)) continue;
+    if (name === `${packageName}${OWN_PERMISSION_SUFFIX}`) continue;
+    problems.push(`merged manifest permission not allowed: ${name}`);
+  }
+  return problems;
+}
+
+module.exports = {
+  checkNativeConfig,
+  checkMergedPermissions,
+  DEV_TOOLING_EXCEPTIONS,
+  REQUIRED_BLOCKED_ANDROID_PERMISSIONS,
+  EXPECTED,
+};

@@ -13,6 +13,9 @@ Business rules stay in `packages/domain`; this app imports the router type only 
 - `pnpm --filter @smartpantry/mobile typecheck`
 - `pnpm --filter @smartpantry/mobile build`: two-platform `expo export` with source maps, then the bundle-graph gate
   (no server-only module may reach the bundle) and the native-configuration gate (permissions, entitlements, identifiers)
+- `node apps/mobile/scripts/check-merged-manifest.mjs <app-release.apk>`: release step for a built Android APK (needs the
+  Android SDK, so it is not part of `pnpm build`): fails if the merged manifest, which includes library manifests, holds any
+  permission other than `INTERNET` and the app's own `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
 - `node apps/mobile/scripts/secret-scan.mjs`: the named, repeatable secret scan (patterns in `scripts/secret-patterns.cjs`)
 
 ## Configuration

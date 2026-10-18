@@ -2,7 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { checkSourceMap } from "../scripts/bundle-check.cjs";
-import { checkNativeConfig } from "../scripts/native-config-check.cjs";
+import {
+  checkMergedPermissions,
+  checkNativeConfig,
+  REQUIRED_BLOCKED_ANDROID_PERMISSIONS,
+} from "../scripts/native-config-check.cjs";
 import { scanText } from "../scripts/secret-patterns.cjs";
 
 const domain = ["/repo/packages/domain/src/index.ts", "/repo/packages/domain/src/format.ts"];
@@ -18,11 +22,10 @@ const goodConfig = () => ({
       NSLocalNetworkUsageDescription: "dev client",
       CFBundleURLTypes: [
         {
-          CFBundleURLSchemes: [
-            "pantryinternal",
-            "io.github.stsaturn.pantry.internal",
-            "exp+pantry-internal",
-          ],
+          CFBundleURLSchemes: ["pantryinternal"],
+        },
+        {
+          CFBundleURLSchemes: ["exp+pantry-internal"],
         },
       ],
     },
@@ -31,7 +34,38 @@ const goodConfig = () => ({
   android: {
     package: "io.github.stsaturn.pantry.internal",
     permissions: ["android.permission.INTERNET"],
+    blockedPermissions: [...REQUIRED_BLOCKED_ANDROID_PERMISSIONS],
   },
+  _internal: {
+    modResults: {
+      android: {
+        manifest: {
+          manifest: {
+            "uses-permission": [
+              { $: { "android:name": "android.permission.INTERNET" } },
+              { $: { "android:name": "android.permission.VIBRATE", "tools:node": "remove" } },
+            ],
+            application: [
+              {
+                activity: [
+                  {
+                    "intent-filter": [
+                      {
+                        data: [
+                          { $: { "android:scheme": "pantryinternal" } },
+                          { $: { "android:scheme": "exp+pantry-internal" } },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    },
+  } as Record<string, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
   plugins: [["expo-build-properties", { android: { usesCleartextTraffic: false } }]] as unknown[],
 });
 
@@ -130,6 +164,36 @@ describe("native configuration gate (AC23, AC30, Q8)", () => {
     http.plugins = [["expo-build-properties", { android: { usesCleartextTraffic: true } }]];
     expect(checkNativeConfig(http, { cleartext: true })).toEqual([]);
   });
+  it("fails when a library-added Android permission is not blocked (AC23, F3)", () => {
+    for (const perm of REQUIRED_BLOCKED_ANDROID_PERMISSIONS) {
+      const c = goodConfig();
+      c.android.blockedPermissions = c.android.blockedPermissions.filter((p) => p !== perm);
+      expect(checkNativeConfig(c).join()).toContain(perm);
+    }
+    const none = goodConfig();
+    delete (none.android as { blockedPermissions?: string[] }).blockedPermissions;
+    expect(checkNativeConfig(none).length).toBe(REQUIRED_BLOCKED_ANDROID_PERMISSIONS.length);
+  });
+  it("fails a permission the generated Android manifest requests unless it is removed (F3)", () => {
+    const c = goodConfig();
+    const list = c._internal.modResults.android.manifest.manifest["uses-permission"];
+    list.push({ $: { "android:name": "android.permission.USE_BIOMETRIC" } });
+    expect(checkNativeConfig(c).join()).toContain("android.permission.USE_BIOMETRIC");
+    list[list.length - 1].$["tools:node"] = "remove";
+    expect(checkNativeConfig(c)).toEqual([]);
+  });
+  it("fails an unapproved Android URL scheme and the iOS bundle-identifier alias (F4, AC30)", () => {
+    const a = goodConfig();
+    a._internal.modResults.android.manifest.manifest.application[0].activity[0][
+      "intent-filter"
+    ][0].data.push({ $: { "android:scheme": "io.github.stsaturn.pantry.internal" } });
+    expect(checkNativeConfig(a).join()).toContain("android URL scheme not allowed");
+    const i = goodConfig();
+    i.ios.infoPlist.CFBundleURLTypes[0]!.CFBundleURLSchemes.push(
+      "io.github.stsaturn.pantry.internal",
+    );
+    expect(checkNativeConfig(i).join()).toContain("ios URL scheme not allowed");
+  });
   it("requires the exact identifiers, display name, scheme and portrait lock", () => {
     for (const [mutate, word] of [
       [
@@ -167,6 +231,33 @@ describe("native configuration gate (AC23, AC30, Q8)", () => {
       mutate(c);
       expect(checkNativeConfig(c).join()).toContain(word);
     }
+  });
+});
+
+describe("merged Android manifest check on a built APK (AC23, F3)", () => {
+  const base = [
+    "package: io.github.stsaturn.pantry.internal",
+    "permission: io.github.stsaturn.pantry.internal.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+    "uses-permission: name='android.permission.INTERNET'",
+    "uses-permission: name='io.github.stsaturn.pantry.internal.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'",
+  ].join("\n");
+  it("passes INTERNET plus the app's own signature-level receiver permission", () => {
+    expect(checkMergedPermissions(base)).toEqual([]);
+  });
+  it.each(REQUIRED_BLOCKED_ANDROID_PERMISSIONS)(
+    "fails when the merged manifest holds %s",
+    (perm) => {
+      const problems = checkMergedPermissions(`${base}\nuses-permission: name='${perm}'`);
+      expect(problems.join()).toContain(perm);
+    },
+  );
+  it("fails another app's receiver permission and a missing INTERNET", () => {
+    expect(
+      checkMergedPermissions(
+        `${base}\nuses-permission: name='com.other.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'`,
+      ).length,
+    ).toBe(1);
+    expect(checkMergedPermissions("uses-permission: name='x'").join()).toContain("INTERNET");
   });
 });
 
