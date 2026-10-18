@@ -47,7 +47,7 @@ before changing schemas, APIs, authentication, integrations, or AI behavior.
 ## Commands
 
 Requires Node 22+ and pnpm 10 (the `packageManager` field pins the version).
-Run from the repository root; each was run and passes as of task 001.
+Run from the repository root; each was run and passes as of task 012 (the tooling is Expo SDK 58 for `apps/mobile`).
 
 - `pnpm install`: install dependencies
 - `pnpm check`: lint (ESLint), typecheck (tsc via Turborepo), and format check (Prettier)
@@ -57,6 +57,10 @@ Run from the repository root; each was run and passes as of task 001.
 - `pnpm --filter @smartpantry/web e2e`: Playwright end-to-end tests (locally uses installed Chrome; CI installs Chromium)
 - `pnpm --filter @smartpantry/database seed:recipes`: regenerate migration 0005 from the typed curated-recipe seed (a test fails if they drift)
 - `pnpm --filter @smartpantry/domain coverage`: unit tests with a coverage report
+- `pnpm --filter @smartpantry/mobile test`: mobile Jest suites (jest-expo, no device needed); `pnpm build` also runs the mobile two-platform export with the bundle-graph and native-configuration gates
+- `pnpm --filter @smartpantry/config test`: Node test proving the mobile ESLint guards fire
+- `node apps/mobile/scripts/secret-scan.mjs [paths]`: the repeatable secret scan (default roots: the mobile app and the web bearer files; pass `docs packages .github .env.example` to scan more)
+- `UPDATE_PARITY=1 pnpm --filter @smartpantry/web exec vitest run test/mobile-parity.test.tsx`: regenerate the web-to-mobile parity goldens (a test fails if they drift)
 
 Add new commands here only after they exist and pass. Do not guess others.
 

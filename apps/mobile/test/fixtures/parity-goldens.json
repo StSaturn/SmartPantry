@@ -1,0 +1,104 @@
+{
+  "pantry": [
+    [
+      "Flour 2 lb · 907.18 g",
+      "Package size: 5 lb",
+      "You entered: “2 lb”. Expires 2026-12-01. Note: Bulk bin"
+    ],
+    [
+      "Mystery sauce about 1 cup · 236.59 ml",
+      "You entered: “about 1 cup”. Not linked to an ingredient."
+    ],
+    ["Rice 450 g", "You entered: “450 g”."],
+    ["Salt a pinch", "You entered: “a pinch”."]
+  ],
+  "suggestions": {
+    "base": {
+      "rows": [
+        [
+          "Fluffy Pancakes",
+          "75% match. 6 of 8 ingredients available, 1 uncertain, 1 missing.",
+          "For 4 servings · 25 minutes · internal prototype recipe · Vegetarian (author-supplied)",
+          "Equipment: equipment not given."
+        ],
+        [
+          "Quick Eggs",
+          "40% match. 2 of 5 ingredients available, 3 missing.",
+          "For 4 servings · time not given · your recipe",
+          "Equipment: equipment not given.",
+          "Lowered because it includes something you dislike: parmesan."
+        ]
+      ],
+      "notes": [
+        "Recipes are ranked by how much of each one you already have. Substitutions are not included yet.",
+        "Equipment filtering only reflects what you told us you have. It says nothing about whether a recipe is safe or suits your diet.",
+        "Equipment: equipment not given.",
+        "Equipment: equipment not given."
+      ]
+    },
+    "exclusions": {
+      "rows": [
+        [
+          "Fluffy Pancakes",
+          "75% match. 6 of 8 ingredients available, 1 uncertain, 1 missing.",
+          "For 4 servings · 25 minutes · internal prototype recipe · Vegetarian (author-supplied)",
+          "Equipment: equipment not given."
+        ]
+      ],
+      "notes": [
+        "Recipes are ranked by how much of each one you already have. Substitutions are not included yet.",
+        "Equipment filtering only reflects what you told us you have. It says nothing about whether a recipe is safe or suits your diet.",
+        "1 recipe found, 3 hidden by your exclusions, 1 recipe hidden by your equipment.",
+        "Recipes that list an ingredient matching one of your exclusions are hidden. This uses ingredient names only. It cannot see ingredients inside other ingredients (for example wheat in flour or soy sauce) and is not a safety guarantee, so always check labels.",
+        "Equipment: equipment not given."
+      ]
+    },
+    "exclusionsNoneHidden": {
+      "rows": [
+        [
+          "Fluffy Pancakes",
+          "75% match. 6 of 8 ingredients available, 1 uncertain, 1 missing.",
+          "For 4 servings · 25 minutes · internal prototype recipe · Vegetarian (author-supplied)",
+          "Equipment: equipment not given."
+        ]
+      ],
+      "notes": [
+        "Recipes are ranked by how much of each one you already have. Substitutions are not included yet.",
+        "Equipment filtering only reflects what you told us you have. It says nothing about whether a recipe is safe or suits your diet.",
+        "Recipes that list an ingredient matching one of your exclusions are hidden. This uses ingredient names only. It cannot see ingredients inside other ingredients (for example wheat in flour or soy sauce) and is not a safety guarantee, so always check labels.",
+        "No recipes are hidden right now.",
+        "Equipment: equipment not given."
+      ]
+    },
+    "emptyPantry": {
+      "rows": [],
+      "notes": [
+        "Recipes are ranked by how much of each one you already have. Substitutions are not included yet.",
+        "Equipment filtering only reflects what you told us you have. It says nothing about whether a recipe is safe or suits your diet.",
+        "Your pantry is empty, so every ingredient shows as missing. Add pantry items to get useful matches.",
+        "No recipes match your filters. Try a longer time or add more recipes. Browse recipes"
+      ]
+    },
+    "noMatch": {
+      "rows": [],
+      "notes": [
+        "Recipes are ranked by how much of each one you already have. Substitutions are not included yet.",
+        "Equipment filtering only reflects what you told us you have. It says nothing about whether a recipe is safe or suits your diet.",
+        "No recipes match your filters. Try a longer time or add more recipes. Browse recipes"
+      ]
+    }
+  },
+  "shopping": {
+    "us": [
+      ["Flour — 16 oz", "For Fluffy Pancakes (4 servings)"],
+      ["Napkins — 1", "You edited this item"],
+      [
+        "Eggs — 6",
+        "For Fluffy Pancakes (4 servings), Quick Eggs (2 servings) · you edited this amount"
+      ],
+      ["Milk — 2.11 cups (checked off)"]
+    ],
+    "metric": [["Sugar — 200 g"]],
+    "empty": []
+  }
+}

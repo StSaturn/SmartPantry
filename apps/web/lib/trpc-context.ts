@@ -1,8 +1,10 @@
 import "server-only";
 import { createFdcAdapter, type CatalogAdapter, type Context } from "@smartpantry/api";
+import { verifyAccessToken } from "./auth/bearer-server";
 import { getSessionState } from "./auth/server";
 import { getDb } from "./db";
 import { fdcApiKey, fdcBaseUrl } from "./fdc-key";
+import { createContextWith } from "./trpc-context-core";
 
 let adapter: CatalogAdapter | null | undefined;
 
@@ -22,10 +24,14 @@ function catalogAdapter(): CatalogAdapter | null {
   return adapter;
 }
 
-export async function createContext(): Promise<Context> {
-  return {
-    session: await getSessionState(),
-    db: getDb(),
-    catalog: { adapter: catalogAdapter(), now: () => new Date() },
-  };
+export function createContext(opts?: { req?: Request }): Promise<Context> {
+  return createContextWith(
+    {
+      verifyAccessToken,
+      cookieSession: getSessionState,
+      db: getDb,
+      catalog: () => ({ adapter: catalogAdapter(), now: () => new Date() }),
+    },
+    opts,
+  );
 }
