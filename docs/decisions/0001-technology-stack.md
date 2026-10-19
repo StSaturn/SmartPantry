@@ -21,24 +21,24 @@ one-person accounts with a household-ready model, private by default.
 
 ## Decision
 
-| Area | Choice |
-| --- | --- |
-| Language | TypeScript (strict) everywhere |
-| Monorepo | pnpm workspaces + Turborepo, layout as in `architecture/overview.md` |
-| Web | Next.js (App Router) in `apps/web` |
-| Mobile | React Native + Expo in `apps/mobile`, **started in Phase 2** (D3) |
-| Code sharing | `packages/domain`, `packages/api`, `packages/database` are UI-free and shared; `packages/ui` shares tokens only, not web/native components, until a need is proven |
-| Database | PostgreSQL |
-| Hosting / auth / DB provider | Supabase (managed Postgres, auth, storage), US region; web on Vercel |
-| ORM / migrations | Drizzle ORM with SQL migrations checked into `packages/database` |
-| Authentication | Supabase Auth, email magic link first (D10); Apple/Google with mobile |
-| Authorization | Enforced server-side in the API layer on every household-owned record; Postgres row-level security added as defense in depth, not as the only control |
-| API style | tRPC with Zod schemas, defined in `packages/api`, served from `apps/web`; web and mobile use the same typed client |
-| Validation | Zod at every boundary; AI output (later) must pass the same schemas |
-| Decimal math | `decimal.js` inside `packages/domain` only; quantities serialize as strings |
-| Testing | Vitest (unit/integration), Playwright (web end to end), a seeded local database for integration tests |
-| Offline (Phase 2) | TanStack Query persisted cache; mutations carry client-generated IDs and idempotency keys; quantity conflicts go to review, per `architecture/overview.md` |
-| Secrets | Environment variables via host secret stores; `.env*` git-ignored; only `.env.example` with placeholders is committed |
+| Area                         | Choice                                                                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Language                     | TypeScript (strict) everywhere                                                                                                                                     |
+| Monorepo                     | pnpm workspaces + Turborepo, layout as in `architecture/overview.md`                                                                                               |
+| Web                          | Next.js (App Router) in `apps/web`                                                                                                                                 |
+| Mobile                       | React Native + Expo in `apps/mobile`, **started in Phase 2** (D3)                                                                                                  |
+| Code sharing                 | `packages/domain`, `packages/api`, `packages/database` are UI-free and shared; `packages/ui` shares tokens only, not web/native components, until a need is proven |
+| Database                     | PostgreSQL                                                                                                                                                         |
+| Hosting / auth / DB provider | Supabase (managed Postgres, auth, storage), US region; web on Vercel                                                                                               |
+| ORM / migrations             | Drizzle ORM with SQL migrations checked into `packages/database`                                                                                                   |
+| Authentication               | Supabase Auth, email magic link first (D10); Apple/Google with mobile                                                                                              |
+| Authorization                | Enforced server-side in the API layer on every household-owned record; Postgres row-level security added as defense in depth, not as the only control              |
+| API style                    | tRPC with Zod schemas, defined in `packages/api`, served from `apps/web`; web and mobile use the same typed client                                                 |
+| Validation                   | Zod at every boundary; AI output (later) must pass the same schemas                                                                                                |
+| Decimal math                 | `decimal.js` inside `packages/domain` only; quantities serialize as strings                                                                                        |
+| Testing                      | Vitest (unit/integration), Playwright (web end to end), a seeded local database for integration tests                                                              |
+| Offline (Phase 2)            | TanStack Query persisted cache; mutations carry client-generated IDs and idempotency keys; quantity conflicts go to review, per `architecture/overview.md`         |
+| Secrets                      | Environment variables via host secret stores; `.env*` git-ignored; only `.env.example` with placeholders is committed                                              |
 
 Commands (`pnpm check`, `pnpm test`, etc.) are defined in task 001 and recorded
 in `CLAUDE.md` only after they exist and pass.

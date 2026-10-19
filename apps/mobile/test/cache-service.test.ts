@@ -272,3 +272,43 @@ describe("eligibility (AC14, AC21, AC22)", () => {
     expect(env.files.data.size).toBe(2);
   });
 });
+
+describe("review corrections TLR-2 and TLR-3", () => {
+  it("a failing digest is a hide, not a dead end: the launch preparation always finishes", async () => {
+    const env = cacheEnv();
+    await bound(env);
+    env.identity.userId = "SYNTH-USER-1";
+    const broken = env.service as unknown as {
+      d: { digest: { sha256Hex: () => Promise<string> } };
+    };
+    broken.d.digest = { sha256Hex: async () => Promise.reject(new Error("digest")) };
+    await env.service.prepareLaunch();
+    expect(env.service.launchView(env.clock.now())).toBe("none");
+    await expect(env.service.ensureLoaded()).resolves.toBeUndefined();
+  });
+  it("a locked keystore at launch is re-judged on the next offline-launch entry", async () => {
+    const env = cacheEnv();
+    await bound(env);
+    await saveBoth(env);
+    let tag = "booting";
+    const subs = new Set<() => void>();
+    env.service.attach({
+      tag: () => tag,
+      epoch: () => 1,
+      isReady: () => false,
+      subscribe: (cb) => (subs.add(cb), () => subs.delete(cb)),
+    });
+    const go = async (t: string) => {
+      tag = t;
+      subs.forEach((cb) => cb());
+      await new Promise((r) => setTimeout(r, 20));
+    };
+    env.binding.locked = true;
+    await go("offline-at-launch");
+    expect(env.service.launchView(env.clock.now())).toBe("none");
+    env.binding.locked = false; // the device was unlocked meanwhile
+    await go("booting");
+    await go("offline-at-launch");
+    expect(env.service.launchView(env.clock.now())).toBe("some");
+  });
+});

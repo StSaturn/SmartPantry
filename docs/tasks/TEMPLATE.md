@@ -76,4 +76,3 @@ Make the smallest coherent change that satisfies every acceptance criterion.
 Run relevant checks and report changed files, verification results, remaining
 risks, and any decision that still needs human approval.
 ```
-

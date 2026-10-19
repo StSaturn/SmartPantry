@@ -45,19 +45,19 @@ Numbers continue from Task 007. Task 017 is a backlog candidate outside Phase 2
 (see "Backlog candidates"). "Schema" means the task adds a migration and
 changes an API contract or client, so the work-in-progress limit applies.
 
-| No. | Task | Stories | Schema | Founder triggers |
-| --- | --- | --- | --- | --- |
-| 008 | Confirmed post-cooking pantry deductions | US-2.1 | Yes | Safety (inventory mutation) |
-| 009 | Fullness bands in calculations, and pantry reconciliation | US-2.2, US-2.9 | Yes | Safety (uncertainty), open question 1 |
-| 010 | Equipment inventory and recipe equipment filtering | US-2.3 | Yes | Content (curated recipes unreviewed) |
-| 011 | Barcode-assisted entry | US-2.4 | Yes | External provider, cost, privacy |
-| 012 | Mobile client foundation (Expo, Apple and Google sign-in) | US-2.5 (partly; offline half is 013) | No | External provider, cost, privacy (identity linking), material architecture (mobile token path ADR), D12 |
-| 013 | Mobile offline read cache for pantry and shopping list | US-2.5 | No | Scope of offline writes (default read-only taken; none present at Intake) |
-| 014 | Generic shopping-list export | US-2.8 | No | Privacy (user-initiated share) |
-| 015 | AI-guided suggestions | US-2.6 | Decide | External provider, cost, privacy, safety |
-| 016 | Permitted recipe import | US-2.7 | Decide | External source, legal, attribution |
-| 018 | Phase 2 closure and beta-readiness review | Exit | No | Open questions 1, 3-7 |
-| 019 | Shopping-list add idempotency (follow-up) | Task 007 follow-up | Decide | None expected |
+| No. | Task                                                      | Stories                              | Schema | Founder triggers                                                                                        |
+| --- | --------------------------------------------------------- | ------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------- |
+| 008 | Confirmed post-cooking pantry deductions                  | US-2.1                               | Yes    | Safety (inventory mutation)                                                                             |
+| 009 | Fullness bands in calculations, and pantry reconciliation | US-2.2, US-2.9                       | Yes    | Safety (uncertainty), open question 1                                                                   |
+| 010 | Equipment inventory and recipe equipment filtering        | US-2.3                               | Yes    | Content (curated recipes unreviewed)                                                                    |
+| 011 | Barcode-assisted entry                                    | US-2.4                               | Yes    | External provider, cost, privacy                                                                        |
+| 012 | Mobile client foundation (Expo, Apple and Google sign-in) | US-2.5 (partly; offline half is 013) | No     | External provider, cost, privacy (identity linking), material architecture (mobile token path ADR), D12 |
+| 013 | Mobile offline read cache for pantry and shopping list    | US-2.5                               | No     | Scope of offline writes (default read-only taken; none present at Intake)                               |
+| 014 | Generic shopping-list export                              | US-2.8                               | No     | Privacy (user-initiated share)                                                                          |
+| 015 | AI-guided suggestions                                     | US-2.6                               | Decide | External provider, cost, privacy, safety                                                                |
+| 016 | Permitted recipe import                                   | US-2.7                               | Decide | External source, legal, attribution                                                                     |
+| 018 | Phase 2 closure and beta-readiness review                 | Exit                                 | No     | Open questions 1, 3-7                                                                                   |
+| 019 | Shopping-list add idempotency (follow-up)                 | Task 007 follow-up                   | Decide | None expected                                                                                           |
 
 ### 008 Confirmed post-cooking pantry deductions
 
@@ -250,39 +250,39 @@ decisions and validated domain checks.
 
 ## Dependencies
 
-| Task | Needs | Unblocks |
-| --- | --- | --- |
-| 008 | 004-007 | 009, 013, 015, 019 |
-| 009 | 008 | 015 |
-| 010 | 005, 006 | 015 |
-| 011 | 004, ADR 0002 | mobile scan slice |
-| 012 | 003, stable API | 013, mobile slices |
-| 013 | 012 | beta |
-| 014 | 007 | mobile share slice |
-| 015 | 008-010, ADR 0003 | none |
-| 016 | 005, decision | none |
-| 018 | all approved Phase 2 tasks | Phase 3 planning |
-| 019 | 007, 008 | none |
+| Task | Needs                      | Unblocks           |
+| ---- | -------------------------- | ------------------ |
+| 008  | 004-007                    | 009, 013, 015, 019 |
+| 009  | 008                        | 015                |
+| 010  | 005, 006                   | 015                |
+| 011  | 004, ADR 0002              | mobile scan slice  |
+| 012  | 003, stable API            | 013, mobile slices |
+| 013  | 012                        | beta               |
+| 014  | 007                        | mobile share slice |
+| 015  | 008-010, ADR 0003          | none               |
+| 016  | 005, decision              | none               |
+| 018  | all approved Phase 2 tasks | Phase 3 planning   |
+| 019  | 007, 008                   | none               |
 
 ## Risks
 
-| Risk | Impact | Mitigation |
-| --- | --- | --- |
-| Wrong or double deduction erodes trust | High | Confirmation, grouped review, idempotency key, whole-cook undo, event-trail replay test |
-| Fullness presented as precise | High | Confidence label `estimated`, uncertainty always shown, only with known package size |
-| Cross-household leak in new tables | Critical | Boundary, RLS, and anonymous-denial tests for every procedure (quality strategy) |
-| Provider terms, coverage, or cost differ from assumptions | High | Verify from the provider's documents at Specification, adapter isolation, manual fallback, budget cap |
-| AI proposals violate exclusions or invent availability | Critical | Domain validation before display, proposals labeled, no autonomous mutation, evaluation set |
-| AI or barcode data leaks private data | High | Minimum packets, no personal data, escalation before any external call |
-| Imported recipes infringe copyright | High | Decision before work; D6 stays in force until then |
-| Curated content changes slip past founder review | Medium | Flag unreviewed, review gate stays open and visible in `status.md` |
-| Mobile and web diverge in behavior | Medium | Rules only in `packages/domain`, one typed API |
-| Offline conflicts corrupt quantities | High | Read-only cache first; conflict review before any queued writes |
-| Parallel work collides on migrations or contracts | Medium | Locks table, one schema task, worktrees |
-| Autonomous verification depends on an ephemeral test identity that supported authentication may not allow | Medium | Q-TESTACCT decided; verify feasibility at Task 008 Design/Architecture; one concise escalation if not possible; never an auth bypass |
-| Portfolio PM seat not independent of the work audited | Medium | Seat held by a separate project thread that implements no product code and holds no QA seat; recorded in `status.md` |
-| Accessibility on mobile unverified | Medium | Required VoiceOver and TalkBack pass before mobile closure |
-| Scope creep from the "small extras" | Medium | Out-of-scope lists enforced at QA, new ideas return to Intake |
+| Risk                                                                                                      | Impact   | Mitigation                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Wrong or double deduction erodes trust                                                                    | High     | Confirmation, grouped review, idempotency key, whole-cook undo, event-trail replay test                                              |
+| Fullness presented as precise                                                                             | High     | Confidence label `estimated`, uncertainty always shown, only with known package size                                                 |
+| Cross-household leak in new tables                                                                        | Critical | Boundary, RLS, and anonymous-denial tests for every procedure (quality strategy)                                                     |
+| Provider terms, coverage, or cost differ from assumptions                                                 | High     | Verify from the provider's documents at Specification, adapter isolation, manual fallback, budget cap                                |
+| AI proposals violate exclusions or invent availability                                                    | Critical | Domain validation before display, proposals labeled, no autonomous mutation, evaluation set                                          |
+| AI or barcode data leaks private data                                                                     | High     | Minimum packets, no personal data, escalation before any external call                                                               |
+| Imported recipes infringe copyright                                                                       | High     | Decision before work; D6 stays in force until then                                                                                   |
+| Curated content changes slip past founder review                                                          | Medium   | Flag unreviewed, review gate stays open and visible in `status.md`                                                                   |
+| Mobile and web diverge in behavior                                                                        | Medium   | Rules only in `packages/domain`, one typed API                                                                                       |
+| Offline conflicts corrupt quantities                                                                      | High     | Read-only cache first; conflict review before any queued writes                                                                      |
+| Parallel work collides on migrations or contracts                                                         | Medium   | Locks table, one schema task, worktrees                                                                                              |
+| Autonomous verification depends on an ephemeral test identity that supported authentication may not allow | Medium   | Q-TESTACCT decided; verify feasibility at Task 008 Design/Architecture; one concise escalation if not possible; never an auth bypass |
+| Portfolio PM seat not independent of the work audited                                                     | Medium   | Seat held by a separate project thread that implements no product code and holds no QA seat; recorded in `status.md`                 |
+| Accessibility on mobile unverified                                                                        | Medium   | Required VoiceOver and TalkBack pass before mobile closure                                                                           |
+| Scope creep from the "small extras"                                                                       | Medium   | Out-of-scope lists enforced at QA, new ideas return to Intake                                                                        |
 
 ## Decision gates
 
@@ -290,23 +290,23 @@ Founder decisions are batched at each task's Specification gate. The labels in t
 table below (Q-...) are plan-level labels. When a task is specified, its decisions
 are recorded in its task file with task-scoped IDs. Decision IDs are task-scoped: `T<task number>-D<n>` (for example `T008-D1`, `T009-D1`). Roadmap decisions D1-D13 and the historical Task 006 and 007 decisions D14-D23 keep their identifiers unchanged. Task-scoped IDs are never renumbered or promoted to roadmap decisions unless the founder explicitly decides to.
 
-| Label | Decision | Task | Needed by | Recommended default |
-| --- | --- | --- | --- | --- |
-| Q-PLAN | Approve this plan, the charter, and the gates | all | before 008 Specification | Approve |
-| Q-PM | Decided 2026-10-13: seat held by "Codex Portfolio PM - Smart Pantry project thread" | all | before 008 Specification | Decided |
-| Q-TESTACCT | Decided 2026-10-13: ephemeral non-personal hosted-development test identity for autonomous signed-in verification (see `quality-strategy.md`). If it cannot be done with supported authentication, stop at Task 008 Design/Architecture and escalate once | all | Task 008 Design/Architecture | Decided: ephemeral identity, no persistent mailbox |
-| Q-DEDUCT | Deduction defaults: scaled amounts, earliest expiry first, uncertain lines unselected | 008 | 008 Specification | As stated above |
-| Q-FULL | Confidence labeling and package-size entry for fullness | 009 | 009 Specification | `estimated`, size optional |
-| Q-RECON | How often to prompt reconciliation | 009 | 009 Specification | Never prompt unprompted; user-opened |
-| Q-EQUIP | Equipment filter is hard or soft; unlabeled recipes shown | 010 | 010 Specification | Hard for required, soft for preferred, unlabeled shown |
-| Q-BARCODE | Barcode provider, cost, data sent (ADR 0002) | 011 | 011 Specification | Choose after verified comparison |
-| Q-MOBILE | Developer program costs, sign-in providers, working-name clearance impact | 012 | 012 Specification | Defer store publishing, internal builds only |
-| Q-OFFLINE | Offline writes in Phase 2 or later | 013 | 013 Specification | Read-only in Phase 2 |
-| Q-EXPORT | Export formats and what is included | 014 | 014 Specification | Plain text, copy and share |
-| Q-AI | Provider, cost cap, data allowed, retention (ADR 0003) | 015 | 015 Specification | No go until all four answered |
-| Q-IMPORT | Permitted sources, attribution, legal posture | 016 | 016 Specification | No import until decided |
-| Q-BOUGHT | Add Task 017 (backlog) to a phase | 017 | after beta evidence | Defer pending beta evidence |
-| Q-BETA | Answers to open questions 1 and 3-7 | 018 | 018 Specification | Gather from beta use |
+| Label      | Decision                                                                                                                                                                                                                                                  | Task | Needed by                    | Recommended default                                    |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---------------------------- | ------------------------------------------------------ |
+| Q-PLAN     | Approve this plan, the charter, and the gates                                                                                                                                                                                                             | all  | before 008 Specification     | Approve                                                |
+| Q-PM       | Decided 2026-10-13: seat held by "Codex Portfolio PM - Smart Pantry project thread"                                                                                                                                                                       | all  | before 008 Specification     | Decided                                                |
+| Q-TESTACCT | Decided 2026-10-13: ephemeral non-personal hosted-development test identity for autonomous signed-in verification (see `quality-strategy.md`). If it cannot be done with supported authentication, stop at Task 008 Design/Architecture and escalate once | all  | Task 008 Design/Architecture | Decided: ephemeral identity, no persistent mailbox     |
+| Q-DEDUCT   | Deduction defaults: scaled amounts, earliest expiry first, uncertain lines unselected                                                                                                                                                                     | 008  | 008 Specification            | As stated above                                        |
+| Q-FULL     | Confidence labeling and package-size entry for fullness                                                                                                                                                                                                   | 009  | 009 Specification            | `estimated`, size optional                             |
+| Q-RECON    | How often to prompt reconciliation                                                                                                                                                                                                                        | 009  | 009 Specification            | Never prompt unprompted; user-opened                   |
+| Q-EQUIP    | Equipment filter is hard or soft; unlabeled recipes shown                                                                                                                                                                                                 | 010  | 010 Specification            | Hard for required, soft for preferred, unlabeled shown |
+| Q-BARCODE  | Barcode provider, cost, data sent (ADR 0002)                                                                                                                                                                                                              | 011  | 011 Specification            | Choose after verified comparison                       |
+| Q-MOBILE   | Developer program costs, sign-in providers, working-name clearance impact                                                                                                                                                                                 | 012  | 012 Specification            | Defer store publishing, internal builds only           |
+| Q-OFFLINE  | Offline writes in Phase 2 or later                                                                                                                                                                                                                        | 013  | 013 Specification            | Read-only in Phase 2                                   |
+| Q-EXPORT   | Export formats and what is included                                                                                                                                                                                                                       | 014  | 014 Specification            | Plain text, copy and share                             |
+| Q-AI       | Provider, cost cap, data allowed, retention (ADR 0003)                                                                                                                                                                                                    | 015  | 015 Specification            | No go until all four answered                          |
+| Q-IMPORT   | Permitted sources, attribution, legal posture                                                                                                                                                                                                             | 016  | 016 Specification            | No import until decided                                |
+| Q-BOUGHT   | Add Task 017 (backlog) to a phase                                                                                                                                                                                                                         | 017  | after beta evidence          | Defer pending beta evidence                            |
+| Q-BETA     | Answers to open questions 1 and 3-7                                                                                                                                                                                                                       | 018  | 018 Specification            | Gather from beta use                                   |
 
 Not decision gates, and not on any task's critical path: founder review of the
 12 curated recipes (D6) is required before public release.

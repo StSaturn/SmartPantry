@@ -57,4 +57,3 @@ Explicit confirmation is required before:
 Before launching public social features, decide minimum age, consent model,
 moderation operations, reporting, blocking, image policy, and applicable privacy
 obligations. Community launch requires human moderation and abuse escalation.
-

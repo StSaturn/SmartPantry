@@ -85,6 +85,9 @@ describe("AC14: exact 7-day expiry while displayed (T013-D2, T013-D10)", () => {
     await screen.findByText(FLOUR);
     // The clock moves without any timer callback running.
     cache.clock.advance(8 * 86_400_000);
+    // A plain re-render with no action and no timer must already hide it (the render-time guard).
+    await act(async () => (cache.service as unknown as { notify(): void }).notify());
+    expect(screen.queryByText(FLOUR)).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText(OFFLINE_TEXT)).toBeTruthy();
     expect(screen.queryByText(FLOUR)).toBeNull();

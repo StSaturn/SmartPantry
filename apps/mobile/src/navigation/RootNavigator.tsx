@@ -1,7 +1,8 @@
 import { NavigationContainer } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { rnAppState } from "../features/use-saved-clock";
 import { Text } from "react-native";
 import { PantryScreen } from "../features/pantry/PantryScreen";
 import { ShoppingScreen } from "../features/shopping/ShoppingScreen";
@@ -79,7 +80,15 @@ function TabsScreen() {
 /** Auth screens are conditional, so sign-in never sits in the back stack and back from a tab root leaves the app. */
 export function RootNavigator() {
   const state = useSessionState();
-  const { saved } = useSessionContext();
+  const { saved, appState } = useSessionContext();
+  // Retention does not depend on what is displayed: every foreground sweeps and re-judges (T013-D2, D10).
+  useEffect(
+    () =>
+      (appState ?? rnAppState).addListener((s) => {
+        if (s === "active") void saved.onForeground();
+      }),
+    [saved, appState],
+  );
   useSyncExternalStore(saved.subscribe, saved.getVersion);
   // Offline at launch (and the reconnect attempt that follows it) shows the saved tabs while any snapshot
   // is eligible; it is re-judged on every change, so expired data returns to the plain offline screen.

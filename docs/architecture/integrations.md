@@ -5,15 +5,15 @@ payloads or availability.
 
 ## Capability matrix to verify per provider
 
-| Capability | Questions before implementation |
-| --- | --- |
-| Barcode catalog | Coverage, licensing, rate limits, corrections, images |
-| Recipe import | Terms, attribution, copyright, structured data quality |
-| Retailer catalog | Store-specific SKU, price, availability, unit size |
-| Account connection | Official OAuth/API support; never collect passwords |
-| Cart handoff | Add-to-cart API, deep link, affiliate rules, confirmation |
-| Coupons/loyalty | Personalized eligibility, clipping, expiry, legal terms |
-| Nutrition/allergens | Source authority, locale, update date, liability |
+| Capability          | Questions before implementation                           |
+| ------------------- | --------------------------------------------------------- |
+| Barcode catalog     | Coverage, licensing, rate limits, corrections, images     |
+| Recipe import       | Terms, attribution, copyright, structured data quality    |
+| Retailer catalog    | Store-specific SKU, price, availability, unit size        |
+| Account connection  | Official OAuth/API support; never collect passwords       |
+| Cart handoff        | Add-to-cart API, deep link, affiliate rules, confirmation |
+| Coupons/loyalty     | Personalized eligibility, clipping, expiry, legal terms   |
+| Nutrition/allergens | Source authority, locale, update date, liability          |
 
 ## Integration contract
 
@@ -58,4 +58,3 @@ waste. “Cheapest” should be labeled as an estimate with timestamp and assump
 If a provider fails, preserve the pantry, recipe, and shopping list. Display
 staleness and permit manual continuation. Do not silently substitute provider
 data or repeat a purchase action without an idempotency key.
-

@@ -70,4 +70,3 @@ Output: Valid JSON matching the supplied versioned schema, with no extra text.
 Maintain fixtures covering empty pantry, approximate quantities, incompatible
 units, missing equipment, six-to-two and six-to-eight serving changes, strict
 allergy exclusions, expired items, duplicate ingredients, and model-invalid JSON.
-

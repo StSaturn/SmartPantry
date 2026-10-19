@@ -8,26 +8,26 @@ Hosted Verification found blocking defect 7.6: pantry mutations set no lock time
 
 Product files changed (the only ones, versus `0c4f41d`; 43 insertions, 12 deletions):
 
-| File | Change |
-| --- | --- |
-| `packages/api/src/pantry.ts` | the shared `lockItem` sets `set local lock_timeout = '5s'` before the `for update` wait and maps a lock timeout (SQLSTATE 55P03) to `CONFLICT BUSY`; used by update, adjust, archive, restore, undo, reconcile; exports `lockItem` and `isLockTimeout` for tests; `create` takes no row lock and is unchanged |
-| `packages/domain/src/pantry.ts` | `describeStoredQuantity`: a confirmed empty reads "Empty" and is not approximate |
-| `apps/web/components/pantry-review.tsx` | a successful adjustment closes the form and clears the typed amount, fullness, and tick; a refused save keeps what was typed; `run()` returns whether the write was saved |
+| File                                    | Change                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/api/src/pantry.ts`            | the shared `lockItem` sets `set local lock_timeout = '5s'` before the `for update` wait and maps a lock timeout (SQLSTATE 55P03) to `CONFLICT BUSY`; used by update, adjust, archive, restore, undo, reconcile; exports `lockItem` and `isLockTimeout` for tests; `create` takes no row lock and is unchanged |
+| `packages/domain/src/pantry.ts`         | `describeStoredQuantity`: a confirmed empty reads "Empty" and is not approximate                                                                                                                                                                                                                              |
+| `apps/web/components/pantry-review.tsx` | a successful adjustment closes the form and clears the typed amount, fullness, and tick; a refused save keeps what was typed; `run()` returns whether the write was saved                                                                                                                                     |
 
 Unchanged and pinned: `packages/api/src/cooking.ts`, `packages/domain/src/cooking.ts`, every migration 0001 to 0008, `packages/database/src`, `apps/web/app`, `apps/web/lib`.
 
 ## Proof that both migration blobs are unchanged
 
-| Object | Approved value | Value at the audited head |
-| --- | --- | --- |
-| `0008_package_size.sql` | blob `e6ced601f079857ca49459b02a05290108f9e100` | identical |
-| `0008_package_size.down.sql` | blob `924489d05d0e4b828e79fbc3099a33ee60c68b47` | identical |
-| `packages/database/migrations/` | tree `d0b640109f5e978ed168bedce6aaa6d14917d81a` | identical |
-| `packages/database/src` | tree `2a30286c496ff8575b6e84e2f2dc77677e441129` | identical |
-| `apps/web/app` | tree `550649b9fcbf09a21bd8be12e2704a03f4a72dbf` | identical |
-| `apps/web/lib` | tree `e598cb79b9b4873e1a1d0c48a714e71270ff99e0` | identical |
-| `packages/api/src/cooking.ts` | blob `f210385f4f6057b0666d0eaf328524653646f068` | identical |
-| `packages/domain/src/cooking.ts` | blob `482ae644ca2672d178d254f168fb64c9b2494e83` | identical |
+| Object                           | Approved value                                  | Value at the audited head |
+| -------------------------------- | ----------------------------------------------- | ------------------------- |
+| `0008_package_size.sql`          | blob `e6ced601f079857ca49459b02a05290108f9e100` | identical                 |
+| `0008_package_size.down.sql`     | blob `924489d05d0e4b828e79fbc3099a33ee60c68b47` | identical                 |
+| `packages/database/migrations/`  | tree `d0b640109f5e978ed168bedce6aaa6d14917d81a` | identical                 |
+| `packages/database/src`          | tree `2a30286c496ff8575b6e84e2f2dc77677e441129` | identical                 |
+| `apps/web/app`                   | tree `550649b9fcbf09a21bd8be12e2704a03f4a72dbf` | identical                 |
+| `apps/web/lib`                   | tree `e598cb79b9b4873e1a1d0c48a714e71270ff99e0` | identical                 |
+| `packages/api/src/cooking.ts`    | blob `f210385f4f6057b0666d0eaf328524653646f068` | identical                 |
+| `packages/domain/src/cooking.ts` | blob `482ae644ca2672d178d254f168fb64c9b2494e83` | identical                 |
 
 New trees for the changed paths (the new lineage): `packages/api/src` `3c6bcf1b75b5dc3c5456c04d8ec9be0afa7a45f1`, `packages/domain/src` `a214c172fa1c4e624eb8d3b9b24580e3c882478b`, `apps/web/components` `16d9342a795686d82b12ec25d62383bb6bf9d72a`. Re-check with `git rev-parse <commit>:<path>`.
 

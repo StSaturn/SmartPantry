@@ -23,7 +23,7 @@ was not resolvable from `apps/mobile`. `expo` itself depends on `~58.0.16`; decl
 package (the lockfile gains one importer entry resolving to the version already installed). Without the patch, plain
 `node node_modules/expo/bin/cli export:embed` fails; with it, it succeeds and the Gradle release build bundles.
 
-````diff
+```diff
 diff --git a/apps/mobile/package.json b/apps/mobile/package.json
 index 959d4c3..97789a3 100644
 --- a/apps/mobile/package.json
@@ -50,18 +50,18 @@ index f162344..548fc31 100644
        jest:
          specifier: ^30.5.2
          version: 30.5.2(@types/node@26.6.5)
-````
+```
 
 ## F3 and F4: block unused library permissions, drop the bundle-identifier URL scheme, extend the gates
 
 What each permission is and why blocking is safe:
 
-| Permission | Added by | Needed? | Ruling |
-| --- | --- | --- | --- |
-| `android.permission.USE_BIOMETRIC`, `USE_FINGERPRINT` | `androidx.biometric:1.1.0`, a dependency of `expo-secure-store` (biometric prompt for `requireAuthentication`) | No: the app never sets `requireAuthentication`; the secure-store write ran on the emulator with the permissions blocked | Block |
-| `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE` | `com.android.installreferrer:2.2`, a dependency of `expo-application` (`getInstallReferrerAsync`) | No: the app calls only `getInstallationTimeAsync` (package manager install time) and `nativeApplicationVersion` | Block |
-| `android.permission.VIBRATE` | Expo's prebuild template (app manifest), not a library | No: no `Vibration` use; the gate never saw it because the introspected config carries no `permissions` field | Block |
-| `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core:1.17.0`, the app's own signature-level permission for non-exported receivers | Needed by the platform library on API below 33; grants access to nothing outside this app | Do not block; enumerate as an exception |
+| Permission                                                               | Added by                                                                                                       | Needed?                                                                                                                 | Ruling                                  |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `android.permission.USE_BIOMETRIC`, `USE_FINGERPRINT`                    | `androidx.biometric:1.1.0`, a dependency of `expo-secure-store` (biometric prompt for `requireAuthentication`) | No: the app never sets `requireAuthentication`; the secure-store write ran on the emulator with the permissions blocked | Block                                   |
+| `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE` | `com.android.installreferrer:2.2`, a dependency of `expo-application` (`getInstallReferrerAsync`)              | No: the app calls only `getInstallationTimeAsync` (package manager install time) and `nativeApplicationVersion`         | Block                                   |
+| `android.permission.VIBRATE`                                             | Expo's prebuild template (app manifest), not a library                                                         | No: no `Vibration` use; the gate never saw it because the introspected config carries no `permissions` field            | Block                                   |
+| `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`                     | `androidx.core:1.17.0`, the app's own signature-level permission for non-exported receivers                    | Needed by the platform library on API below 33; grants access to nothing outside this app                               | Do not block; enumerate as an exception |
 
 URL schemes: `io.github.stsaturn.pantry.internal` is added by Expo core (`@expo/config-plugins` iOS `Scheme`, "for
 Google auth parity") and is unused; the patch removes it in the iOS Info.plist (Android never had it).
@@ -79,7 +79,7 @@ BUILT APK (`aapt2 dump permissions`), so a permission added by a future library 
 also run against the unpatched `aacdda7` introspection and reports the alias scheme, the four unblocked permissions
 and `VIBRATE`, i.e. it would have caught all of F3 and F4.
 
-````diff
+```diff
 diff --git a/apps/mobile/README.md b/apps/mobile/README.md
 index f4f0aca..2a0213b 100644
 --- a/apps/mobile/README.md
@@ -92,7 +92,7 @@ index f4f0aca..2a0213b 100644
 +  Android SDK, so it is not part of `pnpm build`): fails if the merged manifest, which includes library manifests, holds any
 +  permission other than `INTERNET` and the app's own `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
  - `node apps/mobile/scripts/secret-scan.mjs`: the named, repeatable secret scan (patterns in `scripts/secret-patterns.cjs`)
- 
+
  ## Configuration
 diff --git a/apps/mobile/app.config.ts b/apps/mobile/app.config.ts
 index 0eab186..eb76c34 100644
@@ -102,12 +102,12 @@ index 0eab186..eb76c34 100644
 +import type { ConfigPlugin } from "expo/config-plugins";
 +import { withInfoPlist } from "expo/config-plugins";
  import type { ExpoConfig } from "expo/config";
- 
+
  // Public build configuration only (T012-D4 identifiers are exact). No secret belongs here.
 @@ -7,6 +9,20 @@ const apiUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? "";
  // crosses a LAN in cleartext (design note 5.2): loopback only for real sign-ins.
  const cleartextDev = apiUrl.startsWith("http://");
- 
+
 +// Expo adds the bundle identifier as an iOS URL scheme "for Google auth parity". This app uses only the
 +// approved scheme (AC30), so the alias is removed again. (The dev-client scheme stays: see the AC30 note.)
 +const withoutBundleIdScheme: ConfigPlugin = (c) =>
@@ -142,7 +142,7 @@ index 0eab186..eb76c34 100644
 @@ -42,4 +65,4 @@ const config: ExpoConfig = {
    ],
  };
- 
+
 -export default config;
 +export default withoutBundleIdScheme(config);
 diff --git a/apps/mobile/scripts/check-merged-manifest.mjs b/apps/mobile/scripts/check-merged-manifest.mjs
@@ -255,7 +255,7 @@ index b09002b..a7b0cf0 100644
 +const ALLOWED_ANDROID_SCHEMES = new Set([EXPECTED.scheme, "exp+pantry-internal"]);
  const FORBIDDEN_WORDS =
    /camera|location|contacts|microphone|notification|tracking|photo|bluetooth|calendar|health|speech|motion|faceid/i;
- 
+
 @@ -115,7 +138,61 @@ function checkNativeConfig(config, variant = { cleartext: false }) {
      if (!ALLOWED_ANDROID_PERMISSIONS.has(perm))
        problems.push(`android permission not allowed: ${perm}`);
@@ -310,7 +310,7 @@ index b09002b..a7b0cf0 100644
 +  }
    return problems;
  }
- 
+
 -module.exports = { checkNativeConfig, DEV_TOOLING_EXCEPTIONS, EXPECTED };
 +module.exports = {
 +  checkNativeConfig,
@@ -334,7 +334,7 @@ index b9e00b3..a2c8187 100644
 +  REQUIRED_BLOCKED_ANDROID_PERMISSIONS,
 +} from "../scripts/native-config-check.cjs";
  import { scanText } from "../scripts/secret-patterns.cjs";
- 
+
  const domain = ["/repo/packages/domain/src/index.ts", "/repo/packages/domain/src/format.ts"];
 @@ -18,11 +22,10 @@ const goodConfig = () => ({
        NSLocalNetworkUsageDescription: "dev client",
@@ -390,7 +390,7 @@ index b9e00b3..a2c8187 100644
 +  } as Record<string, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
    plugins: [["expo-build-properties", { android: { usesCleartextTraffic: false } }]] as unknown[],
  });
- 
+
 @@ -130,6 +164,36 @@ describe("native configuration gate (AC23, AC30, Q8)", () => {
      http.plugins = [["expo-build-properties", { android: { usesCleartextTraffic: true } }]];
      expect(checkNativeConfig(http, { cleartext: true })).toEqual([]);
@@ -431,7 +431,7 @@ index b9e00b3..a2c8187 100644
 @@ -170,6 +234,33 @@ describe("native configuration gate (AC23, AC30, Q8)", () => {
    });
  });
- 
+
 +describe("merged Android manifest check on a built APK (AC23, F3)", () => {
 +  const base = [
 +    "package: io.github.stsaturn.pantry.internal",
@@ -462,7 +462,7 @@ index b9e00b3..a2c8187 100644
  describe("repository hygiene (AC12, Q13)", () => {
    const pkg = JSON.parse(readFileSync(join(__dirname, "..", "package.json"), "utf8")) as {
      dependencies: Record<string, string>;
-````
+```
 
 ## Tests the patch adds (in `apps/mobile/test/guards.test.ts`)
 

@@ -59,4 +59,3 @@ implementation if user research or technical constraints reveal a better path.
 3. Food-safety review and supported jurisdictions
 4. Community age rules, moderation, copyright, reporting, and appeals
 5. Support process for retailer, payment, privacy, and account incidents
-

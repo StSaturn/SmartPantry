@@ -16,21 +16,21 @@ navigation (VO = Control+Option): VO+Right/Left to read, VO+Cmd+H for next headi
 for next control, Tab/Space/Enter for controls. For each step write what VoiceOver SAID (words,
 roughly), then Pass or Fail.
 
-| # | Do | Expected to be heard | Heard | Pass/Fail |
-| --- | --- | --- | --- | --- |
-| 1 | Reload the page (Cmd+R) and listen | "Checking your pantry" status, then the page heading "I cooked this: ... VoiceOver bowl" and a summary such as "For 4 servings: ..." | | |
-| 2 | VO+Cmd+H repeatedly | Headings: "What to deduct", "Cannot be deducted", "Nothing to deduct" | | |
-| 3 | Move into the deduct section | A list is recognized ("list, N items") | | |
-| 4 | Go to the first checkbox | "Deduct ... for rice, checkbox, checked" (the item name and the recipe line are both spoken) | | |
-| 5 | Go to its amount field | "Amount to deduct, edit text" with the value (for example "1.1 lb" or similar) | | |
-| 6 | Find the flour row | The words "Less in the pantry than needed" are spoken (status is conveyed by words, not colour) | | |
-| 7 | Read the "Cannot be deducted" section | Butter listed with text saying it is not an exact amount | | |
-| 8 | In the rice amount field type `abc` | An error is announced automatically ("alert"), and the confirm button is reported as dimmed/unavailable | | |
-| 9 | Restore a valid amount (type `400 g`) | The error goes away; confirm is available again | | |
-| 10 | In Servings type `abc` | An error about whole numbers is announced; then set servings back to `4` | | |
-| 11 | Activate "Confirm and deduct N amounts" with Enter | A status is announced ("Deducted from ... pantry items ...") and a link "See what changed and undo" appears | | |
-| 12 | Follow that link | Heading "Cooked: ..." and a list of items with "Before ..., now ..." | | |
-| 13 | Activate "Undo this cook" | "Undone. Your pantry is back to what it was before you cooked." is announced | | |
+| #   | Do                                                 | Expected to be heard                                                                                                                 | Heard | Pass/Fail |
+| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----- | --------- |
+| 1   | Reload the page (Cmd+R) and listen                 | "Checking your pantry" status, then the page heading "I cooked this: ... VoiceOver bowl" and a summary such as "For 4 servings: ..." |       |           |
+| 2   | VO+Cmd+H repeatedly                                | Headings: "What to deduct", "Cannot be deducted", "Nothing to deduct"                                                                |       |           |
+| 3   | Move into the deduct section                       | A list is recognized ("list, N items")                                                                                               |       |           |
+| 4   | Go to the first checkbox                           | "Deduct ... for rice, checkbox, checked" (the item name and the recipe line are both spoken)                                         |       |           |
+| 5   | Go to its amount field                             | "Amount to deduct, edit text" with the value (for example "1.1 lb" or similar)                                                       |       |           |
+| 6   | Find the flour row                                 | The words "Less in the pantry than needed" are spoken (status is conveyed by words, not colour)                                      |       |           |
+| 7   | Read the "Cannot be deducted" section              | Butter listed with text saying it is not an exact amount                                                                             |       |           |
+| 8   | In the rice amount field type `abc`                | An error is announced automatically ("alert"), and the confirm button is reported as dimmed/unavailable                              |       |           |
+| 9   | Restore a valid amount (type `400 g`)              | The error goes away; confirm is available again                                                                                      |       |           |
+| 10  | In Servings type `abc`                             | An error about whole numbers is announced; then set servings back to `4`                                                             |       |           |
+| 11  | Activate "Confirm and deduct N amounts" with Enter | A status is announced ("Deducted from ... pantry items ...") and a link "See what changed and undo" appears                          |       |           |
+| 12  | Follow that link                                   | Heading "Cooked: ..." and a list of items with "Before ..., now ..."                                                                 |       |           |
+| 13  | Activate "Undo this cook"                          | "Undone. Your pantry is back to what it was before you cooked." is announced                                                         |       |           |
 
 Also note anything confusing, unlabelled, or read twice, and the macOS, Chrome, and VoiceOver
 versions you used. Blockers are any "Fail" on 1, 3, 4, 5, 6, 8, 11 or 13.

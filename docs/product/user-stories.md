@@ -10,6 +10,7 @@ IDs are stable (`US-<phase>.<n>`) so tasks can cite them.
 ## Phase 1: Core loop (single user)
 
 ### Account
+
 - US-1.1 As an Organizer, I can sign in with my email so my pantry is saved
   and private to me.
 - US-1.2 As an Organizer, I can set measurement display (US customary or metric)
@@ -18,6 +19,7 @@ IDs are stable (`US-<phase>.<n>`) so tasks can cite them.
   constraints and dislikes as soft preferences so unsafe recipes never appear.
 
 ### Pantry
+
 - US-1.4 As an Organizer, I can add an item with name, amount, unit, and location
   (pantry, refrigerator, freezer) so my inventory reflects my kitchen.
 - US-1.5 As an Organizer, I can enter an approximate amount ("half a bag") and
@@ -30,6 +32,7 @@ IDs are stable (`US-<phase>.<n>`) so tasks can cite them.
   states so I know whether my data is safe.
 
 ### Recipes
+
 - US-1.9 As a Cook, I can save my own recipe with ingredients, steps, time, and
   base servings so I can reuse it.
 - US-1.10 As a Cook, I can browse a small curated set of recipes so the app is
@@ -42,6 +45,7 @@ IDs are stable (`US-<phase>.<n>`) so tasks can cite them.
   ingredient amount scale exactly.
 
 ### Shopping
+
 - US-1.14 As an Organizer, I can see exactly what I'm short for a chosen recipe
   and servings, with approximate shortfalls labeled as approximate.
 - US-1.15 As an Organizer, I can add the shortfall to a shopping list that

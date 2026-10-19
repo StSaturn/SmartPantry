@@ -15,22 +15,22 @@ How: turn VoiceOver on (Cmd+F5), click once inside the Chrome window, use VoiceO
 to read, VO+Cmd+H next heading, VO+Cmd+J next control, Tab/Space/Enter for controls. For each step write what VoiceOver SAID
 (roughly) and Pass or Fail. Do each action exactly once, do not reload, and do not use another window.
 
-| # | Do | Expected to be heard | Heard | Pass/Fail |
-| --- | --- | --- | --- | --- |
-| 1 | Listen to the page after VoiceOver is on (VO+A to read from the top) | Heading "Review pantry" (level 1); the Main navigation landmark; the sentence "Nothing changes until you press a button for an item"; a location heading "Pantry" announced as a heading | | |
-| 2 | Move into the list | "list" with a count of rows (6); each row a list item named after the item | | |
-| 3 | Read the Salt row | Name, "in Pantry", the amount "about 100 g", "Last changed ..." | | |
-| 4 | Read the Flour row | "Estimated from About half full" and "Package size: 1 kg" are spoken | | |
-| 5 | Read the Beans row | "About half full. Add a package size to estimate an amount." is spoken | | |
-| 6 | Move across the buttons of the Salt row | Names include the item: "Confirm ... Salt", "Adjust ... Salt", "Mark empty ... Salt", "Skip ... Salt"; Adjust is announced as collapsed/expandable; Skip as a toggle button | | |
-| 7 | Press Skip on Beans | The row says "Skipped for now"; the button now reads "Undo skip" (this writes nothing) | | |
-| 8 | Press Adjust on Rice | The form opens; fields are announced with labels "New amount for ... Rice" (edit text) and "Or how full it is" (pop-up button) | | |
-| 9 | In Rice, choose "About half full" under "Or how full it is" | A checkbox appears and is announced: "Replace the exact amount with an estimate from this fullness" | | |
-| 10 | Press "Save ... Rice" WITHOUT ticking | An error is announced at once (an alert) such as "Choosing a fullness replaces the exact amount with an estimate. Confirm the replacement to continue." Nothing is saved | | |
-| 11 | Tick the checkbox, press "Save ... Rice" again | A status is announced politely, "... is now about 0.5 kg" (or similar) | | |
-| 12 | Press Confirm on Salt | A status is announced, "... confirmed: 100 g."; record where VoiceOver focus lands afterwards (it should return to the Salt row) | | |
-| 13 | Press Mark empty on Oats | A status is announced, "... marked empty." | | |
-| 14 | Press Mark empty on Milk | An alert is announced at once: "This item changed since you loaded it, so nothing was saved. Refresh the list and look again." (the harness changed Milk after the page loaded) | | |
+| #   | Do                                                                   | Expected to be heard                                                                                                                                                                     | Heard | Pass/Fail |
+| --- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------- |
+| 1   | Listen to the page after VoiceOver is on (VO+A to read from the top) | Heading "Review pantry" (level 1); the Main navigation landmark; the sentence "Nothing changes until you press a button for an item"; a location heading "Pantry" announced as a heading |       |           |
+| 2   | Move into the list                                                   | "list" with a count of rows (6); each row a list item named after the item                                                                                                               |       |           |
+| 3   | Read the Salt row                                                    | Name, "in Pantry", the amount "about 100 g", "Last changed ..."                                                                                                                          |       |           |
+| 4   | Read the Flour row                                                   | "Estimated from About half full" and "Package size: 1 kg" are spoken                                                                                                                     |       |           |
+| 5   | Read the Beans row                                                   | "About half full. Add a package size to estimate an amount." is spoken                                                                                                                   |       |           |
+| 6   | Move across the buttons of the Salt row                              | Names include the item: "Confirm ... Salt", "Adjust ... Salt", "Mark empty ... Salt", "Skip ... Salt"; Adjust is announced as collapsed/expandable; Skip as a toggle button              |       |           |
+| 7   | Press Skip on Beans                                                  | The row says "Skipped for now"; the button now reads "Undo skip" (this writes nothing)                                                                                                   |       |           |
+| 8   | Press Adjust on Rice                                                 | The form opens; fields are announced with labels "New amount for ... Rice" (edit text) and "Or how full it is" (pop-up button)                                                           |       |           |
+| 9   | In Rice, choose "About half full" under "Or how full it is"          | A checkbox appears and is announced: "Replace the exact amount with an estimate from this fullness"                                                                                      |       |           |
+| 10  | Press "Save ... Rice" WITHOUT ticking                                | An error is announced at once (an alert) such as "Choosing a fullness replaces the exact amount with an estimate. Confirm the replacement to continue." Nothing is saved                 |       |           |
+| 11  | Tick the checkbox, press "Save ... Rice" again                       | A status is announced politely, "... is now about 0.5 kg" (or similar)                                                                                                                   |       |           |
+| 12  | Press Confirm on Salt                                                | A status is announced, "... confirmed: 100 g."; record where VoiceOver focus lands afterwards (it should return to the Salt row)                                                         |       |           |
+| 13  | Press Mark empty on Oats                                             | A status is announced, "... marked empty."                                                                                                                                               |       |           |
+| 14  | Press Mark empty on Milk                                             | An alert is announced at once: "This item changed since you loaded it, so nothing was saved. Refresh the list and look again." (the harness changed Milk after the page loaded)          |       |           |
 
 Also note anything confusing, unlabelled, or read twice, and the macOS, Chrome, and VoiceOver versions. Blockers are any Fail on 1, 2, 4, 5, 6, 10, 11, 12 or 14.
 

@@ -95,7 +95,9 @@ export class SavedDataService implements SnapshotLifecycle {
       this.lastTag = tag;
       if (tag === "offline-at-launch") {
         this.reconnect = false;
-        void this.prepareLaunch();
+        // The first entry prepares; later entries (a failed reconnect, a device unlocked meanwhile) re-judge silently.
+        if (this.prepared === "idle") void this.prepareLaunch();
+        else void this.loadViews().catch(() => undefined);
       } else if (tag === "booting" && was === "offline-at-launch") this.reconnect = true;
       else {
         this.reconnect = false;
@@ -116,13 +118,23 @@ export class SavedDataService implements SnapshotLifecycle {
     if (this.prepared !== "idle") return;
     this.prepared = "preparing";
     this.notify();
-    await this.loadViews();
-    this.prepared = "done";
-    this.notify();
+    try {
+      await this.loadViews();
+    } finally {
+      this.prepared = "done";
+      this.notify();
+    }
   }
   /** Reads from disk once, for a `ready` launch that skipped bootstrap. */
   async ensureLoaded(): Promise<void> {
-    if (VIEWS.some((v) => this.views[v].status === "unknown")) await this.loadViews();
+    if (VIEWS.some((v) => this.views[v].status === "unknown"))
+      await this.loadViews().catch(() => undefined);
+  }
+
+  /** Foreground: sweep expired and orphaned files and drop ineligible memory, whatever is displayed. */
+  async onForeground(): Promise<void> {
+    await this.sweep().catch(() => undefined);
+    await this.reevaluate();
   }
 
   /** The current snapshot object; stable until it changes. */
@@ -167,9 +179,16 @@ export class SavedDataService implements SnapshotLifecycle {
   }
   private async doLoad() {
     const gen = this.generation;
-    const b = await this.evaluate();
+    let b: SnapshotBinding | null = null;
+    try {
+      b = await this.evaluate();
+    } catch {
+      // An unreadable identity or digest is a hide, never a dead end.
+    }
     for (const view of VIEWS) {
-      const r = b ? await this.d.store.read(view, b) : ({ status: "none" } as const);
+      const r = b
+        ? await this.d.store.read(view, b).catch(() => ({ status: "none" }) as const)
+        : ({ status: "none" } as const);
       if (gen !== this.generation) return;
       this.set(
         view,

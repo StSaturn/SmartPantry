@@ -115,17 +115,17 @@ autonomously inside an approved task.
 
 ## Ownership summary
 
-| Artifact | Owner | Reviewer or approver |
-| --- | --- | --- |
-| `status.md` | Delivery Lead | Release Manager checks at Closure |
-| Task file: scope and criteria | Product/UX Designer | Technical Lead, founder if a trigger applies |
-| Design note, ADR draft | Technical Lead | QA (testability), founder (ADR) |
-| Schema, migrations, API contract | Domain/API Engineer | Technical Lead |
-| Client code and UI tests | Client Engineer | Technical Lead |
-| Traceability matrix, QA findings | Independent QA Engineer | Separate Technical Lead or second reviewer session; Technical Lead concurs on residual risks |
-| Hosted verification record | Release Manager | QA reviews the recorded evidence; migration approval per policy |
-| Phase plans, gate evidence audit, release readiness | Portfolio PM | Founder for founder-only items |
-| Consolidated report | Delivery Lead | Release Manager |
+| Artifact                                            | Owner                   | Reviewer or approver                                                                         |
+| --------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
+| `status.md`                                         | Delivery Lead           | Release Manager checks at Closure                                                            |
+| Task file: scope and criteria                       | Product/UX Designer     | Technical Lead, founder if a trigger applies                                                 |
+| Design note, ADR draft                              | Technical Lead          | QA (testability), founder (ADR)                                                              |
+| Schema, migrations, API contract                    | Domain/API Engineer     | Technical Lead                                                                               |
+| Client code and UI tests                            | Client Engineer         | Technical Lead                                                                               |
+| Traceability matrix, QA findings                    | Independent QA Engineer | Separate Technical Lead or second reviewer session; Technical Lead concurs on residual risks |
+| Hosted verification record                          | Release Manager         | QA reviews the recorded evidence; migration approval per policy                              |
+| Phase plans, gate evidence audit, release readiness | Portfolio PM            | Founder for founder-only items                                                               |
+| Consolidated report                                 | Delivery Lead           | Release Manager                                                                              |
 
 ## Review independence
 
@@ -156,15 +156,15 @@ A handoff happens only at a gate transition and is recorded in `status.md`.
 The sender supplies the gate's required evidence; the receiver confirms it
 before starting. Rejected handoffs go back with the missing item named.
 
-| From | To | Handoff package |
-| --- | --- | --- |
-| Product/UX Designer | Technical Lead | Specification-ready task file, decision list with defaults |
-| Technical Lead | Engineers, QA | Design note, reserved migration number, contract owner, test seams |
-| Engineers | Technical Lead | Branch, green local checks, draft traceability |
-| Technical Lead | QA | Reviewed branch at a fixed commit, review findings resolved |
+| From                | To              | Handoff package                                                                                 |
+| ------------------- | --------------- | ----------------------------------------------------------------------------------------------- |
+| Product/UX Designer | Technical Lead  | Specification-ready task file, decision list with defaults                                      |
+| Technical Lead      | Engineers, QA   | Design note, reserved migration number, contract owner, test seams                              |
+| Engineers           | Technical Lead  | Branch, green local checks, draft traceability                                                  |
+| Technical Lead      | QA              | Reviewed branch at a fixed commit, review findings resolved                                     |
 | QA and its approver | Release Manager | Approved matrix, findings log, QA-authored test review, hosted verification and browser scripts |
-| Release Manager | Delivery Lead | Completeness check, hosted and CI evidence, browser record, cleanup record, closure checklist |
-| Delivery Lead | Portfolio PM | Evidence, residual risks, readiness for audit |
+| Release Manager     | Delivery Lead   | Completeness check, hosted and CI evidence, browser record, cleanup record, closure checklist   |
+| Delivery Lead       | Portfolio PM    | Evidence, residual risks, readiness for audit                                                   |
 
 ## Parallel work
 
@@ -197,16 +197,16 @@ The team works without interruption inside an approved task's scope. It:
 
 Stop and ask for approval, with a recommended default, when work involves:
 
-| Trigger | Examples |
-| --- | --- |
-| Scope | A new capability, removing an accepted one, changing the roadmap |
-| Privacy | New personal data, sharing, retention, data sent to a third party |
-| Safety | Allergen, dietary, or food-safety behavior; anything that mutates inventory without confirmation |
-| Cost | Anything that could exceed the $0 to $50 per month budget (D9) or adds paid services |
-| External provider | Any new integration, API key, or contract (barcode, AI, import, sign-in, store) |
-| Destructive or production migration | Dropping data, rewriting rows, household-boundary changes, any production change |
-| Production release | First deploy, release to users, public content |
-| Material architecture decision | A new ADR, a change to an Accepted ADR, a change to the household boundary |
+| Trigger                             | Examples                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Scope                               | A new capability, removing an accepted one, changing the roadmap                                 |
+| Privacy                             | New personal data, sharing, retention, data sent to a third party                                |
+| Safety                              | Allergen, dietary, or food-safety behavior; anything that mutates inventory without confirmation |
+| Cost                                | Anything that could exceed the $0 to $50 per month budget (D9) or adds paid services             |
+| External provider                   | Any new integration, API key, or contract (barcode, AI, import, sign-in, store)                  |
+| Destructive or production migration | Dropping data, rewriting rows, household-boundary changes, any production change                 |
+| Production release                  | First deploy, release to users, public content                                                   |
+| Material architecture decision      | A new ADR, a change to an Accepted ADR, a change to the household boundary                       |
 
 ### Who decides
 

@@ -4,7 +4,7 @@ import { nextWakeMs } from "../cache/policy";
 import type { SavedDataService } from "../cache/service";
 import type { AppStateLike } from "../auth/supabase-port";
 
-const rnAppState: AppStateLike = {
+export const rnAppState: AppStateLike = {
   get current() {
     return AppState.currentState ?? "active";
   },

@@ -91,7 +91,7 @@ Through `DATABASE_URL` with `set default_transaction_read_only = on`. Record eve
    `cooking_deductions_integrity`, `cooking_deductions_guard` exist with `tgenabled = 'O'`.
    If any is missing, stop (A2): the Task 008 migration is a prerequisite.
 2. Migration 0008 is absent and not partly applied: `select count(*) from information_schema.columns where table_schema = 'public'
-   and table_name = 'pantry_items' and column_name like 'package_size%'` is 0. Any other result: stop (A2).
+and table_name = 'pantry_items' and column_name like 'package_size%'` is 0. Any other result: stop (A2).
 3. `show server_version`; confirm Postgres 13 or newer (as for 0007).
 4. Baseline counts (the BEFORE record, section 12): rows in `auth.users` (count only), `households`, `user_profiles`,
    `household_members`, `storage_locations`, `pantry_items`, `inventory_events`, `cooking_records`,
@@ -294,7 +294,7 @@ verbatim announcements and database evidence; BEFORE and AFTER cleanup records. 
 1. BEFORE record = section 2 step 4. During the run list what each step created by RUN label.
 2. Remove in this order through the privileged `DATABASE_URL` connection (never through the application role), selecting only the households created in this run by id:
    a. Delete the households created in this run (H1, H2, H3, and any empty-state household). The delete cascades to pantry items, inventory events, cooking records and deductions, recipes, versions,
-      lists, and memberships. Delete households first (cooking records have no cascade from auth users or recipes). Confirm 0 rows remain for those households in both cooking tables.
+   lists, and memberships. Delete households first (cooking records have no cascade from auth users or recipes). Confirm 0 rows remain for those households in both cooking tables.
    b. Delete remaining rows keyed only to the test profiles, if any, found by label query.
    c. Delete the auth users with `auth.admin.deleteUser` (T1, T2, T3, and the VoiceOver identity). If deletion fails because of a remaining foreign key, stop, report what remains, and do not force it.
 3. AFTER record: repeat the BEFORE counts. They must equal the BEFORE counts exactly, and the md5 per table over the pre-existing columns must equal the section 2 hashes (the four new columns exist and are null

@@ -117,4 +117,3 @@ a Proposed ADR. Do not initialize or migrate the project until I accept it.
   requirements.
 - Use screenshots or logs only for the failing surface and redact private data.
 - Ask Claude to state assumptions once, then record durable ones in docs or ADRs.
-

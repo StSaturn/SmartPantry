@@ -64,4 +64,3 @@ Mobile should cache pantry and shopping-list data for intermittent connectivity.
 Mutations use client-generated IDs and idempotency keys. Conflicts preserve both
 the server event and the user's intent; quantity conflicts require review instead
 of silent last-write-wins replacement.
-
