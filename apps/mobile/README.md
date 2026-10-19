@@ -16,7 +16,26 @@ Business rules stay in `packages/domain`; this app imports the router type only 
 - `node apps/mobile/scripts/check-merged-manifest.mjs <app-release.apk>`: release step for a built Android APK (needs the
   Android SDK, so it is not part of `pnpm build`): fails if the merged manifest, which includes library manifests, holds any
   permission other than `INTERNET` and the app's own `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
+- `node apps/mobile/scripts/check-merged-manifest.mjs <app-release.apk>` also checks the merged manifest's providers and
+  `<queries>` (Task 013; Not run until a build exists)
 - `node apps/mobile/scripts/secret-scan.mjs`: the named, repeatable secret scan (patterns in `scripts/secret-patterns.cjs`)
+
+## Saved data foundation (Task 013, slice 013a)
+
+Slice 013a keeps and purges; it does not show. No screen reads saved data yet (slice 013b).
+
+- Bounds: at most 7 days from a view's last successful load (exactly 7 days is eligible, 7 days plus 1 ms is expired, no
+  grace), at most 1 MiB per view, two views per device.
+- Files are AES-256-GCM sealed in `Paths.cache/sp-cache-v1/` (excluded from backup by the platforms); the key and one-way
+  user and household tags live in one secure-store item (`sp.auth.v1.binding`) written at `account.bootstrap` only.
+- Purged on sign-out, a session ending, a refused renewal and a server-refused renewed token, `NO_HOUSEHOLD`, another user
+  or household, and after 7 days. On `READ_DENIED` only the snapshot files are purged; the session, binding and key stay until
+  a credential or session purge or the next bootstrap household comparison.
+- Code: `src/cache/` (ports, pure policy, codec, sealed store, service). `expo-file-system` is imported only by
+  `src/cache/native-bindings.ts`.
+- Not run (needs a real signed-in session, a device or a build): backup exclusion on a device, native file and AES behavior,
+  the merged-manifest provider/queries check on a built APK. All automated evidence uses fake ports and a fake clock and is
+  unit/component/configuration evidence, not device evidence.
 
 ## Configuration
 
