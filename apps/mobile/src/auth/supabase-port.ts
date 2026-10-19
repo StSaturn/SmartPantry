@@ -152,6 +152,16 @@ export function createSupabaseAuthPort(deps: AuthPortDeps): SupabaseAuthPort {
         return null;
       }
     },
+    async localIdentity() {
+      try {
+        const raw = await deps.chunks.peekItem(AUTH_STORAGE_KEY);
+        if (raw === null) return null;
+        const id = (JSON.parse(raw) as { user?: { id?: unknown } } | null)?.user?.id;
+        return typeof id === "string" && id.length > 0 && id.length <= 64 ? { userId: id } : null;
+      } catch {
+        return null;
+      }
+    },
     async appleAvailable() {
       try {
         return deps.apple ? await deps.apple.isAvailable() : false;

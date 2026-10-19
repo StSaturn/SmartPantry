@@ -66,13 +66,18 @@ export function createSnapshotStore(deps: { files: FilesPort; cipher: CipherPort
   }
 
   return {
-    save: (view: ViewName, b: SnapshotBinding, payload: unknown): Promise<SaveOutcome> =>
+    save: (
+      view: ViewName,
+      b: SnapshotBinding,
+      payload: unknown,
+      savedAt: number,
+    ): Promise<SaveOutcome> =>
       serial(async () => {
         try {
           const text = encodeEnvelope({
             v: FORMAT_VERSION,
             view,
-            savedAt: clock.now(),
+            savedAt,
             userTag: b.u,
             householdTag: b.h,
             payload,

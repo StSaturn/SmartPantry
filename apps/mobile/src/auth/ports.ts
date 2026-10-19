@@ -30,5 +30,7 @@ export interface AuthPort {
   /** Forced, shared single flight. Resolves a new token only when one was issued. */
   refresh(): Promise<RefreshResult>;
   accountInfo(): Promise<AccountInfo | null>;
+  /** The signed-in user id from the stored session record, read locally with no server call. Never a token. */
+  localIdentity(): Promise<{ userId: string } | null>;
   appleAvailable(): Promise<boolean>;
 }
