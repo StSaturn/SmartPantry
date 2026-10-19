@@ -38,3 +38,4 @@ The user may skip exhaustive onboarding and improve inventory later.
 5. Their pantry comparison is calculated privately for their household.
 
 Never expose one household's inventory through a shared recipe.
+

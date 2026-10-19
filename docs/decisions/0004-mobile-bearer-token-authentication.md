@@ -19,16 +19,15 @@ A native app cannot use those cookies. It needs a way to present its Supabase ac
 3. **Verification is by the auth server, never by decode-and-trust.** The token is verified with the Supabase Auth server (`auth.getUser(jwt)` on a stateless client: no persisted session, no refresh, no URL detection), exactly as the cookie path already does. The Auth server loads the user and, when the token carries a `session_id`, the session row on every call and refuses a missing user or session (vendor source `internal/api/auth.go`, `middleware`, and the `/user` route group behind `requireAuthentication`, read 2026-10-16). The id used for `withUserScope` is the id in that response, never a value decoded locally. A local check may only reject (shape, size, expiry claim); it can never grant.
 4. **Resolution table** (the only new behavior):
 
-   | Request                                                                                                | Resulting `SessionState`                                                          |
-   | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-   | No `Authorization` header, or a scheme other than `Bearer`                                             | The cookie path runs exactly as today                                             |
-   | `Bearer` with an empty, oversized (over 4096 characters), or non-JWT-shaped token                      | `signed-out`, no vendor call                                                      |
-   | `Bearer` with a well-formed token whose `exp` claim is in the past                                     | `expired`, no vendor call (a local reject cannot grant access)                    |
+   | Request | Resulting `SessionState` |
+   | --- | --- |
+   | No `Authorization` header, or a scheme other than `Bearer` | The cookie path runs exactly as today |
+   | `Bearer` with an empty, oversized (over 4096 characters), or non-JWT-shaped token | `signed-out`, no vendor call |
+   | `Bearer` with a well-formed token whose `exp` claim is in the past | `expired`, no vendor call (a local reject cannot grant access) |
    | `Bearer` with a well-formed, unexpired token the auth server rejects, or the call fails for any reason | `expired` (same as the cookie path, which maps every verifier error to `expired`) |
-   | `Bearer` token the auth server accepts                                                                 | `active` with the returned user id                                                |
+   | `Bearer` token the auth server accepts | `active` with the returned user id |
 
    When a `Bearer` header is present it is the only credential considered: cookies are neither read nor merged, so a request can never mix identities. The header value is never logged.
-
 5. **Mobile session management.** The app holds one Supabase JS client with `flowType: "pkce"`, one refresh path (deduplicated in the library; auto-refresh only while the app is foregrounded), and tokens only in platform-secure storage (iOS Keychain, Android Keystore-backed storage) in a chunked layout, never in unprotected storage. Details and rationale: design note sections 5 and 6.
 6. **Sign-in mechanisms.** Apple: the native sheet (`expo-apple-authentication`) with a nonce, exchanged through `signInWithIdToken`; the server compares the SHA-256 hex of the raw nonce to the token's nonce claim (vendor source `token_oidc.go`, read 2026-10-16). Google: the Supabase authorization-code flow with PKCE in the system browser session (`expo-web-browser`), so the app never handles a Google ID token and no nonce question arises. The free native Google library has no nonce option (its README lists "custom nonce support" as a paid-licence feature); that route would need either a paid licence or Supabase's provider-wide "Skip nonce check", and is rejected.
 7. **Sign-out ends only this device's session** (`signOut({ scope: "local" })`), then purges local storage whatever the network result. The default scope would end the user's sessions on every device, including the web.

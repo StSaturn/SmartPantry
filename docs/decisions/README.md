@@ -11,19 +11,15 @@ to rediscover. Do not use decision records for routine implementation details.
 - Owners: names or roles
 
 ## Context
-
 What constraint or problem requires a decision?
 
 ## Decision
-
 What was chosen?
 
 ## Consequences
-
 What improves, what becomes harder, and what must follow?
 
 ## Alternatives considered
-
 What credible options were rejected, and why?
 ```
 
@@ -35,3 +31,4 @@ Initial decisions to make:
 4. API style and offline synchronization strategy
 5. Barcode/catalog source and licensing
 6. AI provider, model-routing, evaluation, and retention settings
+

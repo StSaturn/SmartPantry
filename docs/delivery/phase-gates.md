@@ -39,13 +39,13 @@ The delivery record and gate evidence apply to Phase 2 tasks and later. Tasks
 
 Task files use the statuses in `../tasks/TEMPLATE.md`.
 
-| Gate                                            | Task file status |
-| ----------------------------------------------- | ---------------- |
-| Intake, Specification                           | Draft            |
-| Specification approved, waiting for "go"        | Ready            |
-| Design/Architecture through Hosted Verification | In progress      |
-| Any gate with a recorded blocker                | Blocked          |
-| Closure passed                                  | Done             |
+| Gate | Task file status |
+| --- | --- |
+| Intake, Specification | Draft |
+| Specification approved, waiting for "go" | Ready |
+| Design/Architecture through Hosted Verification | In progress |
+| Any gate with a recorded blocker | Blocked |
+| Closure passed | Done |
 
 ## Gate 1: Intake
 
@@ -238,15 +238,15 @@ Task files use the statuses in `../tasks/TEMPLATE.md`.
 
 ## Allowed transitions
 
-| From                | Forward             | Backward or sideways                               |
-| ------------------- | ------------------- | -------------------------------------------------- |
-| Intake              | Specification       | Intake, Cancelled                                  |
-| Specification       | Design/Architecture | Specification, Cancelled                           |
-| Design/Architecture | Implementation      | Design/Architecture, Specification                 |
-| Implementation      | Independent QA      | Implementation, Design/Architecture, Specification |
-| Independent QA      | Hosted Verification | Implementation                                     |
-| Hosted Verification | Closure             | Implementation, Independent QA                     |
-| Closure             | Done                | Closure                                            |
+| From | Forward | Backward or sideways |
+| --- | --- | --- |
+| Intake | Specification | Intake, Cancelled |
+| Specification | Design/Architecture | Specification, Cancelled |
+| Design/Architecture | Implementation | Design/Architecture, Specification |
+| Implementation | Independent QA | Implementation, Design/Architecture, Specification |
+| Independent QA | Hosted Verification | Implementation |
+| Hosted Verification | Closure | Implementation, Independent QA |
+| Closure | Done | Closure |
 
 No gate may be skipped. Any gate may move to Blocked and back to the same gate.
 

@@ -26,21 +26,21 @@
 A task includes a layer when it changes behavior at that layer. QA records
 "N/A with reason" for layers a task does not touch.
 
-| Layer             | Required evidence                                                                                                                                                                                      | Existing tooling                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Domain            | Table-driven unit tests for each rule, edge, and error; property tests for round trips and scaling; decimal arithmetic only; both measurement systems; no float error                                  | Vitest in `packages/domain` (`pnpm test`, coverage with the domain `coverage` command) |
-| Database          | Constraints, composite household foreign keys, RLS, explicit grants, append-only and immutability rules, seed-versus-source drift tests                                                                | Local Postgres (PGlite) tests in `packages/database`                                   |
-| Migration         | Forward applies to a database at the previous version, data preserved, grants and RLS present, single-transaction failure leaves nothing behind                                                        | Migration tests                                                                        |
-| Rollback          | The down migration runs on the migrated database and returns the prior schema; documented data loss if any                                                                                             | Down-migration tests                                                                   |
-| API               | Each procedure: success, validation failure, not found, forbidden, rate limit where relevant; read-only procedures prove they write nothing                                                            | API integration tests                                                                  |
-| Authorization     | See "Required boundary tests" below                                                                                                                                                                    | Boundary suite                                                                         |
-| Component         | States (empty, loading, error with retry, success, permission denied), input kept on failure, announcements                                                                                            | Component tests                                                                        |
-| Accessibility     | Labels, roles, real lists, text not color for state, keyboard operation, polite announcements, axe scan without violations                                                                             | Component tests with axe; Playwright                                                   |
-| Playwright        | Signed-out behavior, error and expired-session paths, keyboard path, the task's primary journey on a seeded local household                                                                            | `pnpm --filter @smartpantry/web e2e`                                                   |
-| Hosted database   | Schema, RLS, grants, anonymous denial, constraints, and the real workflow through the real API code on isolated temporary households                                                                   | Release Manager script run against development Supabase                                |
-| Signed-in browser | Release Manager runs QA's script in Chrome against hosted development with an ephemeral test identity or connected development browser session; recorded step log and artifacts; QA reviews the record | Chrome, once per schema-spanning or user-facing task                                   |
-| Regression        | All prior suites pass unchanged; new defects add a test; prior hosted checks re-run when shared tables change                                                                                          | CI plus Release Manager                                                                |
-| Static checks     | Lint, typecheck, format, build                                                                                                                                                                         | `pnpm check`, `pnpm build`                                                             |
+| Layer | Required evidence | Existing tooling |
+| --- | --- | --- |
+| Domain | Table-driven unit tests for each rule, edge, and error; property tests for round trips and scaling; decimal arithmetic only; both measurement systems; no float error | Vitest in `packages/domain` (`pnpm test`, coverage with the domain `coverage` command) |
+| Database | Constraints, composite household foreign keys, RLS, explicit grants, append-only and immutability rules, seed-versus-source drift tests | Local Postgres (PGlite) tests in `packages/database` |
+| Migration | Forward applies to a database at the previous version, data preserved, grants and RLS present, single-transaction failure leaves nothing behind | Migration tests |
+| Rollback | The down migration runs on the migrated database and returns the prior schema; documented data loss if any | Down-migration tests |
+| API | Each procedure: success, validation failure, not found, forbidden, rate limit where relevant; read-only procedures prove they write nothing | API integration tests |
+| Authorization | See "Required boundary tests" below | Boundary suite |
+| Component | States (empty, loading, error with retry, success, permission denied), input kept on failure, announcements | Component tests |
+| Accessibility | Labels, roles, real lists, text not color for state, keyboard operation, polite announcements, axe scan without violations | Component tests with axe; Playwright |
+| Playwright | Signed-out behavior, error and expired-session paths, keyboard path, the task's primary journey on a seeded local household | `pnpm --filter @smartpantry/web e2e` |
+| Hosted database | Schema, RLS, grants, anonymous denial, constraints, and the real workflow through the real API code on isolated temporary households | Release Manager script run against development Supabase |
+| Signed-in browser | Release Manager runs QA's script in Chrome against hosted development with an ephemeral test identity or connected development browser session; recorded step log and artifacts; QA reviews the record | Chrome, once per schema-spanning or user-facing task |
+| Regression | All prior suites pass unchanged; new defects add a test; prior hosted checks re-run when shared tables change | CI plus Release Manager |
+| Static checks | Lint, typecheck, format, build | `pnpm check`, `pnpm build` |
 
 New commands are added to `CLAUDE.md` only after they exist and pass.
 
@@ -92,9 +92,9 @@ QA owns a matrix in the task's delivery record. Every acceptance criterion ID
 maps to one or more evidence rows. A criterion with only an implementer summary
 has no evidence.
 
-| AC  | Statement | Evidence type | Evidence (test name, query, observation) | Commit    | Result | QA run by  |
-| --- | --------- | ------------- | ---------------------------------------- | --------- | ------ | ---------- |
-| AC1 | ...       | Domain        | `deduction proposes scaled amount`       | `abc1234` | Pass   | QA session |
+| AC | Statement | Evidence type | Evidence (test name, query, observation) | Commit | Result | QA run by |
+| --- | --- | --- | --- | --- | --- | --- |
+| AC1 | ... | Domain | `deduction proposes scaled amount` | `abc1234` | Pass | QA session |
 
 Rules: each row names the exact test or query; QA reruns the evidence rather than
 copying the implementer's output; a criterion is Pass only if QA's own run
@@ -105,12 +105,12 @@ behavior listed in the task is checked as "not present".
 
 ## Findings
 
-| Severity | Meaning                                                                                                               | Gate effect                                |
-| -------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Critical | Data leak across households, unauthorized write, unconfirmed inventory mutation, wrong quantity math, secret exposure | Blocks; fix and full rerun                 |
-| High     | A criterion fails, a boundary is untested, hosted deviation, data loss                                                | Blocks                                     |
-| Medium   | Defect with a workaround, missing state, accessibility gap                                                            | Fix, or Technical Lead accepts with a note |
-| Low      | Polish, small copy, logged follow-up                                                                                  | Logged                                     |
+| Severity | Meaning | Gate effect |
+| --- | --- | --- |
+| Critical | Data leak across households, unauthorized write, unconfirmed inventory mutation, wrong quantity math, secret exposure | Blocks; fix and full rerun |
+| High | A criterion fails, a boundary is untested, hosted deviation, data loss | Blocks |
+| Medium | Defect with a workaround, missing state, accessibility gap | Fix, or Technical Lead accepts with a note |
+| Low | Polish, small copy, logged follow-up | Logged |
 
 Each finding records ID, severity, steps to reproduce, the fixing commit, and the
 regression test.
@@ -178,15 +178,15 @@ Cleanup is part of the evidence, not an afterthought.
 
 ## Task-type minimums
 
-| Task type           | Minimum evidence                                                                                                                                                                          |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Domain only         | Domain, regression, static, plus API or UI confirming consumers still pass                                                                                                                |
-| Schema-spanning     | All layers; migration and rollback; hosted verification; signed-in pass                                                                                                                   |
-| Client only         | Component, accessibility, Playwright, regression; hosted read-through if it calls new API                                                                                                 |
-| External provider   | Adapter contract tests with recorded fixtures (no live secrets), failure and timeout paths, manual-fallback test, confirmation that only permitted data leaves, cost and rate-limit check |
-| AI                  | Schema validation of model output, deterministic validators proven to reject bad output, evaluation set with exclusion and availability traps, no private data in prompts or logs         |
-| Mobile              | Same API contract tests, on-device or simulator run, VoiceOver and TalkBack manual pass, offline and reconnect behavior                                                                   |
-| Docs and governance | Link check, consistency check against `CLAUDE.md`, no secrets, index routing verified                                                                                                     |
+| Task type | Minimum evidence |
+| --- | --- |
+| Domain only | Domain, regression, static, plus API or UI confirming consumers still pass |
+| Schema-spanning | All layers; migration and rollback; hosted verification; signed-in pass |
+| Client only | Component, accessibility, Playwright, regression; hosted read-through if it calls new API |
+| External provider | Adapter contract tests with recorded fixtures (no live secrets), failure and timeout paths, manual-fallback test, confirmation that only permitted data leaves, cost and rate-limit check |
+| AI | Schema validation of model output, deterministic validators proven to reject bad output, evaluation set with exclusion and availability traps, no private data in prompts or logs |
+| Mobile | Same API contract tests, on-device or simulator run, VoiceOver and TalkBack manual pass, offline and reconnect behavior |
+| Docs and governance | Link check, consistency check against `CLAUDE.md`, no secrets, index routing verified |
 
 ## Known gaps carried from Phase 1
 

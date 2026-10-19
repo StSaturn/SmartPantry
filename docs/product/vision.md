@@ -54,3 +54,4 @@ they are feeding.
 spend, obtain a professional trademark clearance search, check relevant domains
 and app stores, and choose the final protectable mark. Do not represent the name
 as available, registered, or legally cleared until that work is complete.
+

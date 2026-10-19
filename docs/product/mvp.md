@@ -76,3 +76,4 @@ Given a user has six pantry items and a dietary avoidance, the user can choose a
 see why it matches, review exact or approximate shortfalls, and add those
 shortfalls to a shopping list. (Phase 2 extends the journey: the user also
 approves pantry deductions after cooking.)
+

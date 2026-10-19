@@ -88,7 +88,6 @@ States, for each of the four screens (Preferences equipment section, "What can I
 ## Decisions
 
 Resolved from existing approved policy (no founder input needed):
-
 - Unanswered is not lacking. Equipment the household has not answered about is never treated as missing, by the "never guess" and "the user may skip exhaustive onboarding" principles (`product/user-flows.md`, `architecture/data-model.md`, `CLAUDE.md`). Journey step 4 ("equipment that does not include an oven") is met by the user marking Oven as Don't have; the phrase "or labels it" applies to unknown equipment and to recipes with no data.
 - The filter is applied before ranking and leaves D17 and the time filter unchanged; it is separate from the D18 exclusion filter and mirrors its "N recipes hidden, listable with reasons" pattern.
 - Requirements attach to recipe versions (immutability, Task 005); curated tagging adds rows to new tables only.
@@ -97,14 +96,12 @@ Resolved from existing approved policy (no founder input needed):
 - No manual VoiceOver run (R6); R1 to R7 and `H-R1-3` carried; R7 blocks any deployment using transaction-mode pooling until that mode is tested.
 
 Founder decisions (batched once here; approval records them as approved defaults or amendments):
-
 - T010-D1 (plan label Q-EQUIP). How the filter treats missing equipment, and what "preferred" does. This reads the plan's "soft for preferred" as notes only, deliberately: marking an appliance preferred changes which recipes appear or their order not at all, it only adds an explanation. An empty list never hides anything; "no oven recorded" does not hide a recipe, only "Don't have" does (journey step 4 is met by marking Oven as Don't have). Recommended: a recipe is hidden only when it REQUIRES a type the household marked Don't have (hard); unknown required equipment is shown with a label (soft); optional equipment and preferred equipment never hide or re-rank anything and appear only as notes and reasons; recipes with no data are shown labelled "equipment not given". Hidden recipes are counted and listable with the missing equipment. Alternatives: (a) never hide, label only; (b) also use "preferred" as a final tie-break after D17's tie-breaks.
 - T010-D2. Tag the 12 curated recipes now. Recommended: yes, with the provisional table below, as rows in the new tables only, labelled "project-authored, unreviewed"; the recipes' content and the D6 review gate are untouched; you review the tags when you review the recipes. Alternatives: (a) do not tag them in this task (the filter then does nothing for curated recipes until tagged); (b) you supply or approve the list of tags first.
 - T010-D3. Equipment on the household's own recipes. Recommended: include an optional "Equipment" field in the recipe form in this task (small, optional, no effect when left empty), under the binding split trigger (if it grows beyond that, split into 010a household equipment and the filter, and 010b recipe authoring). Alternative: defer authoring to a follow-up; user recipes then always read "equipment not given" for now.
 - T010-D4. Development migration approval (the standard governance line Gate 2 requires for every schema task, not a product decision). Recommended delegation line, verbatim: "development migration approval delegated to the Portfolio PM for additive, non-destructive migrations". Limited to hosted development; the seed `INSERT`s into new tables are new data, not a backfill; any `UPDATE` of an existing row, `CHECK` on an existing table, or change to an existing policy, grant, or constraint is Class B and stops for you. Alternative: not delegated, you approve every hosted migration for this task.
 
 Approved 2026-10-14 by the Portfolio PM ("approve T010-D1 through D4 as recommended, with these clarifications"); recorded, not reopened:
-
 - T010-D1 APPROVED: hide only when a required equipment type is explicitly marked "Don't have". Unknown required equipment is shown with a label. Optional and preferred equipment add explanatory notes only and never hide or re-rank. An empty equipment list hides nothing. D17 ranking is preserved exactly.
 - T010-D2 APPROVED: seed the provisional tags for the 12 curated recipes as new rows, explicitly labelled project-authored and unreviewed. This does not satisfy or replace the founder's curated-recipe content review gate (D6), and no UI or evidence may imply the tags were founder-reviewed.
 - T010-D3 APPROVED: add the optional Equipment field for household-authored recipes, with an objective binding split trigger in the design (design note section 1): if authoring materially expands the critical path or prevents household equipment and filtering from being independently shippable, authoring splits into 010b before implementation grows further.
@@ -112,25 +109,24 @@ Approved 2026-10-14 by the Portfolio PM ("approve T010-D1 through D4 as recommen
 
 Provisional curated tagging table (for T010-D2; derived by hand from each recipe's authored tools note and steps, not by code; "R" required, "O" optional):
 
-| Recipe                               | Required                                   | Optional                                                                                                      |
-| ------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Garlic Butter Spaghetti              | Stovetop, Large pot, Skillet or frying pan | Colander                                                                                                      |
-| Black Bean Quesadillas               | Stovetop, Skillet or frying pan            | none                                                                                                          |
-| Sheet-Pan Lemon Chicken and Potatoes | Oven, Baking sheet                         | Instant-read thermometer                                                                                      |
-| Weeknight Tomato Soup                | Stovetop, Large pot                        | Blender, Immersion blender                                                                                    |
-| Veggie Fried Rice                    | Stovetop                                   | Skillet or frying pan (authored note: "skillet or wok")                                                       |
-| Fluffy Pancakes                      | Stovetop                                   | Skillet or frying pan (authored note: "skillet or griddle"), Mixing bowls                                     |
-| Chickpea and Spinach Curry           | Stovetop                                   | Saucepan, Skillet or frying pan (authored note: "saucepan or deep skillet"; no pot-class requirement claimed) |
-| Baked Apple Oatmeal                  | Oven, Baking dish                          | none                                                                                                          |
-| Simple Three-Bean Chili              | Stovetop, Large pot                        | none                                                                                                          |
-| Cucumber Tomato Feta Salad           | none (no heat)                             | Mixing bowls                                                                                                  |
-| Soft Scrambled Eggs on Toast         | Stovetop, Skillet or frying pan            | Toaster                                                                                                       |
-| Peanut Butter Banana Oat Cookies     | Oven, Baking sheet                         | Mixing bowls                                                                                                  |
+| Recipe | Required | Optional |
+| --- | --- | --- |
+| Garlic Butter Spaghetti | Stovetop, Large pot, Skillet or frying pan | Colander |
+| Black Bean Quesadillas | Stovetop, Skillet or frying pan | none |
+| Sheet-Pan Lemon Chicken and Potatoes | Oven, Baking sheet | Instant-read thermometer |
+| Weeknight Tomato Soup | Stovetop, Large pot | Blender, Immersion blender |
+| Veggie Fried Rice | Stovetop | Skillet or frying pan (authored note: "skillet or wok") |
+| Fluffy Pancakes | Stovetop | Skillet or frying pan (authored note: "skillet or griddle"), Mixing bowls |
+| Chickpea and Spinach Curry | Stovetop | Saucepan, Skillet or frying pan (authored note: "saucepan or deep skillet"; no pot-class requirement claimed) |
+| Baked Apple Oatmeal | Oven, Baking dish | none |
+| Simple Three-Bean Chili | Stovetop, Large pot | none |
+| Cucumber Tomato Feta Salad | none (no heat) | Mixing bowls |
+| Soft Scrambled Eggs on Toast | Stovetop, Skillet or frying pan | Toaster |
+| Peanut Butter Banana Oat Cookies | Oven, Baking sheet | Mixing bowls |
 
 Where the authored note says "X or Y" (blender or immersion blender, saucepan or skillet, skillet or wok, skillet or griddle), the alternatives are marked optional, because there are no any-of groups and Wok and Griddle are not types; this under-restricts (it can show a recipe a household cannot make in one specific way) and never over-restricts. Three recipes keep a skillet-class pan as required (Garlic Butter Spaghetti, Black Bean Quesadillas, Soft Scrambled Eggs) because their authored notes name a single skillet with no alternative.
 
 Ordinary choices with documented defaults (reversible, recorded as assumptions):
-
 - Equipment types, a first project-authored list of 24 (final list at Design/Architecture): Oven, Stovetop, Microwave, Toaster, Toaster oven, Grill, Slow cooker, Pressure cooker, Rice cooker, Air fryer, Blender, Immersion blender, Food processor, Stand or hand mixer, Large pot, Saucepan, Skillet or frying pan, Dutch oven, Baking sheet, Baking dish, Colander, Mixing bowls, Instant-read thermometer, Cutting board and knife.
 - The Preferences page hosts the Equipment section; each type shows the three answers as a labelled group of radio options plus a "Preferred" checkbox that is enabled only for Have.
 - The hidden list opens inline on the suggestions page like the exclusions list; labels use fixed wording constants in the domain.
@@ -288,14 +284,14 @@ Independent Technical Lead design review (Approve with changes; no Critical or H
 
 Branch `task-010-intake`; slice A tip tagged `task-010-slice-a` (`21ac876`), product tip `589433b` at the time of writing. (Historical: at that time nothing was applied to hosted; the migration was applied once on 2026-10-14 after approval, see the Closure package.) The binding split trigger was checked at the slice boundary and at the end:
 
-| Trigger                                                                                                                | Evidence                                                                                                                                                                                                             | Result        |
-| ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| S1 (Class B element, or any change to `recipes`, `recipe_versions`, an existing policy, grant, constraint, or trigger) | migrations diff vs `main` is two new files; additive scan, catalog diff, and row hashes in `packages/database/test/equipment.test.ts`; migrations `0001` to `0008` tree unchanged                                    | does not fire |
-| S2 (existing `recipes.*` procedure meaning changed)                                                                    | `recipes.create` and `recipes.update` gained one OPTIONAL input; all earlier `recipes` tests pass unmodified                                                                                                         | does not fire |
-| S3 (slice B files and size)                                                                                            | `git diff --numstat task-010-slice-a..HEAD -- . ':!**/*.test.*' ':!**/test/**' ':!docs/**'`: `recipe-form.tsx` +58/-1, `recipes.ts` +27/-5, `validation.ts` +11/-0 = 96 added lines, exactly the three allowed files | does not fire |
-| S4 (slice A green and committed first)                                                                                 | tag `task-010-slice-a` at `21ac876`: `pnpm check`, forced tests (domain 413, database 127, API 435, web 200), build, e2e 19 passed                                                                                   | does not fire |
-| S5 (a slice A test edited or failing)                                                                                  | `git diff --name-status --diff-filter=M task-010-slice-a..HEAD` lists no test file; every slice A test passes at HEAD                                                                                                | does not fire |
-| S6 (table, route, dependency)                                                                                          | no `package.json` or lockfile diff; no new table beyond 0009 or route                                                                                                                                                | does not fire |
+| Trigger | Evidence | Result |
+| --- | --- | --- |
+| S1 (Class B element, or any change to `recipes`, `recipe_versions`, an existing policy, grant, constraint, or trigger) | migrations diff vs `main` is two new files; additive scan, catalog diff, and row hashes in `packages/database/test/equipment.test.ts`; migrations `0001` to `0008` tree unchanged | does not fire |
+| S2 (existing `recipes.*` procedure meaning changed) | `recipes.create` and `recipes.update` gained one OPTIONAL input; all earlier `recipes` tests pass unmodified | does not fire |
+| S3 (slice B files and size) | `git diff --numstat task-010-slice-a..HEAD -- . ':!**/*.test.*' ':!**/test/**' ':!docs/**'`: `recipe-form.tsx` +58/-1, `recipes.ts` +27/-5, `validation.ts` +11/-0 = 96 added lines, exactly the three allowed files | does not fire |
+| S4 (slice A green and committed first) | tag `task-010-slice-a` at `21ac876`: `pnpm check`, forced tests (domain 413, database 127, API 435, web 200), build, e2e 19 passed | does not fire |
+| S5 (a slice A test edited or failing) | `git diff --name-status --diff-filter=M task-010-slice-a..HEAD` lists no test file; every slice A test passes at HEAD | does not fire |
+| S6 (table, route, dependency) | no `package.json` or lockfile diff; no new table beyond 0009 or route | does not fire |
 
 Go/no-go: slice A complete 2026-10-14 (go for slice B); slice B complete 2026-10-14 within S1 to S6. Authoring stays in 010 and does not move to 010b.
 
@@ -318,27 +314,27 @@ Go/no-go: slice A complete 2026-10-14 (go for slice B); slice B complete 2026-10
 
 ### Traceability matrix (confirmed by Independent QA at Gate 5; AC20 hosted evidence added at Gate 6)
 
-| AC       | Evidence                                                                                                                                                                                                                                            |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AC1      | database `equipment.test.ts` (grants, write denial, anon denial); API `equipment.types`; `boundary.test.ts`; domain catalog tests                                                                                                                   |
-| AC2      | API `equipment.set` tests; web `EquipmentSection` tests (save, polite status)                                                                                                                                                                       |
-| AC3      | domain `chooseEquipmentState`; database `check` test; API preferred refusals; web checkbox tests                                                                                                                                                    |
-| AC4      | API "hides nothing for a household that has recorded nothing"; domain "never blocks an empty household"                                                                                                                                             |
-| AC5      | API block, independence, and time-filter tests; domain required-wins and blocking tests                                                                                                                                                             |
-| AC6      | API counts and `includeHidden`; web hidden list, all-hidden, and mixed variants; equivalence test for the unchanged fields                                                                                                                          |
-| AC7, AC8 | domain `describeEquipment`; API labels; web labels                                                                                                                                                                                                  |
-| AC9      | API soft-equipment and same-order tests; web labels; equivalence test                                                                                                                                                                               |
-| AC10     | API `recipes.get`; web recipe detail tests (words, "equipment not given", archived)                                                                                                                                                                 |
-| AC11     | API copy and edit tests; database cascade; authoring tests (slice B clause: requirements-only edit)                                                                                                                                                 |
-| AC12     | database seed-vs-constants and row-hash tests; domain tag tests                                                                                                                                                                                     |
-| AC13     | `equipment-authoring.test.ts`; `equipment-authoring-ui.test.tsx`                                                                                                                                                                                    |
-| AC14     | domain wording tests; web safety-claim scans of the equipment text                                                                                                                                                                                  |
-| AC15     | `boundary.test.ts` (signed-out, expired, per procedure); database RLS tests; API isolation, no-household, and log-capture tests; signed-out e2e                                                                                                     |
-| AC16     | domain `checkEquipment` tests                                                                                                                                                                                                                       |
-| AC17     | `equipment-equivalence.test.ts` (three households against the Task 009 golden) and every earlier suite passing unmodified                                                                                                                           |
-| AC18     | database migration tests; approval package section 4                                                                                                                                                                                                |
-| AC19     | domain order-independence tests; API no-op test (row count and `updated_at`)                                                                                                                                                                        |
-| AC20     | web axe, roles, keyboard, polite-status tests; real Chrome on hosted: keyboard path, visible focus ring, axe with color-contrast in light, dark, and mobile (record sections 5 and 5b); manual VoiceOver not run (R6, founder-accepted, not a pass) |
+| AC | Evidence |
+| --- | --- |
+| AC1 | database `equipment.test.ts` (grants, write denial, anon denial); API `equipment.types`; `boundary.test.ts`; domain catalog tests |
+| AC2 | API `equipment.set` tests; web `EquipmentSection` tests (save, polite status) |
+| AC3 | domain `chooseEquipmentState`; database `check` test; API preferred refusals; web checkbox tests |
+| AC4 | API "hides nothing for a household that has recorded nothing"; domain "never blocks an empty household" |
+| AC5 | API block, independence, and time-filter tests; domain required-wins and blocking tests |
+| AC6 | API counts and `includeHidden`; web hidden list, all-hidden, and mixed variants; equivalence test for the unchanged fields |
+| AC7, AC8 | domain `describeEquipment`; API labels; web labels |
+| AC9 | API soft-equipment and same-order tests; web labels; equivalence test |
+| AC10 | API `recipes.get`; web recipe detail tests (words, "equipment not given", archived) |
+| AC11 | API copy and edit tests; database cascade; authoring tests (slice B clause: requirements-only edit) |
+| AC12 | database seed-vs-constants and row-hash tests; domain tag tests |
+| AC13 | `equipment-authoring.test.ts`; `equipment-authoring-ui.test.tsx` |
+| AC14 | domain wording tests; web safety-claim scans of the equipment text |
+| AC15 | `boundary.test.ts` (signed-out, expired, per procedure); database RLS tests; API isolation, no-household, and log-capture tests; signed-out e2e |
+| AC16 | domain `checkEquipment` tests |
+| AC17 | `equipment-equivalence.test.ts` (three households against the Task 009 golden) and every earlier suite passing unmodified |
+| AC18 | database migration tests; approval package section 4 |
+| AC19 | domain order-independence tests; API no-op test (row count and `updated_at`) |
+| AC20 | web axe, roles, keyboard, polite-status tests; real Chrome on hosted: keyboard path, visible focus ring, axe with color-contrast in light, dark, and mobile (record sections 5 and 5b); manual VoiceOver not run (R6, founder-accepted, not a pass) |
 
 ### Hosted items (SUPERSEDED: all done at Gate 6 on 2026-10-14, see `010-hosted-verification-record.md`; originally listed as not yet shown): preflight and apply, catalog snapshots, grant matrix on hosted, anonymous and cross-household denial on hosted, the filter on real data through direct and Session pooler, the signed-in Chrome pass (keyboard, focus ring, contrast), and exact cleanup counts.
 
@@ -346,21 +342,21 @@ Go/no-go: slice A complete 2026-10-14 (go for slice B); slice B complete 2026-10
 
 Independent Technical Lead code review: Approve with changes (no Critical or High). Independent QA Gate 5: Pass with changes (no Critical or High); QA rebuilt the Task 009 golden independently from a `git archive` of `57e4f5d` and it is JSON-deep-equal to the committed fixture, ran forced tests, check, and build (all pass, counts as in the approval package).
 
-| Finding                                                                                 | Disposition                                                                                                                                                                                                                |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finding | Disposition |
+| --- | --- |
 | TL 2, QA 1 (Medium): `fieldset disabled` drops keyboard focus after each arrow-key save | Fixed: the fieldset is `aria-busy`, controls use `aria-disabled` and ignore changes while saving, so focus stays; a focus assertion (and a second arrow press) was added. Still verified again in the hosted keyboard pass |
-| QA 2 (Medium): AC20 lacks signed-in evidence                                            | Accepted as designed (amendment A3): AC20 stays "pending Gate 6" until the hosted Chrome pass records keyboard, focus ring, and contrast (RESOLVED at Gate 6: recorded in `010-hosted-verification-record.md`)             |
-| TL 1 (Medium): stale status and delivery-record lines                                   | Fixed                                                                                                                                                                                                                      |
-| TL 3 (Low): vacuous "stores nothing" assertion                                          | Fixed: asserts zero `household_equipment` rows for the household                                                                                                                                                           |
-| TL 4 (Low): two status roles while loading                                              | Fixed: one live region only (asserted)                                                                                                                                                                                     |
-| TL 5 (Low): raw zod message above 60 raw entries                                        | Fixed: cap raised to 1000 so the domain returns `EQUIPMENT_TOO_MANY`; tested                                                                                                                                               |
-| TL 6 (Low): "works without X" for unanswered optional types                             | Accepted UX trade-off (A14), recorded: a household that has answered nothing sees "works without <optional type>" on recipes with optional equipment; it never hides anything                                              |
-| TL 7 (Low): golden not reproducible from the repo / constraint count / re-run line      | Noted: QA reproduced the golden from `57e4f5d`; the package states the 27 constraints include NOT NULL entries; counts are re-run at the final SHA at Gate 5 sign-off                                                      |
-| QA 3 to 5 (Low): missing state, time-limit, and scan tests                              | Fixed: error/retry and expired-session tests for CookTonight, RecipeDetail, and RecipeForm; the time-limit "every recipe" variant; safety-claim scans for RecipeDetail and the form field                                  |
-| QA 6 (Low): stray map argument                                                          | Checked: none in the file (formatting only); no change                                                                                                                                                                     |
-| QA 7 (Low): no explicit no-household test for changed procedures                        | Accepted: they use `householdProcedure`, covered by the guard tests of earlier tasks and the router-wide boundary table                                                                                                    |
-| QA 8 (Low): ownership checked after validating the list                                 | Fixed: ownership first; tested (foreign id with an invalid list is `NOT_FOUND`)                                                                                                                                            |
-| TL 8 (Low): residual direct-SQL gaps                                                    | Already recorded (design section 2, package section 8)                                                                                                                                                                     |
+| QA 2 (Medium): AC20 lacks signed-in evidence | Accepted as designed (amendment A3): AC20 stays "pending Gate 6" until the hosted Chrome pass records keyboard, focus ring, and contrast (RESOLVED at Gate 6: recorded in `010-hosted-verification-record.md`) |
+| TL 1 (Medium): stale status and delivery-record lines | Fixed |
+| TL 3 (Low): vacuous "stores nothing" assertion | Fixed: asserts zero `household_equipment` rows for the household |
+| TL 4 (Low): two status roles while loading | Fixed: one live region only (asserted) |
+| TL 5 (Low): raw zod message above 60 raw entries | Fixed: cap raised to 1000 so the domain returns `EQUIPMENT_TOO_MANY`; tested |
+| TL 6 (Low): "works without X" for unanswered optional types | Accepted UX trade-off (A14), recorded: a household that has answered nothing sees "works without <optional type>" on recipes with optional equipment; it never hides anything |
+| TL 7 (Low): golden not reproducible from the repo / constraint count / re-run line | Noted: QA reproduced the golden from `57e4f5d`; the package states the 27 constraints include NOT NULL entries; counts are re-run at the final SHA at Gate 5 sign-off |
+| QA 3 to 5 (Low): missing state, time-limit, and scan tests | Fixed: error/retry and expired-session tests for CookTonight, RecipeDetail, and RecipeForm; the time-limit "every recipe" variant; safety-claim scans for RecipeDetail and the form field |
+| QA 6 (Low): stray map argument | Checked: none in the file (formatting only); no change |
+| QA 7 (Low): no explicit no-household test for changed procedures | Accepted: they use `householdProcedure`, covered by the guard tests of earlier tasks and the router-wide boundary table |
+| QA 8 (Low): ownership checked after validating the list | Fixed: ownership first; tested (foreign id with an invalid list is `NOT_FOUND`) |
+| TL 8 (Low): residual direct-SQL gaps | Already recorded (design section 2, package section 8) |
 
 ## Closure package (2026-10-14): consolidated report for the Portfolio PM Closure audit
 

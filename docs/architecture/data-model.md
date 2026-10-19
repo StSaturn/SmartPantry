@@ -77,3 +77,4 @@ size and usable amount are known.
 - Serving scaling is deterministic: `scaled = base × target / base_servings`.
 - Shopping shortfall never drops below zero.
 - AI output is schema-validated before it enters application data.
+
