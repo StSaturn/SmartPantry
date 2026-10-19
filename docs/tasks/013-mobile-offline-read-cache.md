@@ -938,7 +938,7 @@ Real signed-in offline run on a simulator, emulator or device (no real session e
 
 ### Local evidence (run at the commit named in the PR comment)
 
-`pnpm check` green; `pnpm test` green (domain 427, database 159, api 508 + 1 skipped, web 304, config Node test 10, mobile 31 suites and 422 tests); `pnpm build` green including the bundle-graph and native-configuration gates; `pnpm --filter @smartpantry/mobile test` 31 suites and 422 tests; `pnpm --filter @smartpantry/config test` 10 of 10; `pnpm --filter @smartpantry/web e2e` 23 passed; `node apps/mobile/scripts/secret-scan.mjs` clean. The final-head repeat of these is in the PR comment.
+`pnpm check` green; `pnpm test` green (domain 427, database 159, api 508 + 1 skipped, web 304, config Node test 10, mobile 31 suites and 424 tests); `pnpm build` green including the bundle-graph and native-configuration gates; `pnpm --filter @smartpantry/mobile test` 31 suites and 424 tests; `pnpm --filter @smartpantry/config test` 10 of 10; `pnpm --filter @smartpantry/web e2e` 23 passed; `node apps/mobile/scripts/secret-scan.mjs` clean. The final-head repeat of these is in the PR comment.
 
 ## Delivery record
 
