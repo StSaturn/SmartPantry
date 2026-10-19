@@ -1,6 +1,6 @@
 # Task 013: Mobile offline read cache
 
-- Status: **In progress** (Gate 1 Intake passed; Gate 2 Specification PASSED and merged by PR #27 as `6fd2be6`; Gate 3 Design/Architecture PASSED 2026-10-18: independent Technical Lead and QA testability reviews corrected, Portfolio PM audit PASS WITH CHANGES and correction verification PASS, section 3.4 / T013-D15 ruled not a privacy expansion; merged by PR #29 as `07a664992c4d057e4c01e40e553aa5946c2a893b`, `main` CI run 39189818120 success; Gate 4 Implementation AUTHORIZED 2026-10-18 under the standing PM delegation, to use the approved Design, ordered green commits, and stop at the T013-S8 tripwire)
+- Status: **In progress** (Gate 1 Intake passed; Gate 2 Specification PASSED and merged by PR #27 as `6fd2be6`; Gate 3 Design/Architecture PASSED 2026-10-18: independent Technical Lead and QA testability reviews corrected, Portfolio PM audit PASS WITH CHANGES and correction verification PASS, section 3.4 / T013-D15 ruled not a privacy expansion; merged by PR #29 as `07a664992c4d057e4c01e40e553aa5946c2a893b`, `main` CI run 39189818120 success; Gate 4 Implementation AUTHORIZED 2026-10-18 under the standing PM delegation, to use the approved Design, ordered green commits, and stop at the T013-S8 tripwire). **2026-10-19: the T013-S8 tripwire FIRED on the implementation package (draft PR #31, head `0b1325d`: 1,523 lines in 31 files against about 1,200 and about 30) and the Portfolio PM rejected the waiver; Task 013 is back at Intake level for a two-slice split only (013a foundation, 013b saved views), see "T013-S8 re-entry and split proposal (Intake)". The approved Specification and Design are not reopened; no implementation work is authorized until the Portfolio PM audit of the split and the Delivery Lead's recorded go**
 - Owner: Delivery Lead (Intake); Product/UX Designer (Specification)
 - Related decision/docs: `product/roadmap.md` (Phase 2, P1 "offline cache of pantry and list"), `product/user-stories.md` US-2.5, `product/mvp.md`, `delivery/phase-2-plan.md` (Task 013, Q-OFFLINE, risk "Offline conflicts corrupt quantities", acceptance-journey step 9), `delivery/quality-strategy.md` ("State and failure requirements", Mobile row), `architecture/overview.md` ("Offline and synchronization"), `architecture/security-privacy.md` ("Mobile sessions"), `decisions/0004-mobile-bearer-token-authentication.md` (Accepted), `012-mobile-client-foundation.md` (Closure record, residual risks), `012-design-architecture.md` (session machine, secure store)
 
@@ -856,6 +856,7 @@ QA testability sign-off on the corrected text: the Portfolio PM audit of head `0
 
 - Gate 3 (2026-10-18): Design/Architecture drafted by the Technical Lead from `main` `103ed039335b7a3da021a7b8298111f68b740cac` (section "Design/Architecture (Gate 3)"). Independent Technical Lead design review and independent QA testability review: both completed (PASS WITH CHANGES), all corrections applied and Portfolio PM-verified. Portfolio PM audit 2026-10-18 of head `0ccdb0e9e9273a854983f4d921575df490529ce3` (PR run 39119151805 success): PASS WITH CHANGES; explicit ruling on section 3.4 / T013-D15: NOT a privacy expansion, no founder decision required. Gate 3 awaits only verification of the PM-1/PM-2 correction pass; NOT passed yet. Implementation NOT authorized.
 - Gate: 3 Design/Architecture PASSED 2026-10-18 and merged (PR #29, merge commit `07a664992c4d057e4c01e40e553aa5946c2a893b`, `main` CI run 39189818120 success; final head `025153b80e7e3c3eff6e52f2bbaf4d068a25cee1`, PR run 39185085913 success; audited head `0ccdb0e` run 39119151805). Gate 4 Implementation AUTHORIZED, not started in this change. Earlier: Gate 2 Specification PASSED and merged (PR #27, merge commit `6fd2be6a0fdd7bcd41575b1daed4f73931fd0483`, `main` run 39116298097). Gate 1 Intake PASSED 2026-10-18 (history below). No schema, API, server or web change; real signed-in device evidence Not run.
+- T013-S8 re-entry (2026-10-19): the implementation package (draft PR #31, head `0b1325d77156eed0df664e23ba8596b4b43a6f6d`, base `779838c6ec098420740a831c05908a86944d83aa`) measured 1,523 added lines in 31 production/tooling files against the Design limit of about 1,200 lines and about 30 files; the Portfolio PM rejected the reviewer's waiver and enforced the tripwire. Task 013 is at Intake level for a two-slice split only (013a cache and lifecycle foundation, 013b saved views and offline launch); the Specification and Design are not reopened. PR #31 is kept as a draft, untouched. Proposal: "T013-S8 re-entry and split proposal (Intake)"; its independent Intake review is recorded there. The base, head, PR and run IDs of the split change are in its PR comment.
 - Roles held: Delivery Lead (Intake author). Product/UX Designer: this Specification session. Technical Lead Gate 1 approver: a fresh independent session. Technical Lead Gate 2 approver: a fresh independent session that did not write the Specification (PASS WITH CHANGES, "Gate 2 review" below). Gate 3: Technical Lead (design author session); independent Technical Lead design reviewer (fresh session, TL-1..14) and independent QA testability reviewer (fresh session, QA-1..18), neither of which wrote the design. Portfolio PM: Gate 1 audit of PR #26; Gate 2 audit of head `7383bb3` PASS WITH CHANGES; Gate 3 audit of head `0ccdb0e` PASS WITH CHANGES. Engineers, Release Manager: not assigned.
 - Locks: migration none (0011 free, not reserved); API contract owner none.
 - Migration class and delegation: not applicable (no migration; any migration fires T013-S1). Development migration approval: not delegated and not needed.
@@ -928,3 +929,254 @@ Audited PR #29 head `0ccdb0e9e9273a854983f4d921575df490529ce3` (PR run 391191518
 The technical design is unchanged by this pass. No product, schema, API, server or web change; migration 0011 free; no contract owner; real signed-in device evidence Not run. The correction-pass head and run are recorded in the PR comment.
 
 Gate 3 outcome (2026-10-18): the Portfolio PM verified the PM-1/PM-2 correction pass (head `025153b`, run 39185085913) and PASSED Gate 3. Implementation is authorized under the standing PM delegation with these boundaries: no schema, API, server or web change; no migration (0011 free, no contract owner); no provider setup or release; no real signed-in device evidence claimed; ordered green commits; stop at the T013-S8 tripwire, a failed CI or gate, a privacy, scope, cost, external-term, destructive or release boundary, or a genuine founder decision.
+
+## T013-S8 re-entry and split proposal (Intake)
+
+Technical Lead, fresh session that wrote neither the Design nor the code; 2026-10-19; docs only. Intake-level (Gate 1) for the split only. The approved Specification (AC1 to AC28, T013-D1 to T013-D13) and Design (sections 1 to 13, T013-D14 to T013-D21, the section 3.4 ruling) are **not reopened and nothing in them is weakened or reworded**; the T013-S8 row and the section 11 tripwire stay exactly as approved. Authority: the Portfolio PM rejected the reviewer's waiver of the binding T013-S8 tripwire and ruled that the tripwire is enforced, as a routine gate correction (not a founder decision). **Recorded exception (IR-1):** `phase-gates.md` "Allowed transitions" lets Implementation move back only to Implementation, Design/Architecture or Specification. The move to Intake is made by the binding task-level T013-S8 action ("any slice split by T013-S6 or T013-S8 re-enters Intake"; Design section 11), as ruled by the Portfolio PM, and the Portfolio PM audit is asked to confirm it expressly. The task file Status deliberately stays "In progress" because Specification and Design remain passed; the gate-level state is Implementation held, with Intake review of the split as the unblock evidence. Not authorized here: product code, schema/API/server/web change, a migration (0011 stays free, no contract owner), provider setup, a release, any device-evidence claim, or merging, closing, rewriting or discarding PR #31.
+
+### 1. Facts
+
+- Draft PR #31: branch `task-013-implementation`, head `0b1325d77156eed0df664e23ba8596b4b43a6f6d`, base `main` `779838c6ec098420740a831c05908a86944d83aa`, 11 commits. It stays a draft and untouched.
+- Measured (command in section 9): **1,523 added lines in 31 production/tooling files** (1,380 lines in 25 `apps/mobile/src` files; the rest is `App.tsx`, `package.json`, three gate scripts and `packages/config/eslint.mjs`), against the Design limit of about 1,200 lines and about 30 files: 323 lines (27 percent) and one file over. The implementer's 1,181 "code lines" figure excluded comments and blank lines; the limit is applied to added lines as `git diff --numstat` counts them (section 9).
+- Under the Design a fired tripwire stops Implementation, returns to the Technical Lead, and a split re-enters Intake. The PR #31 record's own four-way suggestion (cache and lifecycle, rejected kind and deadline, UI and navigation, gate and lint) was considered and is not used (section 3).
+
+### 2. The real dependency graph
+
+Read from the imports and the diffs of `0b1325d`, then proven by building it (section 7).
+
+```mermaid
+flowchart LR
+  subgraph F["Foundation (no screen)"]
+    CORE["cache/ports, policy, codec, snapshot-store, service"]
+    NAT["cache/native-bindings (the only expo-file-system importer)"]
+    AUTHN["auth: binding-store, localIdentity, peekItem, BINDING_KEY purge"]
+    LIFE["auth: session-machine purgeSnapshots, session-controller bind/purge/sign-out"]
+    WIRE["app-wiring (build service, startup sweep, controller argument)"]
+    GATE["native-config gate, merged-manifest check, ESLint guards, expo-file-system dependency"]
+  end
+  subgraph U["Screens and transport"]
+    API["api/errors rejected kind, api/client 15 s deadline"]
+    HOOKS["use-resource options, use-saved-resource, use-saved-clock"]
+    VIEWS["ResourceView, SavedBanner, Pantry/Shopping/Suggestions screens"]
+    NAVC["RootNavigator, session-context, App.tsx"]
+  end
+  NAT --> CORE
+  AUTHN --> CORE
+  LIFE --> CORE
+  LIFE --> AUTHN
+  WIRE --> NAT
+  WIRE --> LIFE
+  GATE -. guards .-> NAT
+  HOOKS --> CORE
+  HOOKS --> API
+  VIEWS --> HOOKS
+  NAVC --> HOOKS
+  NAVC --> WIRE
+```
+
+Findings that fix the seam:
+
+1. **No file in `src/cache/` or `src/auth/` imports `src/features/` or `src/navigation/`.** The edges point one way, from screens to the foundation. `src/cache` imports only `api/allowed-api` types; `auth/binding-store` imports `cache/ports`.
+2. `api/errors.ts` and `api/client.ts` import nothing from the cache. Their only consumers of the new behavior are `use-saved-resource` (the `rejected` purge trigger, the timeout-as-offline outcome) and `ResourceView` (rendering `rejected`). `session-controller.bootstrapFailure` needs no change for the new kind (a kind it does not name already falls to the same result as `unknown`), so the kind and the deadline are not part of the lifecycle code.
+3. `app-wiring.ts` must stay with the foundation because `SessionController` takes the snapshot lifecycle and the startup `sweep()` must run before `controller.start()`. Only `App.tsx` (one line) and `session-context.tsx` (the `saved` and `appState` fields) hand the service to screens, so they go with the screens.
+4. The gate and lint files guard the dependency and the storage module (a direct `expo-file-system`, files only in `Paths.cache`, no `console`, `Date.now()` or domain import in `src/cache/`). They must land with the code they guard, which is the foundation.
+5. `service.ts` is one file that holds both the storage-facing rules and the offline-launch coordination (`attach`, `prepareLaunch`, `launchView`, `isReconnecting`, `onForeground`). Splitting that file would break the approved "one new storage module" shape (Design section 2.2); it stays whole in the foundation and is unreachable from any screen until the second slice.
+6. Tests: the lifecycle, store, codec, policy, service, adapter, privacy and gate suites need only the foundation. The saved-view, launch, expiry, failure-table, accessibility and `derive-view` suites, `api-client` and the two one-line touches in `qa-adversarial` and `corrections` need the screens. `test/support/harness.tsx` is shared: the `localIdentity` fake and the `SessionController`/service wiring belong to the foundation; the `saved` and `appState` context fields belong to the screens.
+
+### 3. Seam chosen and alternatives rejected
+
+**Chosen: foundation (013a) versus saved-view integration (013b).** It is the only seam where the lower slice compiles, passes its whole suite and ships no screen, and the upper slice changes none of the lower slice's 18 files.
+
+| Alternative | Why not |
+| --- | --- |
+| PR #31's four-way split (cache and lifecycle; rejected kind and deadline; UI and navigation; gate and lint) | Four slices, not two. The rejected-and-deadline slice would be 42 lines with no consumer. A gate-and-lint slice after the code lets the storage module and the new dependency land unguarded for a slice |
+| Pure core only (`policy`, `codec`, `snapshot-store`, `service`) versus everything else | Leaves the lifecycle (machine, controller, binding, purge), the most security-critical code, in the same review as all the UI, and the second slice about 880 lines of mixed concerns |
+| Move the rejected kind and the deadline into the foundation | Raises the foundation to about 1,110 lines and changes live transport behavior for all four procedures (a 15 s abort) before any screen can use it. Kept in the second slice with its only consumers |
+| Move `session-controller` and `session-machine` into the second slice | The controller takes the lifecycle and the binding is written at bootstrap; the lifecycle tests (AC15 to AC18) are exactly what a foundation must prove before any screen reads data |
+
+### 4. Slice 013a: cache and lifecycle foundation
+
+- **Outcome (Gate 1 form):** the device-local, encrypted, user- and household-bound, 7-day-bounded snapshot store exists, is wired into the session lifecycle (bind at bootstrap, startup sweep, purge on every session-ending path) and is proven by unit tests; **nothing saves and nothing displays**. Serves Phase 2 P1 "offline cache of pantry and list" and US-2.5 (offline half) as its enabling half only.
+- **Scope and files (18 files; `git diff` of `0b1325d` restricted to exactly these paths):**
+  - `apps/mobile/src/cache/`: `codec.ts`, `native-bindings.ts`, `policy.ts`, `ports.ts`, `service.ts`, `snapshot-store.ts`
+  - `apps/mobile/src/auth/`: `binding-store.ts`, `ports.ts`, `secure-chunk-store.ts`, `session-controller.ts`, `session-machine.ts`, `supabase-port.ts`
+  - `apps/mobile/src/app-wiring.ts`, `apps/mobile/package.json` (direct `expo-file-system`; `pnpm-lock.yaml` gains 3 lines and is not counted)
+  - `apps/mobile/scripts/check-merged-manifest.mjs`, `apps/mobile/scripts/gates.d.ts`, `apps/mobile/scripts/native-config-check.cjs`
+  - `packages/config/eslint.mjs`
+- **Measured:** **1,068 added lines in 18 files** (926 in 13 `src` files, 142 in 5 tooling files), against about 1,200 and about 30. Headroom 132 lines.
+- **Tests (excluded from the count):** `cache-codec`, `cache-policy`, `cache-store`, `cache-service`, `cache-lifecycle`, `cache-native-bindings`, `cache-privacy`, `chunk-store`, `supabase-adapter`, `session-machine`, `guards`, `wiring`, `support/cache-fakes`, `support/cache-env`, `support/log-capture`, `support/harness.tsx` (the PR #31 version without the `saved` context field and the `appState` option; the `9ffea2b` version also builds, 25 suites and 358 tests), and `packages/config/test/mobile-lint.test.mjs`.
+- **Independently testable boundary:** the ports (`FilesPort`, `CipherPort`, `DigestPort`, `BindingStore`, `Clock`, `IdentitySource`), the real `reduce` and `SessionController` on fake ports. Nothing needs a screen.
+- **Docs in this slice:** Proposed ADR 0005, the `security-privacy.md` "Mobile sessions" bullet, the `apps/mobile/README.md` lines for the merged-manifest check and for the stored data, purge and bounds (written as "kept and purged", not as shown), and the 013a subsection of the Implementation record.
+- **Can claim (unit and configuration evidence only):** AC15, AC16, AC17, AC18, AC20, AC21, AC22, AC23 (section 6). **Cannot claim:** any criterion whose observation is a screen state (AC1 to AC14, AC19, AC24, AC26), and nothing about US-2.5 or journey step 9. It must not show saved data to a user and must not contain a call to `saveIfCurrent` from any screen or hook.
+- **Observable effects on a device after 013a alone (stated so none is hidden):** (1) `account.bootstrap` success writes the binding record (SHA-256 tags and the AES key) described in section 3.4 and ADR 0005; it has no reader yet and is purged by every credential purge. (2) The startup `sweep()` runs and finds no files. (3) The two added purge effects run; a failure to purge reports through the existing "signed out incompletely" path. (4) At an offline launch the service reads the local identity and the binding record and may purge the binding on a provable user mismatch; no screen changes. (5) Sign-in waits for the awaited bind write (a SHA-256 and a secure-store write) and launch waits for the startup sweep; both are local-only latency. No snapshot file is ever created, nothing reads one, and no screen changes.
+
+### 5. Slice 013b: saved views and offline launch
+
+- **Outcome (Gate 1 form):** the Task 013 outcome as approved: a signed-in household member with poor or no connectivity, including at an offline launch, reads the last-loaded pantry and shopping list under the "Saved on this device" banner with its age, read-only, for at most 7 days.
+- **Scope and files (13 files):** `api/errors.ts` (`rejected` kind), `api/client.ts` (15 s deadline), `features/ResourceView.tsx`, `features/SavedBanner.tsx`, `features/use-resource.ts`, `features/use-saved-resource.ts`, `features/use-saved-clock.ts`, `features/pantry/PantryScreen.tsx`, `features/shopping/ShoppingScreen.tsx`, `features/suggestions/SuggestionsScreen.tsx`, `navigation/RootNavigator.tsx`, `navigation/session-context.tsx`, `apps/mobile/App.tsx`.
+- **Measured:** **455 added lines in 13 files** (every file of `0b1325d` not in the 013a list). 013a plus 013b is exactly the 31 files and 1,523 lines of PR #31.
+- **Tests (excluded):** `saved-views`, `saved-launch`, `saved-expiry`, `saved-failure-table`, `saved-accessibility`, `derive-view`, `api-client`, the one-line touches in `qa-adversarial` and `corrections`, `support/saved.ts`, and the additive `saved` and `appState` lines of `support/harness.tsx`.
+- **Docs:** the 013b subsection of the Implementation record, the `apps/mobile/README.md` lines on where data is shown, the `status.md` lines for the slice.
+- **Can claim (unit/component evidence, not device evidence):** AC1 to AC14, AC19, AC24, AC26, and, with 013a, the cross-cutting criteria at the end (section 6). Real signed-in run Not run; US-2.5 and journey step 9 stay open.
+- **Depends on 013a being merged to `main`.** 013b changes none of the 18 files of 013a.
+
+### 6. Acceptance criteria: one owner each
+
+"Closed by" is the one slice that may claim the criterion. "Contribution" is test evidence the other slice supplies without claiming it. Every row is unit/component/configuration evidence, not device evidence (AC27). 013a closes AC15 to AC18 and AC20 to AC23 on the Design's unit and configuration evidence rows only; their display clauses (AC15, AC16 and AC18 "not shown", AC21 "live data is still shown", AC22 "just now") are not claimed by 013a and are re-verified, not re-closed, by 013b QA.
+
+| AC | Closed by | Contribution from the other slice and notes |
+| --- | --- | --- |
+| AC1 offline with a live session | 013b | 013a supplies the service the hook reads |
+| AC2 offline at launch | 013b | 013a: launch coordination in `service.ts`, tested at service level |
+| AC3 failure classification | 013b | 013a: `purge(scope)` semantics (scope `snapshots` keeps the binding and the session) |
+| AC4 banner, age, wording | 013b | 013a: the wording constants and age buckets in `policy.ts`, table-tested |
+| AC5 replacement on success | 013b | 013a: `save`/`read` and the whole-record replace in `cache-store` |
+| AC6 refresh failure keeps the copy | 013b | none |
+| AC7 no snapshot, offline | 013b | none |
+| AC8 saved empty | 013b | none |
+| AC9 loading | 013b | none |
+| AC10 values preserved exactly | 013b | 013a: static check that `src/cache/` imports no domain |
+| AC11 read-only | 013b | none |
+| AC12 Suggestions excluded | 013b | none |
+| AC13 reconnect from offline launch | 013b | 013a: `RETRY_LAUNCH` path is the existing 012 machine |
+| AC14 expiry re-evaluated while open | 013b | 013a: `classifyAge`, `nextWakeMs`, sweep at the exact boundary |
+| AC15 sign-out and session end | 013a | Controller and reducer on every path, `purged:false`, one retry. The "never shown again" half is also exercised by 013b's AC1 to AC3 screen tests |
+| AC16 denied, household change, deletion | 013a | `READ_DENIED` purge, bootstrap-household compare. The `NO_HOUSEHOLD` screen row is exercised by 013b's failure-table test |
+| AC17 user separation | 013a | none |
+| AC18 household separation | 013a | none |
+| AC19 offline-launch identity proof | 013b | 013a supplies and tests the decision (`localIdentity`, tags, tri-state binding read, hide versus purge); the claim is the offline-launch screen outcome |
+| AC20 corruption and version | 013a | none |
+| AC21 age and size bounds | 013a | The "live data is still shown" clause on an oversize response is verified in 013b's AC5 test |
+| AC22 clock safety | 013a | The "just now" wording is verified in 013b's AC4 test |
+| AC23 backup exclusion, app-private | 013a | Configuration gate, adapter test, lint test; device inspection Not run |
+| AC24 concurrency with session changes | 013b | 013a: epoch/generation/sequence guard in `saveIfCurrent` |
+| AC25 privacy in logs | 013b (final) | Each slice must pass the capture test, secret scan and source scan on its own new paths before its merge (013a: `src/cache`, `src/auth`; 013b: hooks and views); the criterion closes at 013b |
+| AC26 accessibility | 013b | none |
+| AC27 evidence labeling | 013b (final) | Both slices label every row; the final matrix is one |
+| AC28 no regression, no boundary change | 013b (final) | Each slice must pass `pnpm check`, `pnpm test`, `pnpm build` (both mobile gates) and touch no path under `packages/api`, `packages/domain`, `packages/database`, `apps/web` or `packages/database/migrations` before its merge; the criterion closes at 013b |
+
+Count: 013a closes 8 (AC15 to AC18, AC20 to AC23); 013b closes 17 (AC1 to AC14, AC19, AC24, AC26) and the three cross-cutting criteria (AC25, AC27, AC28) at the end: 8 + 17 + 3 = 28. None is orphaned or closed twice.
+
+### 7. Order, work-in-progress and branch strategy
+
+- **Slot.** Task 013 keeps the one non-schema slot. The slices run **one after the other**, never as two concurrent code-writing sessions. Docs-only work has no limit. No schema slot, migration or contract owner is involved.
+- **Order.** 013a, then 013b. 013b starts only after 013a is merged to `main` with green CI on the merge commit, so 013b is cut from the real `main` and nothing is stacked or rebased. Each slice has its own Implementation (Gate 4) review with the local `pnpm check`, `pnpm test`, `pnpm build` and Playwright (`pnpm --filter @smartpantry/web e2e`) results recorded, a scoped Independent QA (Gate 5) with a Release Manager completeness check of its package, and a Portfolio PM audit before its merge; the merge authority for 013a (new practice: a Task 013 slice merges before Task 013 Closure) is the Portfolio PM under the standing delegation, recorded in `status.md`; Hosted Verification stays N/A (T013-D13). Because 013b changes none of 013a's 18 files (rule 7 of `phase-gates.md`), 013a's QA is not reopened by 013b; the shared `harness.tsx` edit is additive and 013b's CI re-runs the 013a suites. 013b's QA covers the full AC1 to AC28 matrix at its final head. Task 013 reaches Closure (Gate 7) only after 013b; 013a alone is a merged enabling slice, not a Done task, and nothing is released.
+- **Naming (naming precedent only: Task 009's "009a and 009b" and Task 010's "010a/010b"; this is the first split merged as two separate code changes).** Slices **013a** and **013b** of Task 013, both recorded in this one task file and as two rows on the `status.md` task board. Branches `task-013a-foundation` and `task-013b-saved-views`, each cut from `main`, each its own draft PR.
+- **Partition of PR #31 without losing work.** Source of truth is the tree of `0b1325d`. Cherry-picks keep authorship and the original messages; path-restricted commits use `git checkout 0b1325d -- <paths>` and say "derived from 0b1325d" in the message.
+
+| Slice | Commit | Source | Suite state when built (scratch worktree, 2026-10-19) |
+| --- | --- | --- | --- |
+| 013a | A1 ports, policy, codec, snapshot-store, fakes | cherry-pick `e73742e` | typecheck clean, 21 suites / 287 tests |
+| 013a | A2 service, binding store, `peekItem`, `localIdentity`, purge key | cherry-pick `9ffea2b` | 22 / 314 |
+| 013a | A3 machine effects, controller folding, lifecycle tests | cherry-pick `f2b130e` | 23 / 328 |
+| 013a | A4 native bindings, dependency, wiring, final `service.ts` and `codec.ts`, their tests | path-restricted from `0b1325d` (includes the `aacb62c` service corrections; harness as above) | 24 / 337 |
+| 013a | A5 gates, lint guards, privacy and gate tests | path-restricted from `0b1325d` | 25 / 358; ESLint clean; `pnpm check` and `pnpm build` (both mobile gates) green; `@smartpantry/config` Node test 10 of 10 |
+| 013a | A6 docs | new, from the PR #31 doc texts for ADR 0005, the `security-privacy.md` bullet and the foundation README lines | docs only |
+| 013b | B1 rejected kind and 15 s deadline | cherry-pick `e3ec9b8` onto 013a | 25 / 363 |
+| 013b | B2 hooks, banner, screens, offline-launch tabs, context, `App.tsx`, tests, full harness | path-restricted from `0b1325d` (one commit: `ResourceView`, the hooks, the context field and the navigator are mutually dependent and do not typecheck apart) | 31 suites / 424 tests, `pnpm check`, `pnpm test`, `pnpm build` green; secret scan clean (133 files) |
+| 013b | B3 docs | new | docs only |
+
+  The implementer re-runs `pnpm check`, the mobile typecheck and the mobile Jest suite at **every** commit and records the result (the counts above are a Technical Lead scratch run, not a gate result). Required invariant at the end of 013b: `git diff 0b1325d <013b head> -- . ':(exclude)docs'` is empty, or every difference is listed in the Implementation record with its reason. `5d82fe4`, `4b00489` and `aacb62c` mix both slices; `a3ddf28` is 013b-only but folds away `derive-view.ts`, a file absent from the final tree. None is cherry-picked; their final content is reproduced.
+- **CI.** Each draft PR is checked by the repository CI on its final head; the run IDs go in the PR comment, not the file.
+- **PR #31 afterwards.** It stays a draft, unmerged and untouched, with its branch and its `pull/31/head` ref, as the integrated reference and the target of the tree-equality check, until 013b has merged. Closing it as superseded is then the Delivery Lead's and the Portfolio PM's recorded act, not part of this change. Nothing in it is deleted or force-pushed, and its commits are not merged as a whole.
+
+### 8. Semantics preserved identically
+
+| Semantics | Where it lives | Slice and how it is kept |
+| --- | --- | --- |
+| `SessionRejectedError` hides and purges the snapshots, independent of session handling | Kind in `api/errors.ts`; trigger in `use-saved-resource` `onFailure` calling `purge("snapshots")`; primitive and scope in `service.ts` | The primitive and its scope semantics (files only, binding kept) are tested in 013a. The kind, the trigger, the plain error with Retry and the unchanged session are 013b and are claimed at AC3 there. No session-machine event, no sign-out, credentials kept (T013-D9, T013-D21) |
+| `RESTORED` `expired` purges all; `READ_DENIED` purges snapshots and keeps the session; sign-out purges and folds `purged:false` into `signed-out-incomplete` | `session-machine.ts`, `session-controller.ts` | 013a, AC15 and AC16, identical code |
+| Exactly 7 days: 7 d eligible, +1 ms expired, no grace; more than 5 minutes backwards untrusted | `policy.ts` (`MAX_AGE_MS` 604 800 000), `snapshot-store`, `service.peek`; displayed expiry in `use-saved-clock` | Constants and rules in 013a (AC21, AC22); the render-time guard and the exact +1 ms timer in 013b (AC14). Neither slice adds a grace period or changes the numbers |
+| Positive user and household binding; fail closed; only a provable mismatch purges | `binding-store`, `localIdentity`, `peekItem`, `bind`, tri-state read | 013a (AC17 to AC19 decision); the offline-launch display that depends on it is 013b |
+| Privacy ruling (section 3.4, T013-D15): the persisted binding record is not a privacy expansion | Same record, same content (tags and key), same purge | Written first by 013a. The ruling is unchanged; nothing new is persisted by either slice, and 013a alone persists it without any reader (section 4). No new data class, no log, no transmission. **Note (IR-2):** Design section 3.4, bullet "Bounded by the session", says the record is purged "on `READ_DENIED`"; T013-D21, section 6.2 and the PR #31 code keep the binding on `READ_DENIED` (scope `snapshots`; the session is kept and the next bootstrap compares the household). 013a implements T013-D21. The Design text is not reworded here; the Portfolio PM audit is asked to confirm that the 3.4 / T013-D15 ruling holds with the record kept on `READ_DENIED`, or to order a separate docs correction to 3.4 |
+| Device-evidence labels | Section 10 of the Design, AC27 | Both slices use the same labels. Not run, in both: a real signed-in offline run, backup exclusion on a device, native AES and file-system behavior (Hermes), the merged-APK provider check. Not run, 013b: VoiceOver and TalkBack (R8), R-012-22 cooldown. US-2.5 and journey step 9 open |
+
+### 9. Limits, measurement and per-slice limit
+
+The approved limit (about 1,200 added lines and about 30 files, production and tooling code, tests and docs excluded) is **not loosened and not changed**; it applies to **each slice on its own**. What this section adds is only the measuring rule the Portfolio PM applied: lines are `git diff --numstat` additions, comments and blank lines included, `pnpm-lock.yaml` excluded (3 lines), tooling files included.
+
+```bash
+# whole PR #31: expect 31 files, 1523 lines
+git diff --numstat 779838c6ec098420740a831c05908a86944d83aa...0b1325d77156eed0df664e23ba8596b4b43a6f6d \
+  -- . ':(exclude)docs' ':(exclude)apps/mobile/test' ':(exclude)packages/config/test' \
+  ':(exclude)apps/mobile/README.md' ':(exclude)pnpm-lock.yaml' \
+  | awk '{a+=$1;n++} END{print n" files, "a" lines"}'
+```
+
+For a slice, run the same command against the slice branch (`origin/main...<slice head>`). For the planning numbers above, restricting the PR #31 diff to the 013a path list gives **18 files, 1,068 lines**; excluding that list from the whole gives **13 files, 455 lines** (reproducible from `0b1325d` with `-- <the 18 paths>` and with the 18 paths as `:(exclude)` pathspecs).
+
+| Slice | Planned | Limit | Margin |
+| --- | --- | --- | --- |
+| 013a | 1,068 lines, 18 files | about 1,200 / about 30 | 132 lines, 12 files |
+| 013b | 455 lines, 13 files | about 1,200 / about 30 | 745 lines, 17 files |
+
+Additional per-slice stop (a restatement of the existing tripwire, not a new allowance): a slice stops and returns to the Technical Lead if its measured total exceeds its planned total by more than 10 percent, if it contains a file outside its list, or if the two slices together contain a production or tooling file that PR #31 did not (the union must be the 31 files). The effective stops are therefore 1,175 lines for 013a and 500 lines for 013b, and the two slices together may not exceed PR #31's 31 files: the per-slice application of about 1,200 grants no additional total. The commit-4-style checkpoint is reported to the Technical Lead whenever a running total passes 80 percent of the limit, not only at a fixed commit.
+
+### 10. T013-S1 to S9 re-check per slice
+
+| Trigger | 013a | 013b |
+| --- | --- | --- |
+| S1 server, API, schema, RLS, web | Not fired: no path outside `apps/mobile`, `packages/config`, lockfile, docs | Not fired: same |
+| S2 offline writes | Not fired: nothing writes except the snapshot store and the binding | Not fired: no write control (AC11 inventory test) |
+| S3 Suggestions or dietary data | Not fired: no screen exists; the codec has only the pantry and shopping validators | Not fired: `SuggestionsScreen` keeps plain `useResource` with `enabled` only (AC12) |
+| S4 outlives session, leaves device, new data class, backup, third party | Not fired: cache directory, AES, binding purged at credential purge; the same record as section 3.4; no reader yet | Not fired: display of the same data class on the same device |
+| S5 paid or external service, vendor SDK | Not fired: `expo-file-system` and `expo-crypto` are Expo SDK packages | Not fired |
+| S6 native configuration beyond a dependency addition | Not fired at configuration level (gate unchanged allow-lists plus the new assertions); this slice carries the autolink entry condition and the merged-manifest extension, which stay Not run until a build | Not fired: no dependency or native change |
+| S7 lifecycle unprovable without a session | Not fired: every path through the real reducer and controller on fake ports | Not fired: no injector or bypass |
+| S8 more than one reviewable change | Not fired: 1,068 lines, 18 files (the split itself is this re-entry) | Not fired: 455 lines, 13 files |
+| S9 new identifier class, weakened store, machine change beyond the list | Not fired on the facts: the binding record only; the machine change is exactly two `purgeSnapshots` effects | Not fired: `rejected` and the deadline are the listed client changes |
+
+No new trigger is created. The split changes no scope, privacy, cost, external term, schema or API, and no Specification or Design decision.
+
+### 11. Risks added by the split
+
+| ID | Risk | Severity | Disposition |
+| --- | --- | --- | --- |
+| R-013-22 | After 013a alone, a binding record and AES key are persisted at bootstrap with no reader | Low | Same record and ruling (section 3.4); purged with the credentials; no release is authorized; 013b follows at once |
+| R-013-23 | 013a leaves enabling code on `main` that no screen uses | Low | Time-boxed by the order above; the Delivery Lead records both slices on the task board; nothing is released |
+| R-013-24 | The path-restricted commits drift from the `0b1325d` tree and lose or alter reviewed behavior | Medium | Tree-equality check at the end of 013b; the cherry-picks keep original commits; per-commit green runs recorded |
+| R-013-26 | Design 3.4 says the binding is purged on `READ_DENIED`; T013-D21 and the code keep it (IR-2). **Portfolio PM ruled 2026-10-19:** the retained binding is NOT a privacy expansion; the 3.4 sentence is inaccurate and is superseded by "Superseding clarification (PM audit of PR #32)" below | Low | On `READ_DENIED` only snapshot files are purged (scope `snapshots`); the session is kept and the binding and key remain until a credential/session purge or the next bootstrap comparison. Session-bounded; one-way tags plus the cache key only. The stale 3.4 sentence must be corrected in the split closeout / ADR 0005 record before 013a Implementation starts (not rewritten in the merged Gate 3 history) |
+| R-013-25 | Two Independent QA cycles cost more than one | Low | Accepted: 013a's QA is scoped to its eight criteria and gates; 013b's QA does not repeat 013a's mutation work, only the regression suite |
+
+### 12. Decisions and next steps
+
+- **Founder decisions: none.** No scope, privacy, cost or external-contract change; the split is a routine gate correction.
+- **Portfolio PM:** audit this proposal. On acceptance, the Delivery Lead records the "go" for 013a Implementation in `status.md`. The existing Gate 3 authorization is re-scoped to the two slices; it does not authorize anything else.
+- **Implementation of 013a** (fresh Client Engineer session, `task-013a-foundation` from `main`): build as in section 7, stop at the section 9 stops, report the measured numbers, then Gate 4 code review, scoped Gate 5 and the Portfolio PM audit; **then** 013b.
+- Not authorized by this proposal: any product code, merging or closing PR #31, Independent QA on PR #31, a migration, provider setup, a release, any device-evidence claim.
+- Intake review of this proposal: see the next section.
+
+### Intake review (independent Technical Lead, fresh read-only session, 2026-10-19)
+
+Reviewed head `7acc6b1b77a931eee208a2b95224a7ab17972338` of PR #32 against `phase-gates.md` Gate 1 and rule 7, the split precedent, the dependency graph, AC coverage, and privacy and scope. The reviewer rebuilt both slices independently from the PR #31 tree: 013a alone typechecks, passes 25 suites and 358 tests and ESLint; 013a plus 013b equals the PR #31 tree, with 31 suites and 424 tests. Verdict **PASS WITH CHANGES**, no Critical or High finding, no founder decision needed, no Specification or Design text reworded. One consolidated correction pass applied all findings.
+
+| ID | Sev | Finding | Disposition |
+| --- | --- | --- | --- |
+| IR-1 | Medium | "Back at Intake" is not an allowed transition from Implementation in `phase-gates.md` | Fixed: recorded as an exception made by the binding task-level T013-S8 action, PM audit asked to confirm; Status stays "In progress" (section 1 header) |
+| IR-2 | Medium | Design 3.4 says the binding is purged on `READ_DENIED`; T013-D21 and the code keep it | Fixed: noted in section 8, risk R-013-26; Design not reworded. Portfolio PM audit ruled the retained-binding behavior is not a privacy expansion and ordered a superseding clarification (below); correction verification pending |
+| IR-3 | Low | `a3ddf28` is 013b-only, not mixed | Fixed (section 7) |
+| IR-4 | Low | Undisclosed effects of 013a alone (offline-launch reads, possible binding purge, awaited bind and sweep) | Fixed (section 4 items 4 and 5) |
+| IR-5 | Low | AC15, AC16, AC18, AC21, AC22 have display clauses 013a cannot show | Fixed: clause under the section 6 header |
+| IR-6 | Low | Per-slice limit could read as a doubled total | Fixed: effective stops 1,175 and 500, total capped at the 31 files (section 9) |
+| IR-7 | Low | Playwright, Release Manager check and 013a merge authority missing | Fixed (section 7) |
+| IR-8 | Low | Review recorded as done before it was | Fixed (Delivery record, gate log) |
+| IR-9 | Low | Precedent overstated | Fixed (section 7) |
+| IR-10 | Info | Stale `status.md` docs-only row | Fixed |
+| IR-11 | Info | 013a harness source unstated | Fixed (sections 4 and 7) |
+
+### Portfolio PM audit of the split proposal (2026-10-19): PASS WITH CHANGES (correction verification pending)
+
+Audited PR #32 head `7c91a9e86ce913639f5873ffe03bb1268e5d269f` (PR run 39206567440 success). The split is technically acceptable: 013a is an 18-file / 1,068-line foundation slice and 013b is 13 files / 455 lines; together they preserve the 31-file / 1,523-line PR #31 tree; all 28 ACs have one closure owner; the order is explicit; the independent review (PASS WITH CHANGES) was applied. The T013-S8 waiver remains rejected. One correction was ordered (below). The audit is not closed until the Portfolio PM verifies this correction; no implementation is authorized until that verification and the Delivery Lead's recorded go.
+
+#### Superseding clarification (PM audit of PR #32; supersedes Design section 3.4 bullet "Bounded by the session" on one point)
+
+The merged Design section 3.4 says the persisted binding record is purged "on `READ_DENIED`". That sentence is inaccurate and conflicts with T013-D21, Design section 6.2 and the PR #31 code. The accurate behavior is:
+
+- On `READ_DENIED` (the session is kept, as in Task 012) only the **snapshot files** are purged (purge scope `snapshots`). The **binding record and the cache key are retained** until a credential or session purge (purge scope `all`) or until the next bootstrap compares the household and finds a different one.
+- The Portfolio PM ruling that the binding record is **not a privacy expansion** applies to this accurate, retained-binding behavior, not to the inaccurate sentence. The record is still only device-local, one-way tags of identifiers already on the device plus the cache key: no raw identifiers, no logging, no transmission, no new external data class, no new authorization surface; it is purged with every credential or session purge.
+- This clarification is added here and does not rewrite the merged Gate 3 history. The stale 3.4 sentence must be corrected in the split closeout record and in ADR 0005 (and the `security-privacy.md` bullet, if it repeats it) **before slice 013a Implementation starts**; the correction is a docs-only record fix and changes no scope, privacy ruling, cost, or code.
+
+| ID | Severity | Finding | Disposition |
+| --- | --- | --- | --- |
+| PM-S1 | Low | Design 3.4 wording on `READ_DENIED` is inaccurate; risk R-013-26 needed a ruling | Fixed in this pass: superseding clarification added, R-013-26 updated; the 3.4 text itself is to be corrected in the closeout / ADR 0005 record before 013a Implementation; verification pending |
+| PM-S2 | Low | `status.md` must show the audit result as PASS WITH CHANGES with verification pending, not all findings closed | Fixed in `status.md` |
