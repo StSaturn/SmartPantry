@@ -3,13 +3,13 @@
 - Date: 2026-10-19
 - Owner: Independent QA Engineer (fresh session; did not write or review the 013a code, Design or Specification).
 - Approver: a separate Technical Lead or second QA session (not yet recorded; this record is the owner's evidence, the owner never approves its own gate).
-- **Commit under test (final): `fb5dede35e0eaa9cd7ffb3be2c03cde2941c136c`** (PR #34, branch `task-013a-foundation`, base `main` `d6571d063ac827eac9ef442a67d77da9ec948f6f`). PR run 39222603708: success. Sections 1 to 6 were produced at the first commit under test `6140ea9fc3fcba35901e582c2e3fa716cc3c50f7` (PR run 39218315149: success); section 7 is the rerun after the QA-F1 correction (`fb5dede` differs from `6140ea9` only in `packages/config/eslint.mjs`, `packages/config/test/mobile-lint.test.mjs` and one task-file line).
+- **Commit under test (final): `5718df172abc9e11462f014292018397d605b444`** (PR #34, branch `task-013a-foundation`, base `main` `d6571d063ac827eac9ef442a67d77da9ec948f6f`): `fb5dede35e0eaa9cd7ffb3be2c03cde2941c136c` (PR run 39222603708: success) plus one docs-only change to the task file (the QA-F9 line break); product code, `eslint.mjs` and tests are byte-identical to `fb5dede` (section 8). Sections 1 to 6 were produced at the first commit under test `6140ea9fc3fcba35901e582c2e3fa716cc3c50f7` (PR run 39218315149: success); section 7 is the rerun after the QA-F1 correction (`fb5dede` differs from `6140ea9` only in `packages/config/eslint.mjs`, `packages/config/test/mobile-lint.test.mjs` and one task-file line).
 - QA branch `task-013a-qa` (cut from the commit under test), draft PR with base `task-013a-foundation`. It adds this record, the `status.md` gate-log row and one QA-authored test file. **No product code was modified.**
 - Evidence type for every row below: **unit/component/configuration evidence on fake ports and a fake clock, NOT device evidence.** A real signed-in offline run, backup exclusion on a device, native file and AES behavior (Hermes) and the merged-APK provider/queries check are **Not run**. No session injector or auth bypass was added. US-2.5 and Phase 2 journey step 9 stay open.
 
 ## Verdict
 
-**PASS** for slice 013a at `fb5dede35e0eaa9cd7ffb3be2c03cde2941c136c` (and earlier at `6140ea9`): no Critical, High or Medium finding; the one Low (QA-F1) is closed (section 7); Info findings logged; no further product-code change required. Gate 5 is complete only with the approver's recorded review (pending). 013a closes AC15 to AC18 and AC20 to AC23 on unit/configuration evidence; every display clause is 013b's.
+**PASS** for slice 013a at `5718df172abc9e11462f014292018397d605b444` (code evidence carried from `fb5dede`, and earlier `6140ea9`): no Critical, High or Medium finding; the one Low (QA-F1) is closed (section 7); Info findings logged; no further product-code change required. Gate 5 is complete only with the approver's recorded review (pending). 013a closes AC15 to AC18 and AC20 to AC23 on unit/configuration evidence; every display clause is 013b's.
 
 ## 1. Fresh run at the commit under test (cache bypassed)
 
@@ -142,7 +142,7 @@ QA branch merged with `fb5dede` (merge commit `0e10335`); the diff `6140ea9..fb5
 | ID | Severity | Finding | Disposition |
 | --- | --- | --- | --- |
 | QA-F8 | Info | The string-key branch of the new clock selector (`Literal[value=/^(Date\|performance)$/]`, which catches `globalThis["Date"].now()`) has no negative control; removing it passes the config test. The form is caught today (verified). | Accepted; optional one-line test in a later config touch |
-| QA-F9 | Info | The implementer's task-file line added in the correction contains a literal backslash-n sequence (`\n- Observable ...`) instead of a line break (docs cosmetic, task file ~line 916). | Accepted; fix at the next docs touch |
+| QA-F9 | Info | The implementer's task-file line added in the correction contains a literal backslash-n sequence (`\n- Observable ...`) instead of a line break (docs cosmetic, task file ~line 916). | **Closed at `5718df1`** (docs-only fix by the Portfolio PM; section 8) |
 
 Hosted verification remains N/A (T013-D13). Device evidence remains Not run. The QA tests were reviewed and accepted (section 6); the eslint-only correction does not touch them and they pass unchanged.
 
@@ -150,3 +150,9 @@ Hosted verification remains N/A (T013-D13). Device evidence remains Not run. The
 
 - Approver's recorded review of the QA tests and the correction: pending (Technical Lead or second QA session).
 - Release Manager completeness check at `fb5dede` (new, separate fresh read-only subagent, QA head `0697e40`): **COMPLETE**. All ten items passed; only the allowed pending items remain (QA PR final CI run ID in the PR comment, approver). Minor notes: QA-F9 (literal `\\n`), and section 6 keeps the earlier check's result as history.
+
+## 8. Final commit under test `5718df1` (docs-only on top of `fb5dede`)
+
+`git diff fb5dede..5718df1 --stat`: one file, `docs/tasks/013-mobile-offline-read-cache.md`, 2 insertions and 1 deletion (the QA-F1 paragraph's literal `\n` replaced by a real line break; QA-F9 closed; `grep` finds no remaining `\n- Observable`). The QA branch merges `5718df1`.
+
+**Carried over, because the paths are byte-identical to `fb5dede`:** all code, tooling, config and test results of section 7 (fresh cache-bypassed `pnpm check`, `pnpm test`, `pnpm build` with both mobile gates, config test, Playwright, mobile Jest on five seeds, mutation experiments, lint probes). **Rerun at the final QA head:** `pnpm check`, mobile Jest, both secret scans, size, forbidden-path and `git diff --check`, and `prettier --check` on the changed docs (results in the PR comment). The 013a-ownership matrix and findings are unchanged.
