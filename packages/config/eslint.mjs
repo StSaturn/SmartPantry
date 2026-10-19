@@ -115,9 +115,17 @@ const mobileSyntaxAll = [...mobileSyntax.env, ...mobileSyntax.fontScaling, ...mo
 const cacheSyntax = {
   directories: [
     {
-      selector: "MemberExpression[object.name='Paths'][property.name=/^(document|bundle)$/]",
+      // Only the literal `Paths.cache` is allowed: computed access (`Paths["document"]`, `Paths[k]`)
+      // and `Paths.document` / `Paths.bundle` are all refused.
+      selector:
+        "MemberExpression[object.name='Paths']:not([computed=false][property.name='cache'])",
       message:
         "Saved data lives in Paths.cache only (excluded from backup); never document or bundle.",
+    },
+    {
+      // Aliasing or destructuring the object (`const P = Paths`, `const { document } = Paths`).
+      selector: ":not(MemberExpression, ImportSpecifier) > Identifier[name='Paths']",
+      message: "Use Paths.cache directly; never alias or destructure Paths.",
     },
   ],
   console: [
@@ -128,12 +136,9 @@ const cacheSyntax = {
   ],
   clock: [
     {
-      selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']",
-      message:
-        "Read time through the injected Clock (src/cache/native-bindings.ts binds the default).",
-    },
-    {
-      selector: "NewExpression[callee.name='Date']",
+      // Any mention of Date (Date.now, Date["now"], globalThis.Date.now, new Date, aliases) or
+      // performance (performance.now, globalThis.performance), as an identifier or a string key.
+      selector: "Identifier[name=/^(Date|performance)$/], Literal[value=/^(Date|performance)$/]",
       message:
         "Read time through the injected Clock (src/cache/native-bindings.ts binds the default).",
     },
