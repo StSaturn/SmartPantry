@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { checkSourceMap } from "../scripts/bundle-check.cjs";
 import {
+  checkMergedManifestEntries,
   checkMergedPermissions,
   checkNativeConfig,
   REQUIRED_BLOCKED_ANDROID_PERMISSIONS,
@@ -66,7 +67,10 @@ const goodConfig = () => ({
       },
     },
   } as Record<string, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
-  plugins: [["expo-build-properties", { android: { usesCleartextTraffic: false } }]] as unknown[],
+  plugins: [
+    ["expo-secure-store", { faceIDPermission: false, configureAndroidBackup: true }],
+    ["expo-build-properties", { android: { usesCleartextTraffic: false } }],
+  ] as unknown[],
 });
 
 describe("bundle graph gate (AC22, Q7)", () => {
@@ -161,7 +165,10 @@ describe("native configuration gate (AC23, AC30, Q8)", () => {
     expect(checkNativeConfig(lan, { cleartext: true }).join()).toContain("usesCleartextTraffic");
     const http = goodConfig();
     http.ios.infoPlist.NSAppTransportSecurity = { NSAllowsLocalNetworking: true } as never;
-    http.plugins = [["expo-build-properties", { android: { usesCleartextTraffic: true } }]];
+    http.plugins = [
+      ["expo-secure-store", { faceIDPermission: false, configureAndroidBackup: true }],
+      ["expo-build-properties", { android: { usesCleartextTraffic: true } }],
+    ];
     expect(checkNativeConfig(http, { cleartext: true })).toEqual([]);
   });
   it("fails when a library-added Android permission is not blocked (AC23, F3)", () => {
@@ -231,6 +238,84 @@ describe("native configuration gate (AC23, AC30, Q8)", () => {
       mutate(c);
       expect(checkNativeConfig(c).join()).toContain(word);
     }
+  });
+});
+
+type Cfg = ReturnType<typeof goodConfig> & {
+  android: { allowBackup?: boolean };
+  ios: { infoPlist: Record<string, unknown> };
+};
+
+describe("saved-data cache adds no native configuration (AC23, T013-S6; configuration evidence)", () => {
+  it("passes the expected configuration with the cache dependency present", () => {
+    expect(checkNativeConfig(goodConfig())).toEqual([]);
+  });
+  it.each([
+    ["UIFileSharingEnabled", (c: Cfg) => (c.ios.infoPlist.UIFileSharingEnabled = true)],
+    [
+      "LSSupportsOpeningDocumentsInPlace",
+      (c: Cfg) => (c.ios.infoPlist.LSSupportsOpeningDocumentsInPlace = true),
+    ],
+    ["allowBackup", (c: Cfg) => (c.android.allowBackup = true)],
+    ["expo-file-system", (c: Cfg) => c.plugins.push("expo-file-system")],
+    ["expo-file-system", (c: Cfg) => c.plugins.push(["expo-file-system", {}])],
+    [
+      "configureAndroidBackup",
+      (c: Cfg) => (c.plugins[0] = ["expo-secure-store", { configureAndroidBackup: false }]),
+    ],
+    ["configureAndroidBackup", (c: Cfg) => (c.plugins = c.plugins.slice(1))],
+    [
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+      (c: Cfg) => c.android.permissions.push("android.permission.WRITE_EXTERNAL_STORAGE"),
+    ],
+  ])("fails %s", (word, mutate) => {
+    const c = goodConfig() as Cfg;
+    mutate(c);
+    expect(checkNativeConfig(c).join()).toContain(word);
+  });
+});
+
+describe("merged manifest providers and queries on a built APK (Not run until a build exists)", () => {
+  const tree = (provider: string, exported: string, action: string) =>
+    [
+      "N: android=http://schemas.android.com/apk/res/android",
+      "  E: manifest (line=2)",
+      "    E: queries (line=10)",
+      "      E: intent (line=11)",
+      "        E: action (line=12)",
+      `          A: android:name(0x01010003)="${action}" (Raw: "${action}")`,
+      "    E: application (line=20)",
+      "      E: provider (line=30)",
+      `        A: android:name(0x01010003)="${provider}" (Raw: "${provider}")`,
+      `        A: android:exported(0x01010010)=(type 0x12)${exported}`,
+    ].join("\n");
+  it("passes the file library's non-exported provider and its two query actions", () => {
+    expect(
+      checkMergedManifestEntries(
+        tree("expo.modules.filesystem.FileSystemFileProvider", "0x0", "android.intent.action.VIEW"),
+      ),
+    ).toEqual([]);
+  });
+  it("fails an unknown provider, an exported provider and an unknown queries action", () => {
+    expect(
+      checkMergedManifestEntries(
+        tree("com.other.Provider", "0x0", "android.intent.action.VIEW"),
+      ).join(),
+    ).toContain("com.other.Provider");
+    expect(
+      checkMergedManifestEntries(
+        tree(
+          "expo.modules.filesystem.FileSystemFileProvider",
+          "0xffffffff",
+          "android.intent.action.VIEW",
+        ),
+      ).join(),
+    ).toContain("exported");
+    expect(
+      checkMergedManifestEntries(
+        tree("expo.modules.filesystem.FileSystemFileProvider", "0x0", "android.intent.action.SEND"),
+      ).join(),
+    ).toContain("android.intent.action.SEND");
   });
 });
 

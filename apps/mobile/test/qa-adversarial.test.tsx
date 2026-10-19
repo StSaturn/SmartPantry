@@ -334,7 +334,7 @@ describe("QA: API client races", () => {
   it("a renewed token that is refused again keeps the credentials and does not refresh twice", async () => {
     const t = apiSetup([expired(), expired()]);
     const e = await t.api.pantry.list().catch((x: unknown) => x);
-    expect(mapApiError(e)).toEqual({ kind: "unknown" });
+    expect(mapApiError(e)).toEqual({ kind: "rejected" });
     expect(t.refresh).toHaveBeenCalledTimes(1);
     expect(t.lost).not.toHaveBeenCalled();
     expect(t.fetchImpl).toHaveBeenCalledTimes(2);

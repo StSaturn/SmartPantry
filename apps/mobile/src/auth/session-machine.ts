@@ -50,7 +50,9 @@ export type SessionEffect =
   | { type: "signIn"; provider: Provider; epoch: number }
   | { type: "bootstrap"; epoch: number }
   | { type: "signOut"; epoch: number }
-  | { type: "purge" };
+  | { type: "purge" }
+  /** Task 013: hide and delete saved data. `all` also deletes the binding record; `snapshots` keeps it. */
+  | { type: "purgeSnapshots"; scope: "all" | "snapshots" };
 
 export const initialMachine: Machine = { state: { tag: "booting" }, epoch: 0 };
 
@@ -73,7 +75,13 @@ export function reduce(machine: Machine, event: SessionEvent): Step {
       const r = event.result;
       if (r.kind === "session") return to(machine, { tag: "ready" });
       if (r.kind === "offline") return to(machine, { tag: "offline-at-launch" });
-      return to(machine, { tag: "signed-out", reason: r.kind === "expired" ? "expired" : "none" });
+      if (r.kind === "expired") {
+        // Credentials are already gone (the library removed them); the saved data and its key must go too.
+        return to(machine, { tag: "signed-out", reason: "expired" }, [
+          { type: "purgeSnapshots", scope: "all" },
+        ]);
+      }
+      return to(machine, { tag: "signed-out", reason: "none" });
     }
     case "RETRY_LAUNCH":
       return state.tag === "offline-at-launch"
@@ -113,7 +121,10 @@ export function reduce(machine: Machine, event: SessionEvent): Step {
         ? to(machine, { tag: "setting-up" }, [{ type: "bootstrap", epoch }])
         : stay(machine);
     case "READ_DENIED":
-      return state.tag === "ready" ? to(machine, { tag: "needs-setup" }) : stay(machine);
+      // The session is kept (Task 012); only saved data is purged, and the binding waits for the next bootstrap.
+      return state.tag === "ready"
+        ? to(machine, { tag: "needs-setup" }, [{ type: "purgeSnapshots", scope: "snapshots" }])
+        : stay(machine);
     case "SESSION_ENDED":
       return state.tag === "ready" || state.tag === "setting-up" || state.tag === "needs-setup"
         ? {

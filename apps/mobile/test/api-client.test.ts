@@ -87,13 +87,13 @@ describe("api client", () => {
       refresh: async () => ({ kind: "token", token: "old-token" }),
     });
     const e1 = await same.api.pantry.list().catch((x: unknown) => x);
-    expect(mapApiError(e1)).toEqual({ kind: "unknown" });
+    expect(mapApiError(e1)).toEqual({ kind: "rejected" });
     expect(same.fetchImpl).toHaveBeenCalledTimes(1);
     expect(same.lost).not.toHaveBeenCalled();
 
     const twice = setup([unauthorized(), unauthorized()]);
     const e2 = await twice.api.pantry.list().catch((x: unknown) => x);
-    expect(mapApiError(e2)).toEqual({ kind: "unknown" });
+    expect(mapApiError(e2)).toEqual({ kind: "rejected" });
     expect(twice.fetchImpl).toHaveBeenCalledTimes(2);
     expect(twice.lost).not.toHaveBeenCalled();
     expect(twice.refresh).toHaveBeenCalledTimes(1);
@@ -202,5 +202,79 @@ describe("AC9: the network surface is the allow-list", () => {
     await t.api.suggestions.list();
     expect(decodeURIComponent(new URL(t.calls[0]!.url).search)).toContain('{"0":{}}');
     expect(decodeURIComponent(new URL(t.calls[1]!.url).search)).toContain('{"0":{}}');
+  });
+});
+
+describe("request deadline (T013-D4, QA-8)", () => {
+  const never = () => new Promise<Response>(() => undefined);
+  function timed(
+    fetchImpl: (i: string | URL | Request, init?: RequestInit) => Promise<Response>,
+    tokens: Partial<TokenSource> = {},
+  ) {
+    const lost = jest.fn();
+    const source: TokenSource = {
+      getAccessToken: async () => "t",
+      refresh: async () => ({ kind: "token", token: "t2" }),
+      onSessionLost: lost,
+      ...tokens,
+    };
+    const api = createAllowedApi(createApiClient("http://localhost:3000", source, fetchImpl));
+    return { api, lost };
+  }
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("14 999 ms succeeds; 15 000 ms ends as No connection", async () => {
+    const ok200 = timed(() => new Promise((r) => setTimeout(() => r(json(200, ok([]))), 14_999)));
+    const p1 = ok200.api.pantry.list();
+    await jest.advanceTimersByTimeAsync(14_999);
+    await expect(p1).resolves.toEqual([]);
+
+    const slow = timed(() => new Promise((r) => setTimeout(() => r(json(200, ok([]))), 15_000)));
+    const p2 = slow.api.pantry.list().catch((x: unknown) => x);
+    await jest.advanceTimersByTimeAsync(15_000);
+    expect(mapApiError(await p2)).toEqual({ kind: "offline" });
+  });
+  it("a fetch that ignores abort still ends, and the request is aborted", async () => {
+    let signal: AbortSignal | undefined;
+    const t = timed((_i, init) => {
+      signal = init?.signal ?? undefined;
+      return never();
+    });
+    const p = t.api.pantry.list().catch((x: unknown) => x);
+    await jest.advanceTimersByTimeAsync(15_000);
+    expect(mapApiError(await p)).toEqual({ kind: "offline" });
+    expect(signal?.aborted).toBe(true);
+  });
+  it("a slow refresh counts toward the same 15 s, and a late refresh dispatches nothing", async () => {
+    let resolveRefresh!: (v: { kind: "refused" }) => void;
+    const t = timed(async () => json(401, err("UNAUTHORIZED", "SESSION_EXPIRED", 401)), {
+      refresh: () => new Promise((r) => (resolveRefresh = r)),
+    });
+    const p = t.api.pantry.list().catch((x: unknown) => x);
+    await jest.advanceTimersByTimeAsync(15_000);
+    expect(mapApiError(await p)).toEqual({ kind: "offline" });
+    resolveRefresh({ kind: "refused" });
+    await jest.advanceTimersByTimeAsync(0);
+    expect(t.lost).not.toHaveBeenCalled();
+  });
+  it("clears the deadline timer on success", async () => {
+    const clear = jest.spyOn(globalThis, "clearTimeout");
+    const t = timed(async () => json(200, ok([])));
+    const p = t.api.pantry.list();
+    await jest.advanceTimersByTimeAsync(5);
+    await p;
+    expect(clear).toHaveBeenCalled();
+    // Nothing is left to fire at the deadline.
+    const before = jest.getTimerCount();
+    await jest.advanceTimersByTimeAsync(15_000);
+    expect(before).toBe(0);
+    clear.mockRestore();
+  });
+  it("applies to every procedure including bootstrap", async () => {
+    const t = timed(() => never());
+    const p = t.api.account.bootstrap().catch((x: unknown) => x);
+    await jest.advanceTimersByTimeAsync(15_000);
+    expect(mapApiError(await p)).toEqual({ kind: "offline" });
   });
 });

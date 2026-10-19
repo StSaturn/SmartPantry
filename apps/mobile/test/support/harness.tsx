@@ -1,7 +1,9 @@
 import { render } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import type { AllowedApi } from "../../src/api/allowed-api";
+import type { AppStateLike } from "../../src/auth/supabase-port";
 import type { AuthPort } from "../../src/auth/ports";
+import { cacheEnv, type CacheEnv } from "./cache-env";
 import { SessionController } from "../../src/auth/session-controller";
 import { RootNavigator } from "../../src/navigation/RootNavigator";
 import { SessionProvider } from "../../src/navigation/session-context";
@@ -22,6 +24,7 @@ export function fakeAuth(over: Partial<AuthPort> = {}): AuthPort {
       separateAccount: false,
     }),
     appleAvailable: async () => false,
+    localIdentity: async () => ({ userId: "synth-user-1" }),
     ...over,
   };
 }
@@ -57,11 +60,21 @@ export async function renderApp(
     api?: Over;
     tokensAllowed?: boolean;
     insets?: { top: number; left: number; right: number; bottom: number };
+    /** Pre-built saved-data stack; defaults to an empty one on fakes. */
+    cache?: CacheEnv;
+    appState?: AppStateLike;
   } = {},
 ) {
   const auth = fakeAuth(opts.auth);
   const { api, mocks } = fakeApi(opts.api);
-  const controller = new SessionController(auth, api);
+  const cache = opts.cache ?? cacheEnv();
+  const controller = new SessionController(auth, api, cache.service);
+  cache.service.attach({
+    tag: () => controller.state.tag,
+    epoch: () => controller.epoch,
+    isReady: () => controller.state.tag === "ready",
+    subscribe: controller.subscribe,
+  });
   const utils = await render(
     <SafeAreaProvider
       initialMetrics={{
@@ -76,6 +89,8 @@ export async function renderApp(
           auth,
           tokensAllowed: opts.tokensAllowed ?? true,
           appVersion: "0.0.0",
+          saved: cache.service,
+          ...(opts.appState ? { appState: opts.appState } : {}),
         }}
       >
         <RootNavigator />
@@ -83,5 +98,5 @@ export async function renderApp(
     </SafeAreaProvider>,
   );
   controller.start();
-  return { ...utils, controller, auth, mocks };
+  return { ...utils, controller, auth, mocks, cache };
 }

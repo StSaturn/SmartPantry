@@ -2,6 +2,8 @@ import { createContext, useContext, useSyncExternalStore, type ReactNode } from 
 import type { AllowedApi } from "../api/allowed-api";
 import type { AccountInfo, AuthPort } from "../auth/ports";
 import type { SessionController } from "../auth/session-controller";
+import type { AppStateLike } from "../auth/supabase-port";
+import type { SavedDataService } from "../cache/service";
 import type { SessionEvent, SessionState } from "../auth/session-machine";
 
 interface SessionContextValue {
@@ -11,6 +13,10 @@ interface SessionContextValue {
   /** False when the API address would send a token over a cleartext LAN: sign-in and calls are blocked. */
   tokensAllowed: boolean;
   appVersion: string;
+  /** Saved-data cache (Task 013). */
+  saved: SavedDataService;
+  /** Test seam for foreground events; defaults to the platform AppState. */
+  appState?: AppStateLike;
 }
 
 const Ctx = createContext<SessionContextValue | null>(null);
