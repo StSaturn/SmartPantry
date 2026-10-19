@@ -1,6 +1,6 @@
 # Task 013: Mobile offline read cache
 
-- Status: **In progress** (Gate 1 Intake passed; Gate 2 Specification PASSED and merged by PR #27 as `6fd2be6`; Gate 3 Design/Architecture PASSED 2026-10-18: independent Technical Lead and QA testability reviews corrected, Portfolio PM audit PASS WITH CHANGES and correction verification PASS, section 3.4 / T013-D15 ruled not a privacy expansion; merged by PR #29 as `07a664992c4d057e4c01e40e553aa5946c2a893b`, `main` CI run 39189818120 success; Gate 4 Implementation AUTHORIZED 2026-10-18 under the standing PM delegation, to use the approved Design, ordered green commits, and stop at the T013-S8 tripwire)
+- Status: **In progress** (Gate 1 Intake passed; Gate 2 Specification PASSED and merged by PR #27 as `6fd2be6`; Gate 3 Design/Architecture PASSED 2026-10-18: independent Technical Lead and QA testability reviews corrected, Portfolio PM audit PASS WITH CHANGES and correction verification PASS, section 3.4 / T013-D15 ruled not a privacy expansion; merged by PR #29 as `07a664992c4d057e4c01e40e553aa5946c2a893b`, `main` CI run 39189818120 success; Gate 4 Implementation AUTHORIZED 2026-10-18 under the standing PM delegation; implementation package built on branch `task-013-implementation` (draft PR) and awaiting Technical Lead code review and Portfolio PM audit; see "Implementation (Gate 4)")
 - Owner: Delivery Lead (Intake); Product/UX Designer (Specification)
 - Related decision/docs: `product/roadmap.md` (Phase 2, P1 "offline cache of pantry and list"), `product/user-stories.md` US-2.5, `product/mvp.md`, `delivery/phase-2-plan.md` (Task 013, Q-OFFLINE, risk "Offline conflicts corrupt quantities", acceptance-journey step 9), `delivery/quality-strategy.md` ("State and failure requirements", Mobile row), `architecture/overview.md` ("Offline and synchronization"), `architecture/security-privacy.md` ("Mobile sessions"), `decisions/0004-mobile-bearer-token-authentication.md` (Accepted), `012-mobile-client-foundation.md` (Closure record, residual risks), `012-design-architecture.md` (session machine, secure store)
 
@@ -852,11 +852,98 @@ Both reviewers were read-only subagents with no part in drafting. One consolidat
 
 QA testability sign-off on the corrected text: the Portfolio PM audit of head `0ccdb0e9e9273a854983f4d921575df490529ce3` verified that all TL-1 to TL-14 and QA-1 to QA-18 corrections were applied (the reviewers were not re-run after the single correction pass, per the process). Gate 3 is **NOT passed**: it awaits only the Portfolio PM's verification of the audit's PM-1/PM-2 correction pass (see "Gate 3 Portfolio PM audit").
 
+## Implementation (Gate 4, Client Engineer, 2026-10-18)
+
+Built exactly the approved Design on branch `task-013-implementation` from `main` `779838c6ec098420740a831c05908a86944d83aa`, as ordered green commits (`pnpm check`, the mobile tests and the type check were green at each). Draft PR; the final head, PR number and CI run IDs are in the PR comment (a record inside this file would change the head). Authority: the standing PM delegation (Gate 3 passed). No schema, API, server, web, `packages/api`, `packages/domain`, `packages/database` or migration change (`git diff --name-only origin/main` shows no such path); migration 0011 free, no contract owner; no provider setup, account, credential or release; no session injector or auth bypass exists. **All evidence below is unit/component/configuration evidence on fake ports and a fake clock, NOT device evidence. A real signed-in offline run is Not run.**
+
+### Commits (Design section 11 order)
+
+| # | Content | Note |
+| --- | --- | --- |
+| 1+2 | Ports, `policy.ts`, `codec.ts`, `snapshot-store.ts`, fakes, tests | Design steps 1 and 2 landed together |
+| 3 | `service.ts`, binding store, read-only `peekItem`, `AuthPort.localIdentity`, `BINDING_KEY` in `purgeAll` | |
+| 4 | `purgeSnapshots` machine effect on `RESTORED expired` and `READ_DENIED`; controller `bind`, purge and sign-out folding; lifecycle tests | **T013-S8 checkpoint taken here** |
+| 5 | `rejected` failure kind; 15 s request deadline | |
+| 6+7 | `useResource` options, `useSavedResource`, `SavedBanner`, `use-saved-clock`, screens, offline-launch tabs, native bindings, wiring | Design steps 6 and 7 share `ResourceView` and the service, so they landed together |
+| 8 | ESLint guards, native-configuration gate assertions, failure-table, privacy, adapter and accessibility tests | |
+| 9 | Docs (this section, README, Proposed ADR 0005, `security-privacy.md` bullet, `status.md`), the secret-scan record | |
+
+### T013-S8 tripwire (binding; counts production code only, tests excluded)
+
+- Checkpoint after commit 4 (production, `apps/mobile/src`): 723 added lines in 11 files, against about 1 200 lines and about 30 files; remaining work at the time was the UI, navigation and native-binding steps.
+- Final: `git diff origin/main` over `apps/mobile/src` and `App.tsx` adds **1 355 raw lines in 27 files** (1 181 code lines; 92 comment lines and 82 blank lines excluded), plus about 130 lines in the gate scripts and `packages/config/eslint.mjs`; with `package.json`, `pnpm-lock.yaml` (3 lines) and the gate and lint files the production-side file count is about 33.
+- **Disclosed judgment for the Technical Lead:** by code lines (1 181) the "about 1 200" limit is not exceeded; by raw added lines (1 355, formatting-wrapped by Prettier) and by total non-test files (about 33) it is about 13 percent over line count and 3 files over, if tooling files count. Every file is named in Design section 11 (the one extra file, `derive-view.ts`, was folded into `use-saved-resource.ts`); there is exactly one new storage module (`src/cache/`), no second storage module, and no work outside the Design list. The Client Engineer did not stop because the limit is stated as "about" and the measured code lines are inside it; the fresh Technical Lead review is asked to rule on this explicitly. If the ruling is that S8 fired, the slice split is: (A) `src/cache` + binding + lifecycle (commits 1 to 4), (B) rejected kind + deadline (5), (C) UI + offline-launch navigation (6, 7), (D) gate and lint (8); each is already a green commit boundary.
+
+### Task 012 file changes (Design section 11 list, diffed)
+
+`api/errors.ts` (`rejected` kind), `api/client.ts` (`requestTimeoutMs`, default 15 000 ms, whole-call deadline with abort and race, a late refresh result changes nothing), `auth/ports.ts` and `auth/supabase-port.ts` (`localIdentity`), `auth/secure-chunk-store.ts` (`BINDING_KEY` deleted by `purgeAll`, read-only `peekItem`), new `auth/binding-store.ts`, `auth/session-machine.ts` (`purgeSnapshots` effect on exactly two transitions), `auth/session-controller.ts` (optional third constructor argument, bind and purge folding), `app-wiring.ts` (service, startup `sweep()` before `controller.start()`), `navigation/RootNavigator.tsx` and `session-context.tsx`, `features/use-resource.ts` (options bag, user-initiated reload), `features/ResourceView.tsx`, the three screens, `package.json` and `pnpm-lock.yaml` (direct `expo-file-system ~58.0.9`; the lockfile gained 3 lines, no new package), `scripts/native-config-check.cjs`, `scripts/check-merged-manifest.mjs`, `scripts/gates.d.ts`, `packages/config/eslint.mjs`. Existing tests changed: `api-client.test.ts` and `qa-adversarial.test.tsx` (`SessionRejectedError` now maps to `rejected`; new deadline tests), `session-machine.test.ts` and `harness.tsx` (fake `localIdentity`), `chunk-store.test.ts`, `supabase-adapter.test.ts`, `wiring.test.ts`, `corrections.test.tsx` (wiring shape), `guards.test.ts`, `packages/config/test/mobile-lint.test.mjs`. No Task 012 wording or behavior assertion for loading, empty, error, offline, denied or expired states changed. Intended behavior changes: the 15 s deadline now also covers `account.bootstrap` (a hung bootstrap ends as an offline setup failure whose retry is idempotent); a response that cannot produce rows is now a plain `unknown` failure before it reaches `ViewBoundary` (same text and Retry as before).
+
+### Entry conditions of Design section 4.1
+
+- (a) Autolinking: `expo-modules-autolinking resolve` lists `expo-file-system` for Android and iOS both with the new direct dependency and in the main checkout without it (it was already autolinked through `expo`), so adding the dependency changes `package.json` only; the library's own manifest (non-exported FileProvider, `<queries>` for `OPEN_DOCUMENT_TREE` and `VIEW */*`, storage permissions with `maxSdkVersion` 32) is unchanged by this task. The two storage permissions are in `blockedPermissions` already. Its config plugin is not added; a gate assertion enforces that.
+- (b) `checkMergedManifestEntries` (and `check-merged-manifest.mjs` on an APK) asserts that every merged provider is the non-exported `FileSystemFileProvider` and every `<queries>` action is one of the two the library declares; it is tested on text fixtures only. **Not run on a built APK** (no build exists); the first build must reconcile the allow-list, and any other provider or query STOPS (T013-S6).
+
+### Native-configuration gate assertions (AC23, configuration evidence)
+
+Unchanged permission and Info.plist allow-lists (any new key fails). New: the `expo-file-system` plugin must be absent; `expo-secure-store` must keep `configureAndroidBackup: true`; `android.allowBackup: true` fails; negative fixtures for `UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`, a storage permission, a disabled backup option and the `expo-file-system` plugin all fail (`test/guards.test.ts`). The adapter-wiring test (`test/cache-native-bindings.test.ts`, against mocks) proves files go to `Paths.cache/sp-cache-v1` and never `Paths.document` or `Paths.bundle`; the ESLint guards (Node test in `packages/config`) forbid `expo-file-system` outside `src/cache/native-bindings.ts`, those two path members, `console`, `Date.now()`, `new Date()` and `@smartpantry/domain` inside `src/cache`. `pnpm build` ran both mobile gates green (bundle graph and native configuration).
+
+### Draft traceability matrix (every row: unit/component/configuration evidence, NOT device evidence; QA owns the final matrix)
+
+| AC | Evidence (test files under `apps/mobile/test/` unless stated) | Type |
+| --- | --- | --- |
+| AC1 | `saved-views` (AC1, per-view independence), `saved-failure-table` (offline row) | Component |
+| AC2 | `saved-launch` (zero calls on all four procedures, no Account, Suggestions No connection, both-ineligible OfflineLaunch), `saved-expiry` (no call after 20 s) | Component |
+| AC3 | `saved-failure-table` (one test per row), `derive-view`, `api-client` (rejected mapping, deadline rows) | Component, unit |
+| AC4 | `cache-policy` (age table, exact strings, forbidden words), `saved-views`, `saved-accessibility` | Unit, component |
+| AC5 | `saved-views` (replace, removed item gone, unshowable response not saved), `cache-service`, `cache-store` | Component, unit |
+| AC6 | `saved-views` (still offline status, server error alert, announcements, loading during attempt) | Component |
+| AC7, AC8 | `saved-views`, `saved-launch`, `saved-failure-table` | Component |
+| AC9 | `saved-views` (pending shows loading, no banner), `derive-view` | Component, unit |
+| AC10 | `saved-views` (identical rows live vs snapshot), `cache-privacy` source scan (no domain import), lint test | Component, unit |
+| AC11 | `saved-views` (control inventory, no bootstrap call) | Component |
+| AC12 | `saved-views` (plaintext given to `seal` and the file set contain no Suggestions payload) | Component |
+| AC13 | `saved-launch` (success keeps the same tabs mounted and replaces the snapshot, still offline, refused renewal purges) | Component. R-012-22 cooldown: Not run |
+| AC14 | `saved-expiry` (timer-only flip at 7 d + 1 ms, 7 d exactly shown, late timer, foreground, backward clock), `cache-policy` (`nextWakeMs` exact +1 ms), `cache-service` | Component, unit |
+| AC15 | `cache-lifecycle` (reducer effect table; each controller path; `purged:false`; failed snapshot purge retried once then incomplete) | Unit |
+| AC16 | `cache-lifecycle`, `saved-failure-table` (`NO_HOUSEHOLD`) | Unit, component |
+| AC17, AC18 | `cache-service` (two users, two households, delayed purge, no id or email in the record) | Unit |
+| AC19 | `cache-service`, `saved-launch` (unreadable identity, locked keystore, absent binding, provable mismatch), `supabase-adapter` (real supabase-js: `localIdentity` after a retryable refresh failure; null for removed, user-less, over-long and locked) | Unit, component |
+| AC20 | `cache-store`, `cache-codec` (random bytes, truncated, tampered, wrong key, other view, other tags, future and old version, failed validation, oversize by size) | Unit |
+| AC21 | `cache-store` (1 048 576 saved, 1 048 577 refused and the older file removed; read cap 1 398 140), `cache-policy`, `cache-service` (per-view age) | Unit |
+| AC22 | `cache-policy`, `cache-store`, `saved-expiry` (-300 000 ms eligible, -300 001 ms untrusted) | Unit, component |
+| AC23 | `guards` (gate assertions and fixtures), `cache-native-bindings` (cache directory only), `packages/config` Node test (lint guards). Backup exclusion on a device: **Not run** | Configuration, unit |
+| AC24 | `cache-service` (sign-out, user switch, purge racing a load; newest-load-only), `saved-views` (newest request displayed and saved), `cache-lifecycle` | Unit, component |
+| AC25 | `cache-privacy` (console, error-reporter and rejection sinks over every path with synthetic markers, including the key material; a deliberately failing fixture proves the capture fires), `node apps/mobile/scripts/secret-scan.mjs`, source scan of `src/cache` | Unit |
+| AC26 | `saved-accessibility` (polite status banner with a text mark, alert role, 44 pt targets, labels, tree order banner then controls then items, no truncation or fixed height, token contrast). Manual VoiceOver and TalkBack: R8, Not run | Component |
+| AC27 | This matrix. No file under `src/` exports a session injector or setter used outside tests (review item for QA) | Review |
+| AC28 | `pnpm check`, `pnpm test`, `pnpm build` (both mobile gates), Playwright 23 passed, no path under the server and web directories in the diff | Configuration |
+
+### Assumptions and deviations (for the reviewers)
+
+1. The banner reuses the existing `Message` "notice" kind, so its text mark is "Note:" followed by "Saved on this device." (the Design said a leading "Saved:" mark); the mark is text and the contrast pair is the existing one.
+2. In live mode the saved view shows both Refresh and Retry (the Design's AC1 asks for Retry; Refresh stays as in Task 012). At offline launch both become "Try to reconnect".
+3. `useSavedResource` computes the display with `deriveView`, exported from the same file; the offline-launch coordinator lives in `SavedDataService` (`attach`, `prepareLaunch`, `launchView`, `isReconnecting`) rather than a separate `LaunchSaved` class.
+4. The AC24 display race is proven with `renderHook` and two deferred loads (the UI offers no way to start two loads), and the disk side in `cache-service`.
+5. The exact-expiry timer is proven by the pure `nextWakeMs` table and by a component test in which only timer advancement flips the view (the clock is a manual fake moved together with the fake timers, so the boundary is exact on the clock); a spy on armed delays was not used.
+6. `systemClock` and the date formatter use `Date` only in `src/cache/native-bindings.ts`, the one place the lint guard allows.
+7. The 15 s deadline is a constructor option (`requestTimeoutMs`) defaulting to 15 000 ms.
+8. The startup `sweep()` reads the binding record first; an unreadable keystore (`unavailable`) only removes temp files.
+9. The merged-manifest provider allow-list is a first guess from the library's own manifest, to be reconciled at the first build.
+
+### Not run (recorded, never a pass)
+
+Real signed-in offline run on a simulator, emulator or device (no real session exists); backup exclusion and iPhone-to-iPhone migration on a device (R-013-14, R-013-20); native file system and AES behavior including Hermes (R-013-17); the merged-APK provider and queries check; VoiceOver and TalkBack (R8); the R-012-22 cooldown reproduction; Hosted Verification (N/A, T013-D13; the new 15 s deadline and the `rejected` kind change real transport that was only checked with a stub `fetch`). US-2.5 and Phase 2 journey step 9 stay open.
+
+### Local evidence (run at the commit named in the PR comment)
+
+`pnpm check` green; `pnpm test` green (domain 427, database 159, api 508 + 1 skipped, web 304, config Node test 10, mobile 31 suites and 422 tests); `pnpm build` green including the bundle-graph and native-configuration gates; `pnpm --filter @smartpantry/mobile test` 31 suites and 422 tests; `pnpm --filter @smartpantry/config test` 10 of 10; `pnpm --filter @smartpantry/web e2e` 23 passed; `node apps/mobile/scripts/secret-scan.mjs` clean. The final-head repeat of these is in the PR comment.
+
 ## Delivery record
 
 - Gate 3 (2026-10-18): Design/Architecture drafted by the Technical Lead from `main` `103ed039335b7a3da021a7b8298111f68b740cac` (section "Design/Architecture (Gate 3)"). Independent Technical Lead design review and independent QA testability review: both completed (PASS WITH CHANGES), all corrections applied and Portfolio PM-verified. Portfolio PM audit 2026-10-18 of head `0ccdb0e9e9273a854983f4d921575df490529ce3` (PR run 39119151805 success): PASS WITH CHANGES; explicit ruling on section 3.4 / T013-D15: NOT a privacy expansion, no founder decision required. Gate 3 awaits only verification of the PM-1/PM-2 correction pass; NOT passed yet. Implementation NOT authorized.
 - Gate: 3 Design/Architecture PASSED 2026-10-18 and merged (PR #29, merge commit `07a664992c4d057e4c01e40e553aa5946c2a893b`, `main` CI run 39189818120 success; final head `025153b80e7e3c3eff6e52f2bbaf4d068a25cee1`, PR run 39185085913 success; audited head `0ccdb0e` run 39119151805). Gate 4 Implementation AUTHORIZED, not started in this change. Earlier: Gate 2 Specification PASSED and merged (PR #27, merge commit `6fd2be6a0fdd7bcd41575b1daed4f73931fd0483`, `main` run 39116298097). Gate 1 Intake PASSED 2026-10-18 (history below). No schema, API, server or web change; real signed-in device evidence Not run.
 - Roles held: Delivery Lead (Intake author). Product/UX Designer: this Specification session. Technical Lead Gate 1 approver: a fresh independent session. Technical Lead Gate 2 approver: a fresh independent session that did not write the Specification (PASS WITH CHANGES, "Gate 2 review" below). Gate 3: Technical Lead (design author session); independent Technical Lead design reviewer (fresh session, TL-1..14) and independent QA testability reviewer (fresh session, QA-1..18), neither of which wrote the design. Portfolio PM: Gate 1 audit of PR #26; Gate 2 audit of head `7383bb3` PASS WITH CHANGES; Gate 3 audit of head `0ccdb0e` PASS WITH CHANGES. Engineers, Release Manager: not assigned.
+- Gate 4 (2026-10-18): Implementation by the Client Engineer session on `task-013-implementation` from `779838c6ec098420740a831c05908a86944d83aa`; see "Implementation (Gate 4)" (commits, tripwire disclosure, draft traceability matrix, assumptions, Not run). Independent Technical Lead code review and its single correction pass, then the Portfolio PM audit, follow; the head, PR and run IDs are in the PR comment. Independent QA has not started.
 - Locks: migration none (0011 free, not reserved); API contract owner none.
 - Migration class and delegation: not applicable (no migration; any migration fires T013-S1). Development migration approval: not delegated and not needed.
 - Decisions: T013-D1 and T013-D2 founder-approved 2026-10-18 exactly as recorded in the Specification; T013-D3 to T013-D13 ordinary choices with documented defaults (T013-D9 and T013-D10 as amended by the Portfolio PM audit).
