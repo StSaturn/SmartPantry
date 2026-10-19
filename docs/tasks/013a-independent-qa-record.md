@@ -1,0 +1,127 @@
+# Task 013 slice 013a: Independent QA record (Gate 5, scoped)
+
+- Date: 2026-10-19
+- Owner: Independent QA Engineer (fresh session; did not write or review the 013a code, Design or Specification).
+- Approver: a separate Technical Lead or second QA session (not yet recorded; this record is the owner's evidence, the owner never approves its own gate).
+- **Commit under test:** `6140ea9fc3fcba35901e582c2e3fa716cc3c50f7` (PR #34, branch `task-013a-foundation`, base `main` `d6571d063ac827eac9ef442a67d77da9ec948f6f`). PR run 39218315149: success.
+- QA branch `task-013a-qa` (cut from the commit under test), draft PR with base `task-013a-foundation`. It adds this record, the `status.md` gate-log row and one QA-authored test file. **No product code was modified.**
+- Evidence type for every row below: **unit/component/configuration evidence on fake ports and a fake clock, NOT device evidence.** A real signed-in offline run, backup exclusion on a device, native file and AES behavior (Hermes) and the merged-APK provider/queries check are **Not run**. No session injector or auth bypass was added. US-2.5 and Phase 2 journey step 9 stay open.
+
+## Verdict
+
+**PASS** for slice 013a at `6140ea9fc3fcba35901e582c2e3fa716cc3c50f7`: no Critical, High or Medium finding; one Low and several Info findings logged (below); no product-code change required. Gate 5 is complete only with the approver's recorded review (pending). 013a closes AC15 to AC18 and AC20 to AC23 on unit/configuration evidence; every display clause is 013b's.
+
+## 1. Fresh run at the commit under test (cache bypassed)
+
+All run from a clean worktree at `6140ea9`, `TURBO_FORCE=true` (logs show "cache bypass, force executing"; `0 cached`).
+
+| Check | Result |
+| --- | --- |
+| `pnpm install --frozen-lockfile` | pass |
+| `pnpm check` (lint, typecheck of 5 packages, format) | pass |
+| `pnpm test` | pass: domain 427, database 159, api 508 (1 skipped), web 304, mobile 358; 6 tasks, 0 cached |
+| `pnpm build` (web, mobile export, bundle-graph and native-configuration gates) | pass: "2 source maps, no server-only modules, native config within allow-list" |
+| Mobile Jest `--randomize`, seeds 1, 7, 42, 1234, 99999 | 25 suites / 358 tests pass on each seed |
+| `pnpm --filter @smartpantry/config test` | pass |
+| `pnpm --filter @smartpantry/web e2e` (Playwright) | 23 passed |
+| `node apps/mobile/scripts/secret-scan.mjs` | clean (123 files) |
+| Secret scan, roots `docs packages .github .env.example` | clean (196 files; the implementer's 195 predates the ADR file added in the docs commit) |
+| Secret scan negative control (planted JWT-shaped token and e-mail in a tracked scratch file) | exit 1, both reported (file removed) |
+| Size (task file section 9 command, base `d6571d0`) | **18 files, 1,068 lines** (stop 1,175): matches |
+| `git diff --check` | clean |
+| Forbidden paths (`packages/api`, `packages/domain`, `packages/database`, `apps/web`, migrations) | none touched; 0011 free |
+| Docs touched | only the task file, `status.md`, `security-privacy.md`, ADR 0005 (`apps/mobile/README.md` and `pnpm-lock.yaml` are the other non-code paths); no bulk reformat |
+| Screens | no file under `src/features`, `src/navigation`, `src/screens` or `App.tsx` changed; no consumer of `SavedDataService` outside `src/cache`, `app-wiring.ts` and the auth controller; `saveIfCurrent` has no caller outside `src/cache`. 013a shows nothing and saves nothing |
+| Task 012 mobile suites | unchanged: the only deleted test lines are two fixture lines in `guards.test.ts` (`goodConfig` gains the secure-store plugin); no assertion removed |
+
+At the QA head (`task-013a-qa`): `pnpm check` pass; mobile Jest 26 suites / 423 tests pass on seeds 3, 2024 and unseeded.
+
+## 2. QA-authored probes (`apps/mobile/test/qa-013a-probes.test.ts`, 66 tests)
+
+Boundary: 7 d exactly eligible and +1 ms expired on the disk-read and peek paths with file deletion; 5 min backward eligible and "just now", +1 ms untrusted and purged with no resurrection when the clock returns; far-forward fails closed; age-label bucket edges (59,999 ms, 60,000 ms, 3,599,999 ms, 1 day); banner never uses "current/latest/up to date/live/synced"; the "more than a day old" line starts at exactly 24 h; a scheduler driven only by `nextWakeMs` first observes expiry at exactly +1 ms.
+Size: an envelope of exactly 1 MiB saves, +1 byte is not saved and removes the older copy; multi-byte text is counted in UTF-8 bytes; an oversize file is discarded without being read; one file per view, no temp survivors.
+Corruption: random bytes, empty, tampered, cross-view file, truncated; and 13 correctly sealed but invalid envelopes (future, older and string versions, wrong and unknown view, missing tags, foreign user and household tags, bad `savedAt`, bad payloads) with a positive control; `decodeEnvelope` never throws.
+Separation: user B never reads user A (also when the purge fails); household H2 rotates the key and H1 does not come back; same user and household keeps data; tag-rewritten binding rejected; no identifier, e-mail, item name in clear in files or the binding record.
+Fail closed: unreadable or throwing identity hides without purging and recovers; locked keystore hides and does not sweep; absent binding sweeps orphans; sweep keeps eligible and removes expired and temp files; bind refuses when not current or identity unreadable; a sign-out landing during bind removes the new binding.
+Race and purge failure: purge during an in-flight save leaves nothing; epoch change, not-ready, older sequence and a token from a previous user write nothing; another view's load does not invalidate a token; purge failure is reported false, hidden at once and retried at the next bind; a failed write leaves no temp or snapshot.
+Controller: `READ_DENIED` keeps the binding byte-identical (key and tags), does not call the credential purge, a same-household retry keeps it, a different household rotates the key, then `SESSION_ENDED` removes it; sign-out with a rejecting or failing network and with a failing cache purge or binding delete is `signed-out-incomplete` or `signed-out-offline` as applicable and the data is gone; `RESTORED` expired purges files and binding; a rejecting cache purge does not block signed-out; leftover data of a previous user is purged at the next user's bind; expired and failed bootstraps do not bind.
+
+### Review of the QA-authored tests (separate fresh read-only subagent; recorded before the tests count)
+
+First review: ACCEPT WITH CHANGES (one High: a test named as a purge assertion stubbed the purge to throw; Medium: a near-vacuous plaintext check, an unproven in-flight write, a misleading name, a bootstrap test that could not fail; Low: weak `not.toBe`, missing literal and positive controls). All nine were fixed in commit `4d8e9c3`; re-review result is recorded in section 6.
+
+### Mutation experiments (each applied to product code, whole mobile suite run, then reverted; the tree was clean afterwards)
+
+28 mutants. 27 killed, 1 equivalent (M3).
+
+| Mutant | Killed by |
+| --- | --- |
+| M1 7 d exactly treated expired | cache-policy, cache-service, cache-store, QA |
+| M2 backward tolerance made strict | cache-policy, cache-service, cache-store, QA |
+| M3 `nextWakeMs` without the `+1` | **survived: equivalent mutant** (`Math.max(1, ...)` yields 1 ms either way; a scheduler test now pins the observable behavior) |
+| M4 unreadable identity purges | cache-service, QA |
+| M5 `READ_DENIED` purges scope `all` | cache-lifecycle, QA |
+| M6 `RESTORED` expired no purge | cache-lifecycle, QA |
+| M7 / M7b size bound off by one / older copy kept on too-large | cache-store, cache-service, QA |
+| M8, M8b, M8c household in AAD and tag check / household tag check / user tag check removed | QA only |
+| M9 sign-out ignores cache purge result | cache-lifecycle, QA |
+| M10 purge does not bump generation | cache-service, QA |
+| M11 bind ignores unfinished purge | cache-service, QA |
+| M12, M12b, M12c save ignores epoch / sequence / ready | cache-service, QA |
+| M13 binding not in credential purge | chunk-store |
+| M14 provable user mismatch does not purge | cache-service, QA |
+| M15 bind keeps files on a new household | cache-service, QA |
+| M16 oversize file read | cache-store, QA |
+| M17 corrupt file not deleted | cache-service, cache-store, QA |
+| M18 no post-write currency check in bind | cache-service, QA |
+| M19 sweep with absent binding keeps files | cache-service, cache-store, QA |
+| M20 unbounded local user id | supabase-adapter |
+| M21 `purge(snapshots)` drops the bound user | QA only (survived the implementer suite; killed by a QA test added in response) |
+| M22 reevaluate does not delete the file | cache-service, QA |
+| M23 purge retry dropped | cache-lifecycle, cache-service, cache-store, QA |
+
+Configuration-gate mutations (real `expo config --type introspect` output through `checkNativeConfig`, as `scripts/build.mjs` does): adding the `expo-file-system` plugin, `configureAndroidBackup: false`, and `android.allowBackup: true` each produce the expected problem line; baseline clean. (`guards.test.ts` runs the checker on a fixture, so it does not by itself detect a change to `app.config.ts`; the build gate does.)
+
+ESLint guard probes (temporary files in `src/cache`, removed): caught: `Paths.document`, `Paths.bundle` member access, `console`/`globalThis.console`, `Date.now()`, `new Date`, `@smartpantry/domain`, `expo-file-system` outside `native-bindings.ts`, `node:` and `require`. **Not caught** (QA-F1): `Paths["document"]`, `const { document } = Paths`, aliasing `const P = Paths`, `Date["now"]()`, `globalThis.Date.now()`, `performance.now()`.
+
+## 3. Traceability matrix (013a-owned ACs)
+
+All rows: unit/component/configuration evidence, not device evidence. "QA" = `qa-013a-probes.test.ts`.
+
+| AC | Evidence (test file, group) | Result | Notes |
+| --- | --- | --- | --- |
+| AC15 sign-out and session end | `cache-lifecycle` "reducer effects", "controller purge paths, one row each" (SESSION_ENDED, sign-out reachable and not, `purged:false`, cache purge failure with one retry, expired bootstrap, `RESTORED` expired and none); QA controller group (rejecting network, failing binding delete, rejecting cache purge); mutants M5, M6, M9, M23 | pass | "Reported as incomplete" applies to sign-out only; other paths hide and retry (QA-F3) |
+| AC16 denied, household change, deletion | `cache-lifecycle` ("READ_DENIED purges snapshots, keeps the session and the binding", other household at bootstrap), `cache-service` "binding"; QA READ_DENIED retention (byte-identical binding, no credential purge, key rotates only on a different household, `SESSION_ENDED` then removes it); M5 | pass | Matches ADR 0005 item 7, `security-privacy.md` and the Portfolio PM clarification; display "nothing shown" is 013b's |
+| AC17 user separation | `cache-service` "binding (AC17, AC18, T013-D15)", `cache-store`; QA separation and fail-closed groups; M8c, M14 | pass | Reads return nothing for B even when the purge fails |
+| AC18 household separation | same; QA household H2 and tag-rewrite tests; no identifier in files or record; M8, M8b | pass | Household is compared only at bootstrap (accepted R-013-9) |
+| AC20 corruption and version | `cache-codec` "envelope", `cache-store` "corruption and tampering"; QA 5 byte-level cases and 13 sealed-but-invalid cases; M17 | pass | Never throws, deleted on discovery |
+| AC21 age and size bounds | `cache-policy`, `cache-store` "age bounds", "size bounds", `cache-service` "eligibility"; QA boundary and size groups; M1, M7, M7b, M16 | pass | "Live data still shown" on oversize is 013b's |
+| AC22 clock safety | `cache-policy`, `cache-store`; QA 5-minute and +1 ms probes, far-forward; M2 | pass | "just now" wording is 013b's; label function verified at 59,999 ms |
+| AC23 backup exclusion, app-private | `cache-native-bindings` (cache directory only, `sp-cache-v1`, adapter shapes), `guards` native-configuration assertions, `packages/config` lint test; QA gate mutations and lint probes | pass (configuration) | Asserts: no `expo-file-system` plugin, secure-store backup flag, `allowBackup` not true, `Paths.document`/`bundle` banned. Cannot assert: runtime directory and backup attribute on a device, iOS backup class, merged-APK providers. **Device inspection Not run** |
+| AC19, AC24, AC25, AC27, AC28 | Decision and guard only (`localIdentity`, tags, tri-state read, epoch/sequence guard, `cache-privacy`); QA fail-closed and race groups; secret scans; boundary checks | contribution verified, claim deferred | Not claimed by 013a. AC25/AC28 per-slice prerequisites met: secret scan and capture/source tests pass, gates green, no forbidden path |
+
+Display clauses (AC1 to AC14, AC19, AC24, AC26, and the display halves of AC15, AC16, AC18, AC21, AC22) are explicitly deferred to 013b in the task file section 6, the 013a Implementation record, ADR 0005 item 8, `security-privacy.md` and the README; none is claimed by 013a, and there is no saved-view UI, banner, offline-launch rendering or behavior change to Task 012 screens.
+
+Hosted verification: **N/A** (T013-D13): no schema, API, server or web change, nothing hosted is read or written.
+
+## 4. Findings log
+
+| ID | Severity | Finding | Disposition |
+| --- | --- | --- | --- |
+| QA-F1 | Low | The `src/cache` ESLint directory and clock guards can be bypassed by computed member access, aliasing, destructuring, `globalThis.Date.now()` and `performance.now()` (lists above). Not a behavior defect: the adapter test pins the cache directory and review catches the rest. | Open, for the Client Engineer's single correction pass (tighten selectors or accept as defense in depth); does not block |
+| QA-F2 | Info | Mutant M3 is equivalent (`Math.max(1, ...)`); the `+1` in `nextWakeMs` is redundant but harmless. | No action |
+| QA-F3 | Info | Only sign-out reports a failed snapshot purge as `signed-out-incomplete`; `SESSION_ENDED`, expired bootstrap and `RESTORED` expired hide, retry once and stay silent, as the Task 012 credential purge does. A leftover is removed by the next launch's sweep (binding absent) or the next bind (dirty flag). | Accepted, consistent with AC15 as built and covered by tests |
+| QA-F4 | Info | `RESTORED` `none`, `session`, `offline` purge nothing by design; a previous user's leftover data is purged at the next user's bind. | Accepted, tested |
+| QA-F5 | Info | `guards.test.ts` changes two Task 012 fixture lines (`goodConfig` plugin list); no assertion removed. `guards.test.ts` does not detect an `app.config.ts` regression by itself; the build gate does (verified by mutation). | Accepted |
+| QA-F6 | Info | ADR 0005 is Proposed; its acceptance is the founder's or Portfolio PM's act. | Not a QA gate item |
+| QA-F7 | Info | The real sealed size at 1 MiB plus AES overhead (`MAX_FILE_BYTES`) is checked with a Node cipher, not the native one. | Native AES Not run |
+
+No Critical, High or Medium finding. No product-code change is needed from QA.
+
+## 5. Not run (unchanged by 013a)
+
+Real signed-in offline run; backup exclusion and app-private location on a device; native file system and AES (Hermes); merged-APK provider/queries check on a built APK; VoiceOver and TalkBack (013b); R-012-22 cooldown (013b). US-2.5 and journey step 9 stay open.
+
+## 6. Reviews and completeness check
+
+Filled in below after the fact (QA-test re-review, Release Manager completeness check, QA PR CI).

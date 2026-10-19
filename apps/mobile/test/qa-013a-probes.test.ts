@@ -637,7 +637,7 @@ describe("QA controller paths and READ_DENIED retention (AC15, AC16)", () => {
     await settle();
     expect(b.controller.state).toEqual({ tag: "signed-out", reason: "signed-out-incomplete" });
   });
-  it("renewal refused at restore (expired) purges files, binding and credentials", async () => {
+  it("renewal refused at restore (expired) purges snapshot files and the binding (credentials were already removed by the library)", async () => {
     const env = cacheEnv();
     await bound(env);
     await put(env, "pantry", [item()]);
