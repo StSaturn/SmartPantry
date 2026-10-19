@@ -1,6 +1,6 @@
 # 0005: Mobile offline cache storage and user/household binding
 
-- Status: Proposed (2026-10-18; Task 013 slice 013a Implementation, 2026-10-19). Acceptance is the founder's or the Portfolio PM's recorded act, not this change.
+- Status: **Accepted** 2026-10-19 by the Portfolio PM under the standing delegation, for the already approved semantics (founder decisions T013-D1 and T013-D2; Portfolio PM privacy ruling that the persisted binding record is not a privacy expansion, including its retention on `READ_DENIED`). Proposed 2026-10-18; slice 013a merged 2026-10-19 (PR #34, `759631121a9e0caa889d06d73236ed21678eac79`). Acceptance is of this decision record only: it does not close Task 013, authorize 013b beyond its own go, or authorize any release.
 - Date: 2026-10-18
 - Owners: Technical Lead (Task 013 Design author); Client Engineer (implementation)
 - Task: `../tasks/013-mobile-offline-read-cache.md` (Design sections 3, 4, 5; decisions T013-D14 to T013-D21). Privacy ruling: the Portfolio PM audit of Gate 3 judged the persisted binding record not a privacy expansion.
