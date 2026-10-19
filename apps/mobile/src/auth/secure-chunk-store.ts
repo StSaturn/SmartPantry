@@ -16,6 +16,8 @@ export const AUTH_STORAGE_KEY = "sp.auth.v1";
 export const PKCE_STORAGE_KEY = `${AUTH_STORAGE_KEY}-code-verifier`;
 export const INSTALL_MARKER_KEY = `${AUTH_STORAGE_KEY}.install`;
 export const PROVIDER_HINT_KEY = `${AUTH_STORAGE_KEY}.provider`;
+/** Task 013: one-way user/household tags and the saved-data key. Deleted by every credential purge. */
+export const BINDING_KEY = `${AUTH_STORAGE_KEY}.binding`;
 /** Every library key the client can write. `-user` is reserved by the library and never used here. */
 const LIBRARY_KEYS = [AUTH_STORAGE_KEY, PKCE_STORAGE_KEY, `${AUTH_STORAGE_KEY}-user`];
 
@@ -61,6 +63,8 @@ export interface AuthStorage {
 }
 
 export interface ChunkStore extends AuthStorage {
+  /** Read-only twin of `getItem`: never deletes, never touches `unavailable`; null on any problem. */
+  peekItem(key: string): Promise<string | null>;
   /** Deletes every key in the fixed space, ignoring individual failures. Returns true if all deletes worked. */
   purgeAll(): Promise<boolean>;
   /** True when the last read threw (for example the device is locked). */
@@ -151,6 +155,21 @@ export function createChunkStore(store: SecureStoreLike): ChunkStore {
       }
       return parts.join("");
     },
+    async peekItem(name) {
+      try {
+        const meta = parseMeta(await store.getItemAsync(metaKey(name)));
+        if (!meta) return null;
+        const parts: string[] = [];
+        for (let i = 0; i < meta.count; i++) {
+          const part = await store.getItemAsync(chunkKey(name, meta.slot, i));
+          if (part === null) return null;
+          parts.push(part);
+        }
+        return parts.join("");
+      } catch {
+        return null;
+      }
+    },
     async setItem(name, value) {
       const parts = splitChunks(value);
       const count = parts.length;
@@ -176,7 +195,7 @@ export function createChunkStore(store: SecureStoreLike): ChunkStore {
     async purgeAll() {
       let ok = true;
       for (const name of LIBRARY_KEYS) ok = (await removeAll(name)) && ok;
-      for (const key of [INSTALL_MARKER_KEY, PROVIDER_HINT_KEY]) {
+      for (const key of [INSTALL_MARKER_KEY, PROVIDER_HINT_KEY, BINDING_KEY]) {
         try {
           await store.deleteItemAsync(key);
         } catch {

@@ -57,6 +57,7 @@ const mobileFolderPackages = [
   { name: "@trpc/client", folder: "api" },
   { name: "@supabase/supabase-js", folder: "auth" },
   { name: "expo-secure-store", folder: "auth" },
+  { name: "expo-file-system", folder: "cache" },
 ];
 
 const mobileImports = (folder, { nodeAllowed = false } = {}) => [
@@ -106,6 +107,46 @@ const mobileSyntax = {
       message: "Colors are defined only in src/ui/theme.ts.",
     },
   ],
+};
+
+// Task 013: saved-data cache. Files go to the cache directory only (documented backup exclusion);
+// the cache holds no business rules, reads no clock directly and never writes to a console.
+const mobileSyntaxAll = [...mobileSyntax.env, ...mobileSyntax.fontScaling, ...mobileSyntax.colors];
+const cacheSyntax = {
+  directories: [
+    {
+      // Only the literal `Paths.cache` is allowed: computed access (`Paths["document"]`, `Paths[k]`)
+      // and `Paths.document` / `Paths.bundle` are all refused.
+      selector:
+        "MemberExpression[object.name='Paths']:not([computed=false][property.name='cache'])",
+      message:
+        "Saved data lives in Paths.cache only (excluded from backup); never document or bundle.",
+    },
+    {
+      // Aliasing or destructuring the object (`const P = Paths`, `const { document } = Paths`).
+      selector: ":not(MemberExpression, ImportSpecifier) > Identifier[name='Paths']",
+      message: "Use Paths.cache directly; never alias or destructure Paths.",
+    },
+  ],
+  console: [
+    {
+      selector: "Identifier[name='console']",
+      message: "The cache never logs: no console in src/cache.",
+    },
+  ],
+  clock: [
+    {
+      // Any mention of Date (Date.now, Date["now"], globalThis.Date.now, new Date, aliases) or
+      // performance (performance.now, globalThis.performance), as an identifier or a string key.
+      selector: "Identifier[name=/^(Date|performance)$/], Literal[value=/^(Date|performance)$/]",
+      message:
+        "Read time through the injected Clock (src/cache/native-bindings.ts binds the default).",
+    },
+  ],
+};
+const cacheDomainBan = {
+  name: "@smartpantry/domain",
+  message: "The cache holds no business rules (AC10): never import @smartpantry/domain here.",
 };
 
 export default tseslint.config(
@@ -158,11 +199,43 @@ export default tseslint.config(
     files: ["apps/mobile/**/*.{ts,tsx}"],
     rules: {
       "@typescript-eslint/no-restricted-imports": mobileImports(""),
+      "no-restricted-syntax": ["error", ...mobileSyntaxAll, ...cacheSyntax.directories],
+    },
+  },
+  {
+    files: ["apps/mobile/src/cache/**/*.ts"],
+    ignores: ["apps/mobile/src/cache/native-bindings.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            ...mobileNever,
+            ...mobileTypeOnly,
+            ...mobileFolderOnly("cache-pure", mobileFolderPackages),
+            cacheDomainBan,
+          ],
+          patterns: [{ group: ["node:*"], message: "node: modules are not available in the app." }],
+        },
+      ],
       "no-restricted-syntax": [
         "error",
-        ...mobileSyntax.env,
-        ...mobileSyntax.fontScaling,
-        ...mobileSyntax.colors,
+        ...mobileSyntaxAll,
+        ...cacheSyntax.directories,
+        ...cacheSyntax.console,
+        ...cacheSyntax.clock,
+      ],
+    },
+  },
+  {
+    files: ["apps/mobile/src/cache/native-bindings.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": mobileImports("cache"),
+      "no-restricted-syntax": [
+        "error",
+        ...mobileSyntaxAll,
+        ...cacheSyntax.directories,
+        ...cacheSyntax.console,
       ],
     },
   },

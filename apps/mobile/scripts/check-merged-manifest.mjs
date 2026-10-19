@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 
 const require = createRequire(import.meta.url);
-const { checkMergedPermissions } = require("./native-config-check.cjs");
+const { checkMergedManifestEntries, checkMergedPermissions } = require("./native-config-check.cjs");
 
 function aapt2() {
   const home = process.env.ANDROID_HOME ?? join(process.env.HOME ?? "", "Library/Android/sdk");
@@ -31,8 +31,18 @@ if (text === null) {
   process.exit(2);
 }
 const problems = checkMergedPermissions(text);
+// With a real APK, also check providers and queries (the saved-data cache's file library, Task 013).
+if (args[0] && args[0] !== "--dump") {
+  problems.push(
+    ...checkMergedManifestEntries(
+      execFileSync(aapt2(), ["dump", "xmltree", args[0], "--file", "AndroidManifest.xml"], {
+        encoding: "utf8",
+      }),
+    ),
+  );
+}
 if (problems.length > 0) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log("merged manifest permissions within the allow-list");
+console.log("merged manifest within the allow-list");

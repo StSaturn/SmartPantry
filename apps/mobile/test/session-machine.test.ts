@@ -169,6 +169,7 @@ function fakes(
     refresh: async () => ({ kind: "refused" }),
     accountInfo: async () => null,
     appleAvailable: async () => true,
+    localIdentity: async () => ({ userId: "synth-user-1" }),
     ...over.auth,
   };
   const bootstrap = jest.fn(over.bootstrap ?? (async () => ({ householdId: "h" })));
