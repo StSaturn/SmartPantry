@@ -12,6 +12,9 @@ export interface TokenSource {
   onSessionLost?(): void;
 }
 
+/** T013-D4: a call not finished within 15 seconds ends as No connection. */
+export const REQUEST_TIMEOUT_MS = 15_000;
+
 type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
 /** True when a response carries a tRPC UNAUTHORIZED result (a batch can answer 207, so HTTP 401 alone is not enough). */
@@ -33,7 +36,11 @@ async function isUnauthorized(res: Response): Promise<boolean> {
  * shared refresh and retries once, only if a new token was issued. A refused refresh is terminal
  * (`onSessionLost`); a retryable network failure surfaces as a network error and never signs out.
  */
-export function createAuthedFetch(tokens: TokenSource, fetchImpl: FetchLike = fetch): FetchLike {
+export function createAuthedFetch(
+  tokens: TokenSource,
+  fetchImpl: FetchLike = fetch,
+  requestTimeoutMs: number = REQUEST_TIMEOUT_MS,
+): FetchLike {
   const send = async (
     input: string | URL | Request,
     init: RequestInit | undefined,
@@ -48,7 +55,11 @@ export function createAuthedFetch(tokens: TokenSource, fetchImpl: FetchLike = fe
       throw new NetworkError();
     }
   };
-  return async (input, init) => {
+  const run = async (
+    input: string | URL | Request,
+    init: RequestInit | undefined,
+    timedOut: () => boolean,
+  ) => {
     // A token read that fails for a network reason is No connection, never a signed-out request.
     const token = await tokens.getAccessToken().catch(() => {
       throw new NetworkError();
@@ -56,7 +67,7 @@ export function createAuthedFetch(tokens: TokenSource, fetchImpl: FetchLike = fe
     const first = await send(input, init, token);
     if (token === null || !(await isUnauthorized(first))) return first;
     const renewed = await tokens.refresh();
-    if (renewed.kind === "offline") throw new NetworkError();
+    if (timedOut() || renewed.kind === "offline") throw new NetworkError();
     if (renewed.kind === "refused") {
       tokens.onSessionLost?.();
       return first;
@@ -69,16 +80,39 @@ export function createAuthedFetch(tokens: TokenSource, fetchImpl: FetchLike = fe
     if (await isUnauthorized(second)) throw new SessionRejectedError();
     return second;
   };
+  // One deadline for the whole call (token read, send, refresh, retry). A timeout is No connection,
+  // never an auth rejection, and a result that arrives after it changes nothing.
+  return (input, init) => {
+    let timedOut = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const abort = new AbortController();
+    if (init?.signal?.aborted) abort.abort();
+    init?.signal?.addEventListener("abort", () => abort.abort());
+    const work = run(input, { ...init, signal: abort.signal }, () => timedOut);
+    work.catch(() => undefined);
+    const limit = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        abort.abort();
+        reject(new NetworkError());
+      }, requestTimeoutMs);
+    });
+    return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+  };
 }
 
 export function createApiClient(
   baseUrl: string,
   tokens: TokenSource,
   fetchImpl?: FetchLike,
+  requestTimeoutMs?: number,
 ): ApiClient {
   return createTRPCClient<AppRouter>({
     links: [
-      httpBatchLink({ url: `${baseUrl}/api/trpc`, fetch: createAuthedFetch(tokens, fetchImpl) }),
+      httpBatchLink({
+        url: `${baseUrl}/api/trpc`,
+        fetch: createAuthedFetch(tokens, fetchImpl, requestTimeoutMs),
+      }),
     ],
   });
 }
