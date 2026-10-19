@@ -165,6 +165,19 @@ function checkNativeConfig(config, variant = { cleartext: false }) {
       }
     }
   }
+  // Task 013 (AC23, T013-S6): the saved-data cache adds no native configuration. Adding expo-file-system
+  // must not bring its config plugin (it would add storage permissions and file-sharing keys), and the
+  // keystore items (session, binding record, cache key) must stay out of Android Auto Backup.
+  const pluginName = (p) => (Array.isArray(p) ? p[0] : p);
+  const plugins = config.plugins ?? [];
+  if (plugins.some((p) => pluginName(p) === "expo-file-system")) {
+    problems.push("plugin expo-file-system must not be configured (it adds storage permissions)");
+  }
+  const secureStore = plugins.find((p) => pluginName(p) === "expo-secure-store");
+  if (!(Array.isArray(secureStore) && secureStore[1]?.configureAndroidBackup === true)) {
+    problems.push("expo-secure-store must keep configureAndroidBackup: true");
+  }
+  if (config.android?.allowBackup === true) problems.push("android.allowBackup must not be true");
   return problems;
 }
 
@@ -189,9 +202,53 @@ function checkMergedPermissions(text, packageName = EXPECTED.androidPackage) {
   return problems;
 }
 
+/** Task 013: the only provider the saved-data cache's file library adds (not exported). */
+const ALLOWED_MERGED_PROVIDERS = [".FileSystemFileProvider"];
+const ALLOWED_QUERY_ACTIONS = [
+  "android.intent.action.OPEN_DOCUMENT_TREE",
+  "android.intent.action.VIEW",
+];
+
+/**
+ * Checks `aapt2 dump xmltree <apk> --file AndroidManifest.xml` output of a BUILT release APK: every
+ * provider must be on the allow-list and not exported, and every `<queries>` action must be one the file
+ * library declares. Not run until a build exists (T013 section 4.1).
+ * @param {string} text
+ */
+function checkMergedManifestEntries(text) {
+  const problems = [];
+  const lines = text.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*E: provider\b/.test(lines[i])) continue;
+    const indent = lines[i].search(/\S/);
+    let name = "";
+    let exported = null;
+    for (let j = i + 1; j < lines.length; j++) {
+      const at = lines[j].search(/\S/);
+      if (at <= indent) break;
+      const n = /android:name\([^)]*\)="([^"]+)"/.exec(lines[j]);
+      if (n && !name && /^\s*A:/.test(lines[j])) name = n[1];
+      const e = /android:exported\([^)]*\)=\(type 0x12\)(0x[0-9a-f]+)/.exec(lines[j]);
+      if (e) exported = e[1] !== "0x0";
+    }
+    if (!ALLOWED_MERGED_PROVIDERS.some((a) => name.endsWith(a)))
+      problems.push(`merged manifest provider not allowed: ${name || "(unnamed)"}`);
+    else if (exported !== false)
+      problems.push(`merged manifest provider must set android:exported=false: ${name}`);
+  }
+  for (const m of text.matchAll(/E: action[^\n]*\n\s*A: android:name\([^)]*\)="([^"]+)"/g)) {
+    const inQueries =
+      text.lastIndexOf("E: queries", m.index) > text.lastIndexOf("E: application", m.index);
+    if (inQueries && !ALLOWED_QUERY_ACTIONS.includes(m[1]))
+      problems.push(`merged manifest queries action not allowed: ${m[1]}`);
+  }
+  return problems;
+}
+
 module.exports = {
   checkNativeConfig,
   checkMergedPermissions,
+  checkMergedManifestEntries,
   DEV_TOOLING_EXCEPTIONS,
   REQUIRED_BLOCKED_ANDROID_PERMISSIONS,
   EXPECTED,

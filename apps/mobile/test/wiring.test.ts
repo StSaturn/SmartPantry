@@ -20,7 +20,7 @@ jest.mock("../src/cache/native-bindings", () => ({
     move: async () => undefined,
     remove: async () => undefined,
     removeAll: async () => undefined,
-    list: async () => [],
+    list: jest.fn(async () => []),
   },
   cacheCipher: { generateKey: async () => "k", seal: async () => "s", open: async () => null },
   cacheDigest: { sha256Hex: async (t: string) => t },
@@ -35,6 +35,18 @@ const config = (apiBaseUrl: string, supabaseUrl = "https://project.example.test"
 });
 
 describe("composition root (wire)", () => {
+  it("builds the saved-data service and sweeps stray files before the session restores (D18)", async () => {
+    const { cacheFiles } = require("../src/cache/native-bindings") as {
+      cacheFiles: { list: jest.Mock };
+    };
+    cacheFiles.list.mockClear();
+    const w = await wire(config("https://api.example.test"));
+    await w.auth.client.auth.stopAutoRefresh();
+    expect(w.saved).toBeDefined();
+    expect(cacheFiles.list).toHaveBeenCalled();
+    expect(w.controller.state.tag).toBe("booting"); // controller.start() is the caller's job, after the sweep
+  });
+
   const realFetch = global.fetch;
   afterEach(() => {
     global.fetch = realFetch;
