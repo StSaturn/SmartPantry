@@ -60,7 +60,7 @@ export function ResourceView<T>({
       <Button label={refreshLabel} onPress={refresh} busy={state.status === "loading"} />
       {saved && !savedOnly ? <Button label="Retry" onPress={refresh} /> : null}
       {saved ? (
-        <ViewBoundary resetKey={saved} onRetry={refresh}>
+        <ViewBoundary resetKey={saved.data} onRetry={refresh}>
           <Render render={(d: T) => children(d, true)} data={saved.data} />
         </ViewBoundary>
       ) : null}

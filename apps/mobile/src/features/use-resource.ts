@@ -31,6 +31,12 @@ export function useResource<T>(
   optionsRef.current = options;
   const [userInitiated, setUserInitiated] = useState(false);
   const [state, setState] = useState<ResourceState<T>>({ status: "loading" });
+  // Turning on after being off (a reconnect) must not show the previous failure for a commit.
+  const [wasEnabled, setWasEnabled] = useState(enabled);
+  if (wasEnabled !== enabled) {
+    setWasEnabled(enabled);
+    if (enabled) setState({ status: "loading" });
+  }
   const request = useRef(0);
   const loadRef = useRef(load);
   loadRef.current = load;

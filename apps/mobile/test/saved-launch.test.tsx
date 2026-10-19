@@ -118,6 +118,23 @@ describe("AC13: reconnect from offline at launch", () => {
     expect(screen.getByRole("button", { name: "Account" })).toBeTruthy();
     await waitFor(() => expect(cache.service.get("pantry").savedAt).toBe(before + 5000));
   });
+  it("success: while the live load is pending, no saved banner or saved row is shown (final-state guard)", async () => {
+    const cache = await seeded();
+    const restore = jest.fn().mockResolvedValueOnce(offline).mockResolvedValue({ kind: "session" });
+    let release: (v: unknown) => void = () => {};
+    const app = await renderApp({
+      auth: { restore },
+      cache,
+      api: { pantry: () => new Promise((r) => (release = r)) as never },
+    });
+    await screen.findByText(FLOUR);
+    fireEvent.press(screen.getAllByRole("button", { name: RECONNECT_LABEL })[0]!);
+    await waitFor(() => expect(app.controller.state.tag).toBe("ready"));
+    await waitFor(() => expect(app.mocks.pantry).toHaveBeenCalled());
+    expect(screen.queryByText(/^Saved on this device\./)).toBeNull();
+    expect(screen.queryByText(FLOUR)).toBeNull();
+    release(json(pantryFixture));
+  });
   it("still offline: the saved views stay with the Still-offline line and the hint", async () => {
     const cache = await seeded();
     const app = await renderApp({ auth: { restore: async () => offline }, cache });

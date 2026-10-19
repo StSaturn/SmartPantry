@@ -931,11 +931,11 @@ Slice 013b (saved views and offline launch) of the accepted S8 split, built on `
 
 ### Measurement (section 9 command against `origin/main`)
 
-`git diff --numstat origin/main...HEAD -- . ':(exclude)docs' ':(exclude)apps/mobile/test' ':(exclude)packages/config/test' ':(exclude)apps/mobile/README.md' ':(exclude)pnpm-lock.yaml'` gives **13 files, 455 lines** (planned 455; stop 500 and the 13 listed files; not exceeded). No 013a file is touched; the union with 013a is PR #31's 31 files.
+`git diff --numstat origin/main...HEAD -- . ':(exclude)docs' ':(exclude)apps/mobile/test' ':(exclude)packages/config/test' ':(exclude)apps/mobile/README.md' ':(exclude)pnpm-lock.yaml'` gives **13 files, 455 lines** before the review correction and 461 after (planned 455; stop 500 and the 13 listed files; not exceeded). No 013a file is touched; the union with 013a is PR #31's 31 files.
 
 ### Tree equality with PR #31 (`git diff 0b1325d HEAD -- . ':(exclude)docs'`)
 
-Differences, all outside the 31-file union and all intended: (1) `packages/config/eslint.mjs` and `packages/config/test/mobile-lint.test.mjs`: the merged 013a QA-F1 guard hardening (stricter than PR #31, kept); (2) `apps/mobile/test/qa-013a-probes.test.ts`: the merged 013a QA probe suite, absent from PR #31. `apps/mobile/README.md` equals PR #31.
+Differences: after the review pass `use-resource.ts` and `ResourceView.tsx` also differ from PR #31 (TL-1, TL-2 below). Outside the 31-file union, all intended: (1) `packages/config/eslint.mjs` and `packages/config/test/mobile-lint.test.mjs`: the merged 013a QA-F1 guard hardening (stricter than PR #31, kept); (2) `apps/mobile/test/qa-013a-probes.test.ts`: the merged 013a QA probe suite, absent from PR #31. `apps/mobile/README.md` equals PR #31.
 
 ### Local gates (final code state)
 
@@ -952,6 +952,19 @@ Differences, all outside the 31-file union and all intended: (1) `packages/confi
 | AC26 | `saved-accessibility` (polite status and alert announcements, labelled 44 pt controls in reading order, no truncation or fixed height, contrast checks; VoiceOver and TalkBack Not run) |
 | AC15, AC16, AC18, AC21, AC22 display clauses | `saved-launch`, `saved-failure-table`, `saved-views` |
 | AC25, AC27, AC28 | `cache-privacy` capture and source tests, secret scans, this table's labels, the gates above and the boundary check |
+
+### Independent Technical Lead code review (fresh read-only session, 2026-10-19): PASS WITH CHANGES
+
+No Critical or High finding; scope, the AC3 failure table, AC14 exact expiry, AC9, AC11, AC12, AC24, the request deadline, logging and AC26 semantics traced and found correct; tree difference to `0b1325d` confirmed as exactly the three listed files. One consolidated correction pass:
+
+| ID | Sev | Finding | Disposition |
+| --- | --- | --- | --- |
+| TL-1 | Medium | On Try to reconnect, the first `ready` render could draw the saved view and announce "Still offline" for one commit before the live load starts (AC9, AC26) | Fixed in `use-resource.ts`: when `enabled` turns on, state is set to loading during render (6 lines). The added test is a final-state guard only; it does not fail without the fix because a single commit is not observable through the testing library (disclosed) |
+| TL-2 | Low | `ViewBoundary resetKey={saved}` was a new object each render | Fixed: `resetKey={saved.data}` |
+| TL-3 to TL-6 | Low/Info | Superseded `rejected` result ignored until next load (safe); `quiet` before first disk read; unremoved abort listener (harmless); double `useSessionContext` | No change, noted for QA |
+| TL-7 | Info | `service.reevaluate` remove-after-set window (013a file) | Out of scope (013a untouched); next load self-heals |
+
+After the pass the measurement is **13 files, 461 lines** (stop 500). These two changes (and the added test) are intentional differences from PR #31's tree in `use-resource.ts` and `ResourceView.tsx`.
 
 ### Assumptions
 
