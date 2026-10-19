@@ -1,4 +1,5 @@
 import {
+  BINDING_KEY,
   CHUNK_SIZE,
   INSTALL_MARKER_KEY,
   MAX_CHUNKS,
@@ -93,6 +94,39 @@ describe("chunk store", () => {
     await fake.setItemAsync(INSTALL_MARKER_KEY, "1");
     expect(await store.purgeAll()).toBe(true);
     expect(fake.data.size).toBe(0);
+  });
+  it("purges the Task 013 binding record with everything else (T013-D15)", async () => {
+    const fake = new FakeSecureStore();
+    const store = createChunkStore(fake);
+    await store.setItem("sp.auth.v1", "v");
+    await fake.setItemAsync(BINDING_KEY, '{"v":1}');
+    expect(await store.purgeAll()).toBe(true);
+    expect(fake.data.size).toBe(0);
+  });
+  it("peekItem is read-only: it never deletes a partial set and never flips unavailable (TL-1)", async () => {
+    const fake = new FakeSecureStore();
+    const store = createChunkStore(fake);
+    await store.setItem("sp.auth.v1", big(1300));
+    const full = await store.peekItem("sp.auth.v1");
+    expect(full).toBe(big(1300));
+    fake.data.delete("sp.auth.v1.0.1");
+    const before = fake.data.size;
+    expect(await store.peekItem("sp.auth.v1")).toBeNull();
+    expect(fake.data.size).toBe(before);
+    fake.readFails = true;
+    expect(await store.peekItem("sp.auth.v1")).toBeNull();
+    expect(store.unavailable).toBe(false);
+  });
+  it("a peek racing setItem's slot switch deletes nothing and leaves the new session intact", async () => {
+    const fake = new FakeSecureStore();
+    const store = createChunkStore(fake);
+    await store.setItem("sp.auth.v1", big(1300));
+    const next = big(900) + "Z";
+    const writing = store.setItem("sp.auth.v1", next);
+    const peeks = await Promise.all(Array.from({ length: 12 }, () => store.peekItem("sp.auth.v1")));
+    await writing;
+    expect(peeks.every((p) => p === null || p === big(1300) || p === next)).toBe(true);
+    expect(await store.getItem("sp.auth.v1")).toBe(next);
   });
   it("removeItem deletes both slots", async () => {
     const fake = new FakeSecureStore();

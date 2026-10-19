@@ -177,6 +177,49 @@ describe("real supabase-js with the chunk store and a stub network (Q5)", () => 
       });
     expect(await gone.port.refresh()).toEqual({ kind: "refused" });
   });
+  it("localIdentity returns the stored user id after a retryable refresh failure with an elapsed token (D14, AC19)", async () => {
+    const off = await open();
+    jest.useFakeTimers();
+    try {
+      off.net.handler = async () => {
+        throw new TypeError("Network request failed");
+      };
+      const restoring = off.port.restore();
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(await restoring).toEqual({ kind: "offline" });
+      // Let the library's own retries run out while still offline: a retryable failure keeps the record.
+      await jest.advanceTimersByTimeAsync(120_000);
+      expect(await off.port.localIdentity()).toEqual({ userId: user.id });
+      expect(await off.chunks.peekItem(AUTH_STORAGE_KEY)).not.toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+  it("localIdentity is null for no record, a record without a user, a removed record, and a locked keystore", async () => {
+    const none = await open({ seed: false });
+    expect(await none.port.localIdentity()).toBeNull();
+    const noUser = await open({ seed: false });
+    await noUser.chunks.setItem(AUTH_STORAGE_KEY, JSON.stringify({ access_token: "a" }));
+    expect(await noUser.port.localIdentity()).toBeNull();
+    await noUser.chunks.setItem(AUTH_STORAGE_KEY, JSON.stringify({ user: { id: "x".repeat(65) } }));
+    expect(await noUser.port.localIdentity()).toBeNull();
+    const refused = await open();
+    refused.net.handler = async () => reply(400, { code: "refresh_token_not_found", message: "x" });
+    expect(await refused.port.restore()).toEqual({ kind: "expired" });
+    expect(await refused.port.localIdentity()).toBeNull();
+    const locked = await open();
+    locked.fake.readFails = true;
+    expect(await locked.port.localIdentity()).toBeNull();
+    locked.fake.readFails = false;
+    expect(await locked.chunks.getItem(AUTH_STORAGE_KEY)).not.toBeNull();
+  });
+  it("localIdentity returns only the id: no token, email or other field", async () => {
+    const b = await open({ expiresAt: nowSec() + 3000 });
+    const id = await b.port.localIdentity();
+    expect(Object.keys(id!)).toEqual(["userId"]);
+    expect(JSON.stringify(id)).not.toContain(SENTINEL_EMAIL);
+    expect(JSON.stringify(id)).not.toContain(OLD_ACCESS);
+  });
   it("sign-out requests scope=local, then purges every key, whatever the network says", async () => {
     const b = await open({ expiresAt: nowSec() + 3000 });
     await b.fake.setItemAsync(PROVIDER_HINT_KEY, "google");

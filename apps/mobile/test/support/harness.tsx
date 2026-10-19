@@ -22,6 +22,7 @@ export function fakeAuth(over: Partial<AuthPort> = {}): AuthPort {
       separateAccount: false,
     }),
     appleAvailable: async () => false,
+    localIdentity: async () => ({ userId: "synth-user-1" }),
     ...over,
   };
 }

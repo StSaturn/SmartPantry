@@ -14,7 +14,12 @@ function setup() {
   const files = new FakeFiles();
   const cipher = new NodeCipher();
   const clock = new FakeClock();
-  const store = createSnapshotStore({ files, cipher, clock });
+  const raw = createSnapshotStore({ files, cipher, clock });
+  const store = {
+    ...raw,
+    save: (view: "pantry" | "shopping", bind: SnapshotBinding, payload: unknown) =>
+      raw.save(view, bind, payload, clock.now()),
+  };
   return { files, cipher, clock, store };
 }
 const keyed = async (cipher: NodeCipher) => ({ ...b, k: await cipher.generateKey() });
