@@ -1,4 +1,4 @@
-import { deriveView, type DeriveInput, type Display } from "../src/features/derive-view";
+import { deriveView, type DeriveInput, type Display } from "../src/features/use-saved-resource";
 
 // Unit table mirroring AC3 and the Screens-and-states table (NOT device evidence).
 const failed = (kind: string) => ({ status: "failed", failure: { kind } }) as DeriveInput["state"];
