@@ -149,7 +149,7 @@ test("colors are defined only in the theme module", async () => {
 });
 
 test("Task 013: expo-file-system only in src/cache/native-bindings.ts", async () => {
-  const code = 'import { Paths } from "expo-file-system";\nexport const a = Paths;';
+  const code = 'import { Paths } from "expo-file-system";\nexport const a = Paths.cache;';
   await fires(SRC, code, IMPORT_RULE);
   await fires("apps/mobile/src/cache/service.ts", code, IMPORT_RULE);
   await fires("apps/mobile/src/auth/x.ts", code, IMPORT_RULE);
@@ -181,4 +181,22 @@ test("Task 013: the cache never reads a clock, logs, or imports the domain", asy
   await fires(cache, 'import { x } from "@smartpantry/domain";\nexport const a = x;', IMPORT_RULE);
   await clean("apps/mobile/src/cache/native-bindings.ts", "export const a = Date.now();");
   await clean(SRC, "export const a = Date.now();");
+});
+
+test("Task 013 QA-F1: the cache guards refuse every known bypass form", async () => {
+  const cache = "apps/mobile/src/cache/policy.ts";
+  for (const code of [
+    'export const a = Paths["document"];',
+    "export const { document } = Paths;",
+    "const P = Paths;\nexport const a = P.bundle;",
+    'export const a = Date["now"]();',
+    "export const a = globalThis.Date.now();",
+    "export const a = performance.now();",
+  ]) {
+    await fires(cache, code, SYNTAX_RULE);
+  }
+  await clean(
+    "apps/mobile/src/cache/native-bindings.ts",
+    'import { Paths } from "expo-file-system";\nexport const a = Paths.cache;\nexport const b = Date.now();',
+  );
 });
