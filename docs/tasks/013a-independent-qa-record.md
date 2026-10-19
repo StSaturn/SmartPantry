@@ -124,4 +124,6 @@ Real signed-in offline run; backup exclusion and app-private location on a devic
 
 ## 6. Reviews and completeness check
 
-Filled in below after the fact (QA-test re-review, Release Manager completeness check, QA PR CI).
+- **QA-test re-review (same fresh read-only reviewer, at `4d8e9c3`):** ACCEPT. All nine findings fixed; one new Low (a test title said "credentials" without asserting a credential purge; `RESTORED` expired leaves credentials to the auth library, so the title was corrected to "snapshot files and the binding" in the next commit). The tests count as evidence from here.
+- **Release Manager completeness check (separate fresh read-only subagent, at `c0ee198`):** COMPLETE WITH GAPS. Gaps raised: (a) the re-review was not recorded (now recorded above); (b) the QA PR number, its CI run ID and the approver are pending (recorded in the QA PR comment and by the approver); (c) minor: AC27 and AC28 sit inside the "contribution" row (AC27 is labelled in the header and every row; AC28 is evidenced in section 1) and the cleanup plan is N/A with hosted verification (nothing hosted is created, so there is nothing to clean up).
+- Approver (Technical Lead or second QA session): pending.
