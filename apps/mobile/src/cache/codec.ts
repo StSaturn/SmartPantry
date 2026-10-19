@@ -132,3 +132,22 @@ export function parseShopping(payload: unknown): ShoppingResult | null {
 export function parsePayload(view: ViewName, payload: unknown): PantryList | ShoppingResult | null {
   return view === "pantry" ? parsePantry(payload) : parseShopping(payload);
 }
+
+/** UTF-8 decode without TextDecoder (Hermes differs). Invalid sequences become U+FFFD. */
+export function utf8Decode(bytes: Uint8Array): string {
+  let out = "";
+  for (let i = 0; i < bytes.length;) {
+    const b = bytes[i]!;
+    const n = b < 0x80 ? 1 : b >= 0xf0 ? 4 : b >= 0xe0 ? 3 : b >= 0xc0 ? 2 : 0;
+    let cp = n === 1 ? b : n === 2 ? b & 0x1f : n === 3 ? b & 0x0f : n === 4 ? b & 0x07 : 0xfffd;
+    let ok = n > 0 && i + n <= bytes.length;
+    for (let j = 1; ok && j < n; j++) {
+      const c = bytes[i + j]!;
+      if ((c & 0xc0) !== 0x80) ok = false;
+      else cp = (cp << 6) | (c & 0x3f);
+    }
+    out += ok ? String.fromCodePoint(cp > 0x10ffff ? 0xfffd : cp) : "�";
+    i += ok ? n : 1;
+  }
+  return out;
+}

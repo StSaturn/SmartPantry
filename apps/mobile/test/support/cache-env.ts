@@ -17,6 +17,7 @@ export function cacheEnv() {
     cipher,
     clock,
     digest: nodeDigest,
+    formatWhen: (ms) => `WHEN(${ms})`,
     identity: {
       localIdentity: async () => {
         identity.calls++;

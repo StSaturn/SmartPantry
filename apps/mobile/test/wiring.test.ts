@@ -10,6 +10,22 @@ jest.mock("../src/auth/native-bindings", () => ({
   nativeAppVersion: () => "0.0.0",
 }));
 
+jest.mock("../src/cache/native-bindings", () => ({
+  systemClock: { now: () => Date.now() },
+  formatWhen: (ms: number) => String(ms),
+  cacheFiles: {
+    size: async () => null,
+    read: async () => null,
+    write: async () => undefined,
+    move: async () => undefined,
+    remove: async () => undefined,
+    removeAll: async () => undefined,
+    list: async () => [],
+  },
+  cacheCipher: { generateKey: async () => "k", seal: async () => "s", open: async () => null },
+  cacheDigest: { sha256Hex: async (t: string) => t },
+}));
+
 import { wire } from "../src/app-wiring";
 
 const config = (apiBaseUrl: string, supabaseUrl = "https://project.example.test") => ({
