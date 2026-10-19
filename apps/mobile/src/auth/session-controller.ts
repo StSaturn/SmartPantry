@@ -1,5 +1,6 @@
 import type { AllowedApi } from "../api/allowed-api";
 import { mapApiError } from "../api/errors";
+import type { SnapshotLifecycle } from "../cache/ports";
 import type { AuthPort } from "./ports";
 import {
   initialMachine,
@@ -12,6 +13,8 @@ import {
 } from "./session-machine";
 
 /** Runs the machine's effects against the ports and feeds the results back as events. No React here. */
+const noSnapshots: SnapshotLifecycle = { bind: async () => false, purge: async () => true };
+
 export class SessionController {
   private machine: Machine = initialMachine;
   private listeners = new Set<() => void>();
@@ -19,6 +22,7 @@ export class SessionController {
   constructor(
     private readonly auth: AuthPort,
     readonly api: AllowedApi,
+    private readonly snapshots: SnapshotLifecycle = noSnapshots,
   ) {}
 
   get state(): SessionState {
@@ -66,7 +70,16 @@ export class SessionController {
         return;
       case "bootstrap":
         void this.api.account.bootstrap().then(
-          () => this.dispatch({ type: "BOOTSTRAP_RESULT", epoch: effect.epoch, result: "ok" }),
+          async ({ householdId }) => {
+            // Binding the saved data never fails or delays sign-in: a failed bind only turns caching off.
+            await this.snapshots
+              .bind(
+                householdId,
+                () => this.epoch === effect.epoch && this.state.tag === "setting-up",
+              )
+              .catch(() => false);
+            this.dispatch({ type: "BOOTSTRAP_RESULT", epoch: effect.epoch, result: "ok" });
+          },
           (e: unknown) =>
             this.dispatch({
               type: "BOOTSTRAP_RESULT",
@@ -75,20 +88,35 @@ export class SessionController {
             }),
         );
         return;
-      case "signOut":
+      case "signOut": {
+        // Saved data is hidden at once and purged whatever the network says; a failure shows as incomplete.
+        const snapshotsPurged = this.snapshots.purge("all").catch(() => false);
         void this.auth.signOut().then(
-          ({ reachedServer, purged }) =>
+          async ({ reachedServer, purged }) => {
+            const all = (purged ?? true) && (await snapshotsPurged);
             this.dispatch({
               type: "SIGN_OUT_DONE",
               epoch: effect.epoch,
               reachedServer,
-              ...(purged === undefined ? {} : { purged }),
+              ...(purged === undefined && all ? {} : { purged: all }),
+            });
+          },
+          async () =>
+            this.dispatch({
+              type: "SIGN_OUT_DONE",
+              epoch: effect.epoch,
+              reachedServer: false,
+              ...((await snapshotsPurged) ? {} : { purged: false }),
             }),
-          () => this.dispatch({ type: "SIGN_OUT_DONE", epoch: effect.epoch, reachedServer: false }),
         );
         return;
+      }
       case "purge":
+        void this.snapshots.purge("all").catch(() => false);
         void this.auth.purge().catch(() => undefined);
+        return;
+      case "purgeSnapshots":
+        void this.snapshots.purge(effect.scope).catch(() => false);
         return;
     }
   }
