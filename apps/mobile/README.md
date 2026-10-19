@@ -28,8 +28,8 @@ Slice 013a keeps and purges; it does not show. No screen reads saved data yet (s
   grace), at most 1 MiB per view, two views per device.
 - Files are AES-256-GCM sealed in `Paths.cache/sp-cache-v1/` (excluded from backup by the platforms); the key and one-way
   user and household tags live in one secure-store item (`sp.auth.v1.binding`) written at `account.bootstrap` only.
-- Purged on sign-out, a session ending, a refused renewal and a server-refused renewed token, `NO_HOUSEHOLD`, another user
-  or household, and after 7 days. On `READ_DENIED` only the snapshot files are purged; the session, binding and key stay until
+- Purged on sign-out, a session ending, a refused renewal, `NO_HOUSEHOLD`, another user or household, and after 7 days; a
+  server-refused renewed token purges through the same primitive, but its trigger lands in slice 013b. On `READ_DENIED` only the snapshot files are purged; the session, binding and key stay until
   a credential or session purge or the next bootstrap household comparison.
 - Code: `src/cache/` (ports, pure policy, codec, sealed store, service). `expo-file-system` is imported only by
   `src/cache/native-bindings.ts`.

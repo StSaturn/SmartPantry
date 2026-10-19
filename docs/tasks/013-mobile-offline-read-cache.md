@@ -912,6 +912,7 @@ Slice 013a (cache and lifecycle foundation) of the accepted S8 split, built on `
 
 - Ports are faked; the real `reduce`, `SessionController`, codec, policy and store logic run unmodified. Expo SDK `expo-file-system` and `expo-crypto` are the only dependencies (`expo-file-system` added directly).
 - `READ_DENIED` purges snapshot files only (T013-D21). ADR 0005 item 7 and the `security-privacy.md` bullet state that the session is kept and the binding and key remain until a credential or session purge or the next bootstrap comparison.
+- Review (independent Technical Lead, fresh read-only session): PASS WITH CHANGES, no Critical or High; F1/F2 (Low, present-tense wording of the renewed-token purge trigger, which lands in 013b) fixed in one pass; F3/F4 (Info, `purge("all")` retry via `dirty` and the startup sweep) no change, noted for QA.
 - Observable effects after 013a alone are as listed in section 4 of the split proposal (binding record written at bootstrap with no reader, startup sweep finds nothing, two purge effects, possible binding purge on a provable offline user mismatch, awaited local bind and sweep).
 
 ## Gate 1 review (Technical Lead approver, independent fresh session, 2026-10-18)
