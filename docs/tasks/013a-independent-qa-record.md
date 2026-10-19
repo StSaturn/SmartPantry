@@ -149,4 +149,4 @@ Hosted verification remains N/A (T013-D13). Device evidence remains Not run. The
 ### Approver and completeness check at `fb5dede`
 
 - Approver's recorded review of the QA tests and the correction: pending (Technical Lead or second QA session).
-- Release Manager completeness check at `fb5dede`: see the QA PR comment (result recorded there after this commit).
+- Release Manager completeness check at `fb5dede` (new, separate fresh read-only subagent, QA head `0697e40`): **COMPLETE**. All ten items passed; only the allowed pending items remain (QA PR final CI run ID in the PR comment, approver). Minor notes: QA-F9 (literal `\\n`), and section 6 keeps the earlier check's result as history.
