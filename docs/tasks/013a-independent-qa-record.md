@@ -1,15 +1,17 @@
 # Task 013 slice 013a: Independent QA record (Gate 5, scoped)
 
+> **Reading note (added by the Gate 5 approver, 2026-10-19).** Sections 1 to 8 are the Independent QA owner's record, written as the work progressed, and are kept as history; only the "pending" and "no product-code change" lines are marked superseded, by the approver, without altering their substance. Wherever they say "pending approver", "approver pending", "No product-code change is needed" or give an earlier verdict or commit, that wording is **historical and superseded by section 9 (Gate 5 approver review)**, which is authored by the approver, not by QA, and holds the final verdict and the final commit under test.
+
 - Date: 2026-10-19
 - Owner: Independent QA Engineer (fresh session; did not write or review the 013a code, Design or Specification).
-- Approver: a separate Technical Lead or second QA session (not yet recorded; this record is the owner's evidence, the owner never approves its own gate).
+- Approver: *(historical; superseded by section 9)* originally "not yet recorded". The approver is a separate fresh session that implemented nothing and authored none of this evidence; its review and verdict are in section 9. The owner never approves its own gate.
 - **Commit under test (final): `5718df172abc9e11462f014292018397d605b444`** (PR #34, branch `task-013a-foundation`, base `main` `d6571d063ac827eac9ef442a67d77da9ec948f6f`): `fb5dede35e0eaa9cd7ffb3be2c03cde2941c136c` (PR run 39222603708: success) plus one docs-only change to the task file (the QA-F9 line break); product code, `eslint.mjs` and tests are byte-identical to `fb5dede` (section 8). Sections 1 to 6 were produced at the first commit under test `6140ea9fc3fcba35901e582c2e3fa716cc3c50f7` (PR run 39218315149: success); section 7 is the rerun after the QA-F1 correction (`fb5dede` differs from `6140ea9` only in `packages/config/eslint.mjs`, `packages/config/test/mobile-lint.test.mjs` and one task-file line).
 - QA branch `task-013a-qa` (cut from the commit under test), draft PR with base `task-013a-foundation`. It adds this record, the `status.md` gate-log row and one QA-authored test file. **No product code was modified.**
 - Evidence type for every row below: **unit/component/configuration evidence on fake ports and a fake clock, NOT device evidence.** A real signed-in offline run, backup exclusion on a device, native file and AES behavior (Hermes) and the merged-APK provider/queries check are **Not run**. No session injector or auth bypass was added. US-2.5 and Phase 2 journey step 9 stay open.
 
-## Verdict
+## Verdict (Independent QA owner's verdict; the approver's verdict is section 9)
 
-**PASS** for slice 013a at `5718df172abc9e11462f014292018397d605b444` (code evidence carried from `fb5dede`, and earlier `6140ea9`): no Critical, High or Medium finding; the one Low (QA-F1) is closed (section 7); Info findings logged; no further product-code change required. Gate 5 is complete only with the approver's recorded review (pending). 013a closes AC15 to AC18 and AC20 to AC23 on unit/configuration evidence; every display clause is 013b's.
+**PASS** for slice 013a at `5718df172abc9e11462f014292018397d605b444` (code evidence carried from `fb5dede`, and earlier `6140ea9`): no Critical, High or Medium finding; the one Low (QA-F1) is closed (section 7); Info findings logged; no further product-code change required. Gate 5 was complete only with the approver's recorded review, which was pending when this paragraph was written (*historical; see section 9 for the approver's verdict*). 013a closes AC15 to AC18 and AC20 to AC23 on unit/configuration evidence; every display clause is 013b's.
 
 ## 1. Fresh run at the commit under test (cache bypassed)
 
@@ -116,7 +118,7 @@ Hosted verification: **N/A** (T013-D13): no schema, API, server or web change, n
 | QA-F6 | Info | ADR 0005 is Proposed; its acceptance is the founder's or Portfolio PM's act. | Not a QA gate item |
 | QA-F7 | Info | The real sealed size at 1 MiB plus AES overhead (`MAX_FILE_BYTES`) is checked with a Node cipher, not the native one. | Native AES Not run |
 
-No Critical, High or Medium finding. No product-code change is needed from QA.
+No Critical, High or Medium finding. *(Historical, QA's position when this log was written: no product-code change is needed from QA. Superseded by sections 7 to 9: QA-F1 did need a product-tooling correction, which was made at `fb5dede`; section 9 holds the final position.)*
 
 ## 5. Not run (unchanged by 013a)
 
@@ -125,8 +127,8 @@ Real signed-in offline run; backup exclusion and app-private location on a devic
 ## 6. Reviews and completeness check
 
 - **QA-test re-review (same fresh read-only reviewer, at `4d8e9c3`):** ACCEPT. All nine findings fixed; one new Low (a test title said "credentials" without asserting a credential purge; `RESTORED` expired leaves credentials to the auth library, so the title was corrected to "snapshot files and the binding" in the next commit). The tests count as evidence from here.
-- **Release Manager completeness check (separate fresh read-only subagent, at `c0ee198`):** COMPLETE WITH GAPS. Gaps raised: (a) the re-review was not recorded (now recorded above); (b) the QA PR number, its CI run ID and the approver are pending (recorded in the QA PR comment and by the approver); (c) minor: AC27 and AC28 sit inside the "contribution" row (AC27 is labelled in the header and every row; AC28 is evidenced in section 1) and the cleanup plan is N/A with hosted verification (nothing hosted is created, so there is nothing to clean up).
-- Approver (Technical Lead or second QA session): pending.
+- **Release Manager completeness check (separate fresh read-only subagent, at `c0ee198`):** COMPLETE WITH GAPS. Gaps raised: (a) the re-review was not recorded (now recorded above); (b) the QA PR number, its CI run ID and the approver were pending when written (the approver is now section 9) (recorded in the QA PR comment and by the approver); (c) minor: AC27 and AC28 sit inside the "contribution" row (AC27 is labelled in the header and every row; AC28 is evidenced in section 1) and the cleanup plan is N/A with hosted verification (nothing hosted is created, so there is nothing to clean up).
+- Approver (Technical Lead or second QA session): *historical, pending when written; the approver's review is section 9.*
 - After the QA-F1 correction changes the commit under test, QA reruns the affected probes, the config gate, final-head CI and a **new** Release Manager completeness check; the check above was made at `c0ee198` against `6140ea9` and does not carry over.
 
 ## 7. Rerun after the QA-F1 correction (commit under test `fb5dede`)
@@ -148,7 +150,7 @@ Hosted verification remains N/A (T013-D13). Device evidence remains Not run. The
 
 ### Approver and completeness check at `fb5dede`
 
-- Approver's recorded review of the QA tests and the correction: pending (Technical Lead or second QA session).
+- Approver's recorded review of the QA tests and the correction: *historical, pending when written; recorded in section 9.*
 - Release Manager completeness check at `fb5dede` (new, separate fresh read-only subagent, QA head `0697e40`): **COMPLETE**. All ten items passed; only the allowed pending items remain (QA PR final CI run ID in the PR comment, approver). Minor notes: QA-F9 (literal `\\n`), and section 6 keeps the earlier check's result as history.
 
 ## 8. Final commit under test `5718df1` (docs-only on top of `fb5dede`)
@@ -156,3 +158,78 @@ Hosted verification remains N/A (T013-D13). Device evidence remains Not run. The
 `git diff fb5dede..5718df1 --stat`: one file, `docs/tasks/013-mobile-offline-read-cache.md`, 2 insertions and 1 deletion (the QA-F1 paragraph's literal `\n` replaced by a real line break; QA-F9 closed; `grep` finds no remaining `\n- Observable`). The QA branch merges `5718df1`.
 
 **Carried over, because the paths are byte-identical to `fb5dede`:** all code, tooling, config and test results of section 7 (fresh cache-bypassed `pnpm check`, `pnpm test`, `pnpm build` with both mobile gates, config test, Playwright, mobile Jest on five seeds, mutation experiments, lint probes). **Rerun at the final QA head:** `pnpm check`, mobile Jest, both secret scans, size, forbidden-path and `git diff --check`, and `prettier --check` on the changed docs (results in the PR comment). The 013a-ownership matrix and findings are unchanged.
+
+## 9. Gate 5 approver review (authored by the approver, 2026-10-19)
+
+- **Author:** Gate 5 approver, a fresh session that did not write the 013a code, the Specification or Design, or the QA evidence above. The QA owner did not write this section; the approver wrote no product code and no test, and changed only this record and the `status.md` gate-log row.
+- **Reviewed:** PR #34 final head `5718df172abc9e11462f014292018397d605b444` (base `main` `d6571d063ac827eac9ef442a67d77da9ec948f6f`; PR run 39223431060 success; `fb5dede` run 39222603708 success) and QA PR #35 head `b80a1be646c8dde5be5224caf49418d49f59efdb` (CI run 39224997292 success, draft). **The final commit under test is `5718df1`**; it supersedes `6140ea9` and `fb5dede` named in sections 1 to 7. The approver's own commit on this record is identified in the PR #35 comment.
+- **Evidence type:** unit/component/configuration evidence on fake ports and a fake clock, **NOT device evidence**. A real signed-in offline run, backup exclusion and app-private location on a device, native file and AES behavior (Hermes) and the merged-APK provider/queries check are **Not run** and stay Not run. US-2.5 and Phase 2 journey step 9 stay open.
+
+### Verdict: APPROVE
+
+No Critical, High or Medium finding; no open Low. QA-F1 (Low) is closed at `fb5dede` and QA-F9 (Info) at `5718df1`, both re-verified by the approver. Three Info items are logged below. No product-code change is required. Gate 5 for slice 013a is signed off on the evidence above; it does not authorize merging, a release, or starting 013b (those are the Portfolio PM audit and later gates).
+
+### 9.1 Matrix read against the task file
+
+Read against `docs/tasks/013-mobile-offline-read-cache.md` section 6 ("one owner each") and the numbered criteria. 013a closes exactly AC15, AC16, AC17, AC18, AC20, AC21, AC22 and AC23, and the QA matrix (section 3) lists those eight with test names and results; each row maps to a test group the approver located in the suites (`cache-lifecycle`, `cache-service`, `cache-store`, `cache-codec`, `cache-policy`, `cache-native-bindings`, `guards`, `packages/config` lint test, and the QA probes). Contribution-only rows (AC19, AC24, AC25, AC27, AC28) are correctly labelled "contribution verified, claim deferred". Display clauses are explicitly deferred to 013b and none is claimed: AC1 to AC14, AC19 and AC26 (013b owns them), and the display halves of AC15, AC16, AC18 ("not shown"), AC21 ("live data is still shown") and AC22 ("just now" wording). The count 8 + 17 + 3 = 28 holds; none orphaned or double-claimed. The "renewal refused / restore refused" wording of AC15 is covered by `SESSION_ENDED` and `RESTORED` expired; the server-refused renewed-token purge trigger (T013-D9) is 013b's, and `security-privacy.md` and the task file say so in the future tense (see AP-F2).
+
+### 9.2 Fresh runs by the approver (turbo cache bypassed, `TURBO_FORCE=true`, at the QA head, whose product code, tooling and tests equal `5718df1`)
+
+| Check | Result |
+| --- | --- |
+| `pnpm install --frozen-lockfile` | pass (already up to date) |
+| `pnpm check` | pass (5 typecheck tasks, "0 cached") |
+| `pnpm test` | pass: domain 427, database 159, api 508 (1 skipped), web 304, mobile 26 suites / 424 tests |
+| `pnpm build` (web, mobile export, bundle-graph and native-configuration gates) | pass: "mobile build gate passed: 2 source maps, no server-only modules, native config within allow-list"; "0 cached" |
+| `pnpm --filter @smartpantry/config test` | 11 of 11 pass |
+| Mobile Jest `--randomize`, seeds 11 and 5150 (new seeds, QA used others) | 26 suites / 424 tests pass on each; the 66 QA probes alone: 66 pass |
+| `node apps/mobile/scripts/secret-scan.mjs` | clean (124 files); roots `docs packages .github .env.example`: clean (197 files) |
+| `git diff --check d6571d0 pr35` | clean |
+| `pnpm --filter @smartpantry/web e2e` | not rerun by the approver (no web, API or domain change; PR and QA CI and QA's section 7 run: 23 passed) |
+
+### 9.3 Spot reruns of QA's probes and mutations
+
+All spot reruns below are the approver's own; mutations were applied to product code, the whole mobile suite run, then reverted (`git status` clean afterwards; no product file changed).
+
+| Row | Result |
+| --- | --- |
+| READ_DENIED snapshot-only purge, binding retention | The 66 QA probes (controller group: binding byte-identical, no credential purge, same-household retry keeps it, different household rotates the key, then `SESSION_ENDED` removes it) pass. Mutant: `READ_DENIED` emits scope `all`: **killed** (4 tests fail) |
+| RESTORED expired purges all, `purged:false` | Controller group passes. Mutant: `RESTORED` expired emits no purge: **killed** (3 fail). `purged:false` folding to signed-out-incomplete is in `cache-lifecycle` and the QA group, passing |
+| User and household separation | QA separation group passes (also when the purge fails; tag-rewritten binding rejected; no clear identifier in files or the binding record). Mutant: provable user mismatch does not purge: **killed** (2 fail) |
+| Fail-closed identity | Unreadable identity hides without purge and recovers; provable mismatch purges: QA group passes. Mutant: unreadable identity purges: **killed** (3 fail) |
+| Exact 7 d eligible, +1 ms expired, no grace | Passes. Mutants: expiry made inclusive (`>=`): **killed** (7 fail); 1 ms grace added: **killed** (11 fail) |
+| Backward clock: more than 5 min purge, at most 5 min "just now" | Passes. Mutants: tolerance made strict, and tolerance widened by 1 ms: both **killed** (5 fail each) |
+| Corruption, version, size bounds | QA groups (5 byte-level cases, 13 sealed-but-invalid envelopes, 1 MiB exactly saved and +1 byte not saved) pass under the full run and two new random seeds |
+| QA-F1 ESLint bypass probes (the approver's own temporary file in `apps/mobile/src/cache`, removed; `git status` clean) | **Caught** (`no-restricted-syntax`): `Paths["document"]`, `const { document } = Paths`, `const P = Paths; P.bundle`, `Date["now"]()`, `globalThis.Date.now()`, `performance.now()`, plus `globalThis["Date"].now()`. Positive controls caught: `Paths.document`, `Paths.bundle`, `Date.now()`, `new Date(0)`. Allowed control: `Paths.cache` |
+
+### 9.4 QA-F1 and QA-F9 closure, QA probes and their review
+
+- **QA-F1 (Low): closed.** `fb5dede` changed only `packages/config/eslint.mjs`, `packages/config/test/mobile-lint.test.mjs` and one task-file line; the six bypass forms are now refused and have negative controls in the config test (11 of 11 pass); no false positive (`pnpm check` clean; `native-bindings.ts`, which uses `Paths.cache` and `Date.now()`, lints clean). The residual QA-F8 is Info.
+- **QA-F9 (Info): closed.** `git diff fb5dede 5718df1` is exactly one file, the task file, 2 insertions and 1 deletion (a literal backslash-n replaced by a line break).
+- **The 66 QA probes** (`apps/mobile/test/qa-013a-probes.test.ts`, 8 groups, 66 tests including parameterized cases) pass; they were reviewed by a separate session (ACCEPT WITH CHANGES then ACCEPT after the nine fixes, section 2 and 6) before counting; 27 of 28 QA mutants killed with 1 equivalent (M3). The approver independently killed 9 further mutants (above).
+- **Evidence labels:** every row of the QA matrix and the implementer's record states unit/component/configuration evidence on fake ports, not device evidence; device evidence is Not run, labelled Not run in section 5, the implementation record, ADR 0005 and `security-privacy.md`. No session injector or auth bypass was added.
+
+### 9.5 Size, path and wording checks (approver's own commands)
+
+- Section 9 command of the task file against base `d6571d0` for PR #34 (`d6571d0...5718df1`): **18 files, 1,073 lines** (stop 1,175; headroom 102). The 18 paths are exactly the section 4 list (`apps/mobile/package.json`, three gate scripts, `app-wiring.ts`, six `src/auth` files, six `src/cache` files, `packages/config/eslint.mjs`).
+- Nothing under `packages/api`, `packages/domain`, `packages/database`, `apps/web` or migrations. Docs touched: the task file, `status.md`, `security-privacy.md` and ADR 0005 (plus the `apps/mobile/README.md` lines that the measurement excludes by rule); the QA PR adds only this record, the `status.md` gate-log row and the QA test file. No bulk reformat (diff stat shows only the listed paths).
+- **READ_DENIED wording:** ADR 0005 item 7 and `security-privacy.md` say that only the snapshot files are purged, the session is kept, and the binding record and key are **retained** until a credential or session purge or the next bootstrap household comparison; ADR 0005 says "the binding is not purged on `READ_DENIED`". A grep of `docs/` finds the phrase "purged on `READ_DENIED`" only in the task file where it quotes and rules out the original Design 3.4 wording (R-013-26, IR-2). No document claims the binding is purged on `READ_DENIED`.
+
+### 9.6 Release Manager completeness check
+
+The recorded check (section 7) is **COMPLETE**, at `fb5dede` against QA head `0697e40`; the earlier check at `c0ee198` was COMPLETE WITH GAPS and its gaps are closed. The final commit `5718df1` (and the QA head `b80a1be`) postdate that check by a docs-only commit, so strictly the recorded check does not name the final commit. The approver verified the delta directly (9.4, QA-F9: one task-file line; code, tooling and tests byte-identical) and found nothing the delta can change in the check's ten items. Disposition: AP-F1.
+
+### 9.7 Approver findings
+
+| ID | Severity | Finding | Disposition |
+| --- | --- | --- | --- |
+| AP-F1 | Info | The Release Manager completeness check is recorded at `fb5dede` (QA head `0697e40`), not at the final commit `5718df1`; the later commits are docs-only (a one-line task-file fix and the QA record), verified by the approver. | Accepted. The Release Manager need only note that the final head differs from the checked head by a docs-only commit when the QA package is recorded in `status.md` |
+| AP-F2 | Info | `security-privacy.md` and the task file describe the server-refused renewed-token purge trigger as 013b's, while AC15 lists "renewal refused" among purge causes. The 012 `SESSION_ENDED`/expired paths are purged in 013a and tested; only the `SessionRejectedError` trigger lands in 013b. The wording is correct and consistent. | Accepted; 013b must close it (T013-D9) |
+| AP-F3 | Info | The QA record is chronological (sections 1 to 8) with a verdict near the top that predates the final commit; the approver marked superseded lines and added this section rather than rewriting QA's text. | Closed by the reading note at the top and this section |
+| QA-F8 | Info | (Carried from section 7, not re-opened.) No negative control for the string-key `Literal` branch of the clock selector. Verified today: `globalThis["Date"].now()` is caught. | Accepted; optional one-line config test in a later config touch |
+
+No finding requires a product-code change.
+
+### 9.8 Not run and next action
+
+Not run (unchanged): real signed-in offline run, backup exclusion and app-private location on a device, native file and AES on Hermes, merged-APK provider/queries on a built APK, VoiceOver and TalkBack (013b). Hosted verification: N/A (T013-D13, no schema, API, server or web change). Next: Portfolio PM audit of PR #34 and PR #35; neither PR is merged by this review; PR #31 is untouched; 013b starts only after 013a is merged.
