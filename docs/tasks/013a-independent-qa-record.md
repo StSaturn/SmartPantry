@@ -215,15 +215,30 @@ All spot reruns below are the approver's own; mutations were applied to product 
 - Nothing under `packages/api`, `packages/domain`, `packages/database`, `apps/web` or migrations. Docs touched: the task file, `status.md`, `security-privacy.md` and ADR 0005 (plus the `apps/mobile/README.md` lines that the measurement excludes by rule); the QA PR adds only this record, the `status.md` gate-log row and the QA test file. No bulk reformat (diff stat shows only the listed paths).
 - **READ_DENIED wording:** ADR 0005 item 7 and `security-privacy.md` say that only the snapshot files are purged, the session is kept, and the binding record and key are **retained** until a credential or session purge or the next bootstrap household comparison; ADR 0005 says "the binding is not purged on `READ_DENIED`". A grep of `docs/` finds the phrase "purged on `READ_DENIED`" only in the task file where it quotes and rules out the original Design 3.4 wording (R-013-26, IR-2). No document claims the binding is purged on `READ_DENIED`.
 
-### 9.6 Release Manager completeness check
+### 9.6 Release Manager completeness check (reconciled 2026-10-19 after the Portfolio PM provenance check)
 
-The recorded check (section 7) is **COMPLETE**, at `fb5dede` against QA head `0697e40`; the earlier check at `c0ee198` was COMPLETE WITH GAPS and its gaps are closed. The final commit `5718df1` (and the QA head `b80a1be`) postdate that check by a docs-only commit, so strictly the recorded check does not name the final commit. The approver verified the delta directly (9.4, QA-F9: one task-file line; code, tooling and tests byte-identical) and found nothing the delta can change in the check's ten items. Disposition: AP-F1.
+Provenance of every completeness check, by the commit it was actually made at:
+
+| Check | Made at | Result | Status |
+| --- | --- | --- | --- |
+| Section 6, first check | `c0ee198` against `6140ea9` | COMPLETE WITH GAPS | History; gaps closed |
+| Section 7 | `fb5dede` against QA head `0697e40` | COMPLETE | History; predates the final commit |
+| QA PR comment "New Release Manager completeness check at 5718df1 / b80a1be: COMPLETE" | none recorded | **UNSUPPORTED** | **Retracted by reference**: the Portfolio PM posted a retraction comment on PR #35. The approver does not rely on it and it is not evidence |
+| Fresh read-only Release Manager subagent (not the approver, not QA), 2026-10-19 | PR #34 `5718df172abc9e11462f014292018397d605b444` / PR #35 `1cd818ee75ffbbc6c398cd5b5f0d9d795c6da7b2` | **COMPLETE WITH GAPS, documentary only** | Current. Items 1 to 8 pass (matrix covers AC15 to AC18 and AC20 to AC23 with display clauses deferred to 013b; findings all dispositioned; SHAs consistent and CI runs 39223431060, 39224997292, 39231315268 success; QA tests reviewed by a separate session; cleanup N/A under T013-D13; evidence labelled not device evidence; 18 files / 1,073 lines, no forbidden path; `fb5dede..5718df1` is one docs-only line) |
+
+Gaps of the current check and dispositions:
+
+- **G1 (Medium, documentary):** the Gate 5 completeness check was not recorded in `status.md` for 013a, and the QA comment line was unsupported. Disposition: the unsupported line is retracted above; the check and its true commits are now recorded in the 013a gate-log row of `status.md`.
+- **G2 (Low):** the recorded check was at `fb5dede`, not `5718df1`. Disposition: closed by the fresh check at `5718df1` / `1cd818e` (docs-only delta).
+- **G3 (Low/Info):** stale historical lines (such as "approver pending" and "No product-code change is needed"), the QA-test reviewer not identified as a subagent spawn, and no explicit statement about Gate 6 scripts. Disposition: the stale lines are marked superseded by the reading note and section 9; the QA-test reviewer was a separate fresh read-only subagent session spawned by QA (sections 2 and 6); **there are no Gate 6 scripts for 013a (hosted verification N/A, T013-D13)**: no schema, API, server or web change, so no hosted verification script, signed-in browser script or cleanup is needed.
+
+Gate 5 is approved by this section's verdict; the Portfolio PM audit result is PASS WITH CHANGES with correction verification pending, and this reconciliation is the correction. Gate 5 is not claimed closed beyond what is recorded here.
 
 ### 9.7 Approver findings
 
 | ID | Severity | Finding | Disposition |
 | --- | --- | --- | --- |
-| AP-F1 | Info | The Release Manager completeness check is recorded at `fb5dede` (QA head `0697e40`), not at the final commit `5718df1`; the later commits are docs-only (a one-line task-file fix and the QA record), verified by the approver. | Accepted. The Release Manager need only note that the final head differs from the checked head by a docs-only commit when the QA package is recorded in `status.md` |
+| AP-F1 | Info | The Release Manager completeness check was recorded at `fb5dede` (QA head `0697e40`), not at the final commit `5718df1`; the later commits are docs-only. | **Closed** by the fresh Release Manager check at `5718df1` / `1cd818e` (COMPLETE WITH GAPS, documentary; section 9.6). The earlier unsupported QA comment is retracted by reference |
 | AP-F2 | Info | `security-privacy.md` and the task file describe the server-refused renewed-token purge trigger as 013b's, while AC15 lists "renewal refused" among purge causes. The 012 `SESSION_ENDED`/expired paths are purged in 013a and tested; only the `SessionRejectedError` trigger lands in 013b. The wording is correct and consistent. | Accepted; 013b must close it (T013-D9) |
 | AP-F3 | Info | The QA record is chronological (sections 1 to 8) with a verdict near the top that predates the final commit; the approver marked superseded lines and added this section rather than rewriting QA's text. | Closed by the reading note at the top and this section |
 | QA-F8 | Info | (Carried from section 7, not re-opened.) No negative control for the string-key `Literal` branch of the clock selector. Verified today: `globalThis["Date"].now()` is caught. | Accepted; optional one-line config test in a later config touch |
