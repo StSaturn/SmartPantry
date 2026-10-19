@@ -856,6 +856,7 @@ QA testability sign-off on the corrected text: the Portfolio PM audit of head `0
 
 - Gate 3 (2026-10-18): Design/Architecture drafted by the Technical Lead from `main` `103ed039335b7a3da021a7b8298111f68b740cac` (section "Design/Architecture (Gate 3)"). Independent Technical Lead design review and independent QA testability review: both completed (PASS WITH CHANGES), all corrections applied and Portfolio PM-verified. Portfolio PM audit 2026-10-18 of head `0ccdb0e9e9273a854983f4d921575df490529ce3` (PR run 39119151805 success): PASS WITH CHANGES; explicit ruling on section 3.4 / T013-D15: NOT a privacy expansion, no founder decision required. Gate 3 awaits only verification of the PM-1/PM-2 correction pass; NOT passed yet. Implementation NOT authorized.
 - Slice 013a Gate 4 (2026-10-19): Implementation package built on `task-013a-foundation` (draft PR to `main`), measured 18 files / 1,068 lines, all local gates green; independent Technical Lead code review, scoped Independent QA and Portfolio PM audit pending. Base/head/PR/run IDs are in the PR comment. See "Slice 013a Implementation record". Real signed-in device evidence Not run.
+- Slice 013b Gate 4 (2026-10-19): Implementation package built on `task-013b-saved-views` (draft PR to `main`), measured 13 files / 455 lines, all local gates green; independent Technical Lead code review, scoped Independent QA, Gate 5 approver and Portfolio PM audit pending. Base/head/PR/run IDs are in the PR comment. See "Slice 013b Implementation record". Real signed-in device evidence Not run; Task 013 is not Done.
 - Gate: 3 Design/Architecture PASSED 2026-10-18 and merged (PR #29, merge commit `07a664992c4d057e4c01e40e553aa5946c2a893b`, `main` CI run 39189818120 success; final head `025153b80e7e3c3eff6e52f2bbaf4d068a25cee1`, PR run 39185085913 success; audited head `0ccdb0e` run 39119151805). Gate 4 Implementation AUTHORIZED, not started in this change. Earlier: Gate 2 Specification PASSED and merged (PR #27, merge commit `6fd2be6a0fdd7bcd41575b1daed4f73931fd0483`, `main` run 39116298097). Gate 1 Intake PASSED 2026-10-18 (history below). No schema, API, server or web change; real signed-in device evidence Not run.
 - T013-S8 re-entry (2026-10-19): the implementation package (draft PR #31, head `0b1325d77156eed0df664e23ba8596b4b43a6f6d`, base `779838c6ec098420740a831c05908a86944d83aa`) measured 1,523 added lines in 31 production/tooling files against the Design limit of about 1,200 lines and about 30 files; the Portfolio PM rejected the reviewer's waiver and enforced the tripwire. Task 013 is at Intake level for a two-slice split only (013a cache and lifecycle foundation, 013b saved views and offline launch); the Specification and Design are not reopened. PR #31 is kept as a draft, untouched. Proposal: "T013-S8 re-entry and split proposal (Intake)"; its independent Intake review is recorded there. The base, head, PR and run IDs of the split change are in its PR comment.
 - Roles held: Delivery Lead (Intake author). Product/UX Designer: this Specification session. Technical Lead Gate 1 approver: a fresh independent session. Technical Lead Gate 2 approver: a fresh independent session that did not write the Specification (PASS WITH CHANGES, "Gate 2 review" below). Gate 3: Technical Lead (design author session); independent Technical Lead design reviewer (fresh session, TL-1..14) and independent QA testability reviewer (fresh session, QA-1..18), neither of which wrote the design. Portfolio PM: Gate 1 audit of PR #26; Gate 2 audit of head `7383bb3` PASS WITH CHANGES; Gate 3 audit of head `0ccdb0e` PASS WITH CHANGES. Engineers, Release Manager: not assigned.
@@ -915,6 +916,48 @@ Slice 013a (cache and lifecycle foundation) of the accepted S8 split, built on `
 - Review (independent Technical Lead, fresh read-only session): PASS WITH CHANGES, no Critical or High; F1/F2 (Low, present-tense wording of the renewed-token purge trigger, which lands in 013b) fixed in one pass; F3/F4 (Info, `purge("all")` retry via `dirty` and the startup sweep) no change, noted for QA.
 - Independent QA (PR #35) PASS with one Low finding QA-F1 (the `src/cache` ESLint guards were bypassable via `Paths["document"]`, destructuring or aliasing `Paths`, `Date["now"]`, `globalThis.Date.now()`, `performance.now()`), closed by the Portfolio PM's directed correction in `packages/config/eslint.mjs` (no new file): the guards now refuse any `Paths` access except the literal `Paths.cache`, any alias or destructuring of `Paths`, and any `Date` or `performance` identifier or string key in `src/cache` (outside `native-bindings.ts`, which keeps `Date.now()` and `Paths.cache`); six negative controls added to `mobile-lint.test.mjs`. Measured after the correction: 18 files, 1,073 lines (stop 1,175; the 1,068 figures above are the pre-correction measurement).
 - Observable effects after 013a alone are as listed in section 4 of the split proposal (binding record written at bootstrap with no reader, startup sweep finds nothing, two purge effects, possible binding purge on a provable offline user mismatch, awaited local bind and sweep).
+
+## Slice 013b Implementation record (Gate 4, Client Engineer, 2026-10-19)
+
+Slice 013b (saved views and offline launch) of the accepted S8 split, built on `task-013b-saved-views` from `main` `c48832678ffd9c8179c48c50072e94fcf4f805bf` (013a merged), reference implementation draft PR #31 (`0b1325d`, untouched). It adds the saved-data banner and age wording, the read-only saved views, the failure table including `SessionRejectedError` hide-and-purge (session and credentials unchanged), replacement on success, offline-launch tabs, exact-expiry re-evaluation and the 15 s request deadline. All evidence is unit or component evidence on fake ports and a fake clock, **not device evidence**; a real signed-in offline run, VoiceOver and TalkBack, backup exclusion on a device, native file and AES behavior and the merged-APK check are **Not run**. No session injector or auth bypass was added.
+
+### Commits (each left `pnpm check` and the mobile Jest suite green)
+
+| Commit | Content | Source | Mobile suites / tests |
+| --- | --- | --- | --- |
+| B1 | `rejected` failure kind and 15 s request deadline | cherry-pick `e3ec9b8` | 26 / 429 (includes the merged 013a QA probe suite) |
+| B2 | hooks, banner, screens, offline-launch tabs, session context, `App.tsx`, saved-view tests, full harness | `git checkout 0b1325d --` the 13-file list and the 013b test paths (one commit: the files are mutually dependent) | 32 / 490 |
+| B3 | docs: README saved-data section, `security-privacy.md` tense, this record, `status.md` | new (README from `0b1325d`) | docs only |
+
+### Measurement (section 9 command against `origin/main`)
+
+`git diff --numstat origin/main...HEAD -- . ':(exclude)docs' ':(exclude)apps/mobile/test' ':(exclude)packages/config/test' ':(exclude)apps/mobile/README.md' ':(exclude)pnpm-lock.yaml'` gives **13 files, 455 lines** (planned 455; stop 500 and the 13 listed files; not exceeded). No 013a file is touched; the union with 013a is PR #31's 31 files.
+
+### Tree equality with PR #31 (`git diff 0b1325d HEAD -- . ':(exclude)docs'`)
+
+Differences, all outside the 31-file union and all intended: (1) `packages/config/eslint.mjs` and `packages/config/test/mobile-lint.test.mjs`: the merged 013a QA-F1 guard hardening (stricter than PR #31, kept); (2) `apps/mobile/test/qa-013a-probes.test.ts`: the merged 013a QA probe suite, absent from PR #31. `apps/mobile/README.md` equals PR #31.
+
+### Local gates (final code state)
+
+`pnpm check` pass; `pnpm test` pass; `pnpm build` pass (mobile bundle-graph and native-configuration gates: "2 source maps, no server-only modules, native config within allow-list"); `pnpm --filter @smartpantry/mobile test` 32 suites / 490 tests; `pnpm --filter @smartpantry/config test` 11 of 11; `pnpm --filter @smartpantry/web e2e` 23 passed; `node apps/mobile/scripts/secret-scan.mjs` clean (134 files), with `docs packages .github .env.example` clean (197 files). No path under `packages/api`, `packages/domain`, `packages/database`, `apps/web` or migrations changed; 0011 free.
+
+### Draft traceability (unit/component evidence, not device evidence; QA owns the final matrix)
+
+| AC | Evidence |
+| --- | --- |
+| AC1, AC2, AC7, AC8, AC13 | `saved-views`, `saved-launch` (live-session offline, offline launch, no snapshot, saved empty, reconnect through `RETRY_LAUNCH`; no API call at an offline launch) |
+| AC3, AC19, AC24 | `saved-failure-table` (every failure row, `SessionRejectedError` hides and purges with session and credentials unchanged, binding mismatch fails closed), `saved-launch`, `derive-view` |
+| AC4, AC5, AC6, AC9, AC10, AC11, AC12 | `saved-views`, `derive-view` (banner and age wording, replacement as a whole, refresh failure keeps the copy, loading without old data, values preserved, read-only inventory, Suggestions never stored) |
+| AC14 | `saved-expiry` (exactly 7 days shown, +1 ms hides and purges, no grace, timer re-evaluation) |
+| AC26 | `saved-accessibility` (polite status and alert announcements, labelled 44 pt controls in reading order, no truncation or fixed height, contrast checks; VoiceOver and TalkBack Not run) |
+| AC15, AC16, AC18, AC21, AC22 display clauses | `saved-launch`, `saved-failure-table`, `saved-views` |
+| AC25, AC27, AC28 | `cache-privacy` capture and source tests, secret scans, this table's labels, the gates above and the boundary check |
+
+### Assumptions
+
+- Ports are faked; the real `reduce`, `SessionController`, hooks and components run unmodified. No new dependency.
+- 013b changes none of the 18 013a files; the shared `harness.tsx` change is additive.
+- The Task 012 session and credential behavior is unchanged: the `rejected` kind only purges snapshot files through the load handler.
 
 ## Gate 1 review (Technical Lead approver, independent fresh session, 2026-10-18)
 

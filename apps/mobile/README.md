@@ -20,22 +20,23 @@ Business rules stay in `packages/domain`; this app imports the router type only 
   `<queries>` (Task 013; Not run until a build exists)
 - `node apps/mobile/scripts/secret-scan.mjs`: the named, repeatable secret scan (patterns in `scripts/secret-patterns.cjs`)
 
-## Saved data foundation (Task 013, slice 013a)
+## Saved data (Task 013)
 
-Slice 013a keeps and purges; it does not show. No screen reads saved data yet (slice 013b).
+The last successful Pantry and Shopping list loads are kept on this device, read-only, and shown only when a live load
+fails or at an offline launch, always under a "Saved on this device" banner with its age. Rules, in short:
 
-- Bounds: at most 7 days from a view's last successful load (exactly 7 days is eligible, 7 days plus 1 ms is expired, no
-  grace), at most 1 MiB per view, two views per device.
-- Files are AES-256-GCM sealed in `Paths.cache/sp-cache-v1/` (excluded from backup by the platforms); the key and one-way
-  user and household tags live in one secure-store item (`sp.auth.v1.binding`) written at `account.bootstrap` only.
-- Purged on sign-out, a session ending, a refused renewal, `NO_HOUSEHOLD`, another user or household, and after 7 days; a
-  server-refused renewed token purges through the same primitive, but its trigger lands in slice 013b. On `READ_DENIED` only the snapshot files are purged; the session, binding and key stay until
-  a credential or session purge or the next bootstrap household comparison.
-- Code: `src/cache/` (ports, pure policy, codec, sealed store, service). `expo-file-system` is imported only by
-  `src/cache/native-bindings.ts`.
-- Not run (needs a real signed-in session, a device or a build): backup exclusion on a device, native file and AES behavior,
-  the merged-manifest provider/queries check on a built APK. All automated evidence uses fake ports and a fake clock and is
-  unit/component/configuration evidence, not device evidence.
+- At most 7 days from that view's last successful load (exactly 7 days is still shown, 7 days plus 1 ms is purged), at
+  most 1 MiB per view; Suggestions and every write are never saved or queued.
+- Files are AES-256-GCM sealed in `Paths.cache/sp-cache-v1/` (excluded from backup by the platforms); the key and
+  one-way user and household tags live in one secure-store item (`sp.auth.v1.binding`) written at `account.bootstrap` only.
+- Purged on sign-out, a session ending, a refused renewal, `NO_HOUSEHOLD`, a server-refused renewed token
+  (`SessionRejectedError`; the session itself is kept), another user or household, and after 7 days. Nothing is shown unless
+  the stored user and the binding match; an unreadable identity hides but purges nothing.
+- Code: `src/cache/` (ports, pure policy, codec, sealed store, service), `src/features/use-saved-resource.ts`.
+  `expo-file-system` is imported only by `src/cache/native-bindings.ts`.
+- Not run (needs a real signed-in session, a device or a build): an offline relaunch on a device, backup exclusion on a
+  device, native file and AES behavior, VoiceOver and TalkBack, the merged-manifest provider/queries check on a built APK.
+  All automated evidence uses fake ports and a fake clock and is unit/component/configuration evidence, not device evidence.
 
 ## Configuration
 
