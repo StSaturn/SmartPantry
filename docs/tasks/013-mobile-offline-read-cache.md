@@ -1,6 +1,6 @@
 # Task 013: Mobile offline read cache
 
-- Status: **Ready** (Gate 1 Intake passed 2026-10-18; Gate 2 Specification PASSED 2026-10-18: Technical Lead PASS WITH CHANGES and Portfolio PM audit PASS WITH CHANGES, both corrected, Portfolio PM verification PASS; merged by PR #27 as `6fd2be6a0fdd7bcd41575b1daed4f73931fd0483`, `main` CI run 39116298097 success; Design/Architecture authorized under the standing PM delegation, recorded 2026-10-18)
+- Status: **Ready**; Gate 3 Design/Architecture DRAFTED 2026-10-18 in docs-only draft PR #29; both independent reviews completed (Technical Lead TL-1..14, QA testability QA-1..18, all corrected and Portfolio PM-verified); Portfolio PM audit of head `0ccdb0e9e9273a854983f4d921575df490529ce3` (run 39119151805 success) PASS WITH CHANGES with an explicit section 3.4 privacy ruling (not a privacy expansion, no founder decision); Gate 3 NOT passed until the Portfolio PM verifies the PM-1/PM-2 correction pass; Implementation NOT authorized (Gate 1 Intake passed 2026-10-18; Gate 2 Specification PASSED 2026-10-18: Technical Lead PASS WITH CHANGES and Portfolio PM audit PASS WITH CHANGES, both corrected, Portfolio PM verification PASS; merged by PR #27 as `6fd2be6a0fdd7bcd41575b1daed4f73931fd0483`, `main` CI run 39116298097 success; Design/Architecture authorized under the standing PM delegation, recorded 2026-10-18)
 - Owner: Delivery Lead (Intake); Product/UX Designer (Specification)
 - Related decision/docs: `product/roadmap.md` (Phase 2, P1 "offline cache of pantry and list"), `product/user-stories.md` US-2.5, `product/mvp.md`, `delivery/phase-2-plan.md` (Task 013, Q-OFFLINE, risk "Offline conflicts corrupt quantities", acceptance-journey step 9), `delivery/quality-strategy.md` ("State and failure requirements", Mobile row), `architecture/overview.md` ("Offline and synchronization"), `architecture/security-privacy.md` ("Mobile sessions"), `decisions/0004-mobile-bearer-token-authentication.md` (Accepted), `012-mobile-client-foundation.md` (Closure record, residual risks), `012-design-architecture.md` (session machine, secure store)
 
@@ -390,19 +390,483 @@ Additions by Specification: **T013-S9** (a new trigger): the offline-at-launch u
 - No founder trigger is open; none was created by this Specification.
 - No schema, API, server, or web change; migration 0011 free; no contract owner; no code written.
 
+## Design/Architecture (Gate 3, Technical Lead, 2026-10-18)
+
+Drafted from `main` at `103ed039335b7a3da021a7b8298111f68b740cac` (Gate 2 closed by PR #28, `main` CI run 39117423724 success) on branch `task-013-design`. Docs only: no product code, dependency, schema, API, server, web or migration change; no provider, account or credential; no claim of real signed-in device evidence (Not run). Authority: the standing PM delegation (it authorizes this Design phase and routine reviews and corrections; it does not authorize Implementation, a migration, provider setup or a release). The Specification above is unchanged; no criterion needed an amendment.
+
+Evidence labels: **Verified** (read from the repository code, an installed package's source or types on 2026-10-18, or a vendor page), **Design** (a choice made here), **Unverified** (needs a device, a real session or a build; carried to a named later check). Vendor pages used (accessed 2026-10-18; facts paraphrased, none copied): Android "Back up user data with Auto Backup" (`developer.android.com/identity/data/autobackup`), Android "File-based encryption" (`source.android.com/docs/security/features/encryption/file-based`), Apple "File System Programming Guide, File System Basics" (`developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html`), Apple Platform Security "Data protection classes" (`support.apple.com/guide/security/data-protection-classes-secb010e978a/web`), Expo "FileSystem" (`docs.expo.dev/versions/latest/sdk/filesystem/`), Expo "SecureStore" (`docs.expo.dev/versions/latest/sdk/securestore/`), Expo "Crypto" (`docs.expo.dev/versions/latest/sdk/crypto/`). Apple QA1719 (`developer.apple.com/library/archive/qa/qa1719/_index.html`) returned only its title to the fetch tool, so no claim here rests on it.
+
+### 1. Result in one page
+
+| Question | Result |
+| --- | --- |
+| User and household binding (obligation 1) | **The user id is read locally; the household id is persisted once, as a one-way tag, at the only moment the server confirms it.** User: a new `AuthPort.localIdentity()` reads `user.id` from the session record that auth-js keeps in the existing secure store, with no server call; auth-js keeps that record when a refresh fails retryably, so it works in `offline-at-launch` with an elapsed token (Verified in `GoTrueClient` 2.118.0). Household: `account.bootstrap` is the only source; its `householdId` is today discarded. Design persists, at bootstrap success only, one small binding record in the secure store: SHA-256 tags of the user id and household id plus the cache's AES key. This is the **only new persisted identifier** (T013-S9 case); it is judged not a privacy expansion (section 3.4) and goes to the Portfolio PM audit for confirmation. If that audit disagrees it becomes a founder decision and Gate 3 does not pass |
+| Fail closed | Any missing piece (no readable session, no binding record, locked keystore, tag mismatch, failed decryption) shows nothing. Only a **provable** mismatch purges; an unprovable match only hides (AC19) |
+| Storage (obligation 2) | `expo-file-system` (an ordinary SDK 58 package, already in the lockfile as a dependency of `expo`; becomes a direct dependency) writing to `Paths.cache/sp-cache-v1/`, one file per view. Cache directory chosen because it is documented as excluded from backup on both platforms. Snapshots are additionally AES-256-GCM encrypted with `expo-crypto` (already a direct dependency), the key held in the secure store. No new native configuration (T013-S6 does not fire; a gate proves it) |
+| Backup | iOS `Library/Caches`: not backed up (Apple). Android `getCacheDir()`: always excluded from Auto Backup and device transfer (Android). Cost: the OS may evict the cache; that is a safe "no snapshot". Direct iPhone-to-iPhone migration is not documented either way: Unverified, carried in R-013-14 |
+| Expiry (obligation 3, AC14, AC21, AC22) | Injected clock; eligible while age is at most 604 800 000 ms; +1 ms is expired; more than 5 minutes backwards is untrusted and purged. Eligibility is evaluated at render, so an ineligible snapshot is never drawn even if a timer is late. A timer is armed for the exact first ineligible millisecond plus a bounded re-check tick; foreground and every action re-check |
+| Rejected failures (PM-1, AC3) | `ApiFailure` gains `{ kind: "rejected" }` for `SessionRejectedError`. The load handler purges snapshot files and hides saved data; the session, credentials and machine state are untouched |
+| Timeout (T013-D4) | 15 s per API call, enforced inside `createAuthedFetch` (abort plus a race), mapped to the existing `NetworkError`, hence `offline` |
+| Offline at launch | Pantry and Shopping tabs render from memory with no API call; Suggestions is switched off; no Account button; "Try to reconnect" dispatches the existing `RETRY_LAUNCH` |
+| Hooks | `useResource` gains an options bag (`enabled`, `onFailure`, `onSuccess`) and a user-initiated flag on `reload`; a new `useSavedResource` composes it for Pantry and Shopping. Suggestions keeps plain `useResource` (AC12) |
+| Slice fit (T013-S8) | One new storage module (`src/cache/`), the two screens' hooks, the saved-data components, and the Task 012 changes the Specification itself lists. Fits as one change with an ordered commit series and a numeric tripwire (section 11). Not split |
+| Founder triggers | None open. The one judgment call (the persisted tag record) is stated for audit, not asked of the founder, because it is not a privacy expansion on the facts in section 3.4 |
+| Hosted Verification | N/A (T013-D13), nothing forces S1 |
+
+### 2. Architecture
+
+#### 2.1 Components
+
+```mermaid
+flowchart LR
+  subgraph UI["Screens and hooks (apps/mobile/src)"]
+    PS["PantryScreen / ShoppingScreen"]
+    USR["useSavedResource"]
+    UR["useResource (options bag)"]
+    RV["ResourceView + SavedBanner"]
+    NAV["RootNavigator (saved tabs at offline-at-launch)"]
+  end
+  subgraph CACHE["src/cache (new)"]
+    SVC["SavedDataService (memory, generation, subscribe)"]
+    POL["policy.ts (pure: age, eligibility, wording)"]
+    COD["codec.ts (envelope, validators, size)"]
+    STO["snapshot-store.ts (ports: files, cipher, clock)"]
+    NAT["native-bindings: expo-file-system, expo-crypto AES"]
+  end
+  subgraph SESSION["Task 012 session layer"]
+    CTL["SessionController (bind, purge)"]
+    MAC["session-machine (purgeSnapshots effect)"]
+    AUTHP["AuthPort.localIdentity (new)"]
+    SS["secure store: sp.auth.v1.* plus binding record"]
+  end
+  API["AllowedApi (4 procedures, unchanged)"]
+  PS --> USR --> UR --> API
+  USR --> SVC
+  RV --> POL
+  NAV --> SVC
+  SVC --> STO --> NAT
+  SVC --> POL
+  STO --> COD
+  CTL --> SVC
+  CTL --> AUTHP --> SS
+  MAC --> CTL
+  SVC --> SS
+```
+
+#### 2.2 Modules (all new files under `apps/mobile/src/cache/` unless stated)
+
+| File | Role | Pure? |
+| --- | --- | --- |
+| `policy.ts` | Constants (`MAX_AGE_MS = 604_800_000`, `BACKWARD_TOLERANCE_MS = 300_000`, `MAX_SNAPSHOT_BYTES = 1_048_576`), `classifyAge(savedAt, now)`, `ageLabel(ageMs)`, `nextWakeMs(savedAt, now)`, banner and failure-line text constants (Specification wording, AC4 and AC6) | Yes |
+| `codec.ts` | Envelope type (`v`, `view`, `savedAt`, `userTag`, `householdTag`, `payload`), `encodeEnvelope`, `decodeEnvelope`, per-view structural validators `parsePantry` and `parseShopping` (return the typed payload or `null`), `utf8Length` | Yes |
+| `snapshot-store.ts` | `createSnapshotStore({ files, cipher, clock })`: `save`, `read`, `remove`, `removeAll`, `sweep`; serial queue so a purge and a save cannot interleave; atomic write (temp file then `move` with `overwrite`) | Ports only |
+| `service.ts` | `SavedDataService`: in-memory eligible snapshots, `generation` counter, identity evaluation, `bind`, `beginLoad`, `saveIfCurrent`, `purge(scope)`, `peek`, `subscribe`, `prepareLaunch`, `sweep`, `reevaluate` | Ports only |
+| `ports.ts` | `Clock`, `FilesPort`, `CipherPort`, `DigestPort`, `BindingStore`, `IdentitySource` interfaces | Types |
+| `native-bindings.ts` | The only importer of `expo-file-system`; builds `FilesPort` over `Paths.cache` and `CipherPort` over `expo-crypto` AES | Native |
+| `src/features/use-saved-resource.ts` | Hook for Pantry and Shopping | React |
+| `src/features/SavedBanner.tsx` (or in `ui/components.tsx`) | Banner, failure line, reconnect control | React |
+| `src/features/use-saved-clock.ts` | Wake scheduling and foreground re-check | React |
+
+Reused unchanged: `AllowedApi`, `mapApiError` (plus one kind), `ViewBoundary`, `Message`, `Button`, `Heading`, `List`, `Row`, `announce`, the view-models `pantryRows` and `shoppingRows` (AC10: a snapshot is rendered by the same functions as a live response), the Task 012 test harness (`test/support/harness.tsx`, `fake-secure-store.ts`), the precedent of a plain keystore item beside the chunk store (`PROVIDER_HINT_KEY`).
+
+### 3. Positive user and household binding (obligation 1; AC16 to AC19)
+
+#### 3.1 Where each identity comes from
+
+| Moment | User id | Household id | How the match is proven | Server call? |
+| --- | --- | --- | --- | --- |
+| Save time (after a successful live load, state `ready`) | `AuthPort.localIdentity()` | The binding record written at the last `account.bootstrap` success | `userTag(localIdentity) == binding.u`; the snapshot is stamped with `binding.u` and `binding.h` | No |
+| `ready` launch that skipped bootstrap (stored, unexpired token; machine goes straight to `ready`) | Same | Same record, persisted by an earlier bootstrap | Same | No |
+| `offline-at-launch` (renewal could not reach the server; the local access token may be elapsed; `getSession()` returns no session) | Same: reads the stored record directly, not through the library | Same | Same, plus decryption with the key in the binding record and the snapshot's own tags | No |
+| Fresh sign-in or "Try again" or "Set up again" | `localIdentity()` after sign-in | The `account.bootstrap` result `{ householdId }` (server-confirmed) | `bind` compares with any existing record: a different user or household purges all snapshots before the new record is written (AC17, AC18) | Bootstrap already runs |
+
+#### 3.2 `AuthPort.localIdentity()`
+
+`localIdentity(): Promise<{ userId: string } | null>` is added to `AuthPort` (`auth/ports.ts`) and implemented in `createSupabaseAuthPort` (`auth/supabase-port.ts`). It reads `AUTH_STORAGE_KEY` through a new **read-only** `ChunkStore.peekItem(name)` (same finite key space and chunk layout, but it never deletes anything and never changes `chunks.unavailable`; the existing `getItem` is destructive when a chunk is missing, `secure-chunk-store.ts` `getItem` calls `removeAll`, and a read racing auth-js's `setItem` slot switch would otherwise delete a freshly rotated session: review finding TL-1/TL-14), parses the JSON, and returns `user.id` only when it is a non-empty string of at most 64 characters; anything else is `null`. It returns no token, email or other field and never throws. A read that throws, a missing chunk, or a meta/chunk set caught mid-rotation returns `null` (fail closed, no mutation). A concurrency test runs `setItem` (slot switch and old-slot delete) while `peekItem` runs and asserts nothing is deleted and the final stored session is intact.
+
+Why this works offline (Verified): in `@supabase/auth-js` 2.118.0 `__loadSession` returns `session: null` plus the error when a refresh fails, but `_callRefreshToken` removes the stored session only for non-retryable errors (`!isAuthRetryableFetchError`); a retryable failure leaves the record in storage. `restore()` maps that case to `offline`. **Narrowing (review TL-2):** this holds for network errors, 5xx and the 8 s timeout. Task 012's `isRetryable` also counts HTTP 429 as retryable, but auth-js's retryable set does not include 429, so a 429 on refresh with an elapsed access token makes auth-js remove the stored record; `localIdentity()` is then `null` and nothing is shown (fail closed), and the session ends at the next call. AC2/AC3 wording that lists 429 as an offline-like outcome therefore holds for a live API 429 with a valid token but not for a 429 on the refresh path; this is recorded as an implementation note on AC2/AC3, not a criterion change, with a `localIdentity` test for the removed-record case. So in `offline-at-launch` the record is present and readable even though the library will not hand it out. The same reader is used in `ready`, so there is one identity source, not two.
+
+Why not the access-token `sub`: it needs a JWT decode of a token the app must not parse for identity (ADR 0004 spirit) and tells nothing more than `user.id`. Why not `getUser()`/`getSession()`: they call or depend on the server.
+
+Coupling risk (R-013-19): the record format is auth-js's stored `Session` (its `user.id` is part of the documented `Session` type). A test writes a session through the real supabase-js client and the real chunk store with a stub fetch (the pattern of `test/supabase-adapter.test.ts`) and asserts `localIdentity()` returns that user's id, and another asserts it returns `null` for a record without a user. A library upgrade that changes the format fails the first test, and the code fails closed meanwhile.
+
+#### 3.3 The binding record
+
+One plain secure-store item `sp.auth.v1.binding` (letters, digits, dots, hyphens only; same store and options as the provider hint `sp.auth.v1.provider`, so `WHEN_UNLOCKED_THIS_DEVICE_ONLY`): JSON `{ v: 1, u, h, k }` where `u = SHA-256(hex)("sp.cache.v1.user:" + userId)`, `h = SHA-256(hex)("sp.cache.v1.household:" + householdId)` (via `expo-crypto`'s digest, as `crypto-shim.ts` already does) and `k` is the base64 AES-256 key (section 4.3). About 160 characters, far under the historical 2048-byte item limit (Verified: Expo SecureStore page). It is written by the controller only when `account.bootstrap` succeeds and `localIdentity()` returns a user; a failed write only disables caching for this session (nothing is shown or saved without a record) and never fails the bootstrap or the sign-in.
+
+`BindingStore` lives in `auth/` (lint: `expo-secure-store` stays in `src/auth/`). `purgeAll()` in `secure-chunk-store.ts` gains the one key, so every credential purge path (sign-out, `SESSION_ENDED`, expired bootstrap, `ensureFreshInstall` mismatch) also removes the binding; the key space stays finite and purge-complete, and a test extends the existing purge test to prove the new key is deleted and that nothing existing is weakened.
+
+`BindingStore.read()` returns a tri-state: `absent`, `unavailable` (the keystore threw, e.g. a locked device) or a record. `sweep` and `bind` case 1 act only on `absent`; `unavailable` hides and changes nothing (review TL-5, AC19).
+
+`bind(userId, householdId)` (the only writer; it takes the bootstrap effect's epoch and checks `controller.epoch === effect.epoch` and state `setting-up` both before and after the write, deleting the record if the check fails, so a sign-out during bootstrap cannot leave an orphan record and key: review TL-6):
+
+1. No existing record: remove every snapshot file (their owner cannot be proven), generate a new AES key, write the record.
+2. Existing record, same tags: keep the key and snapshots, rewrite nothing.
+3. Existing record, user or household tag differs: bump the generation, remove all snapshots, generate a new key, write the record. This is the AC17 rule (user B) and the AC18 rule (household H2).
+
+Lifetime of the record: from bootstrap until the next credential purge (`RESTORED expired`, `SESSION_ENDED`, expired bootstrap, sign-out, fresh-install mismatch). A snapshot purge that fails sets a persisted-in-memory `dirty` flag that forces `bind` case 1 (remove files, new key) the next time, so leftover files can never be revived by a later same-user bind (review TL-13). It is deliberately not tied to snapshot expiry: a session can run for weeks without a bootstrap, and a record that vanished at 7 days would turn the cache off for every long-lived session.
+
+#### 3.4 Why the persisted tag record is not a privacy expansion (T013-S9 determination)
+
+The determination below is the Technical Lead's, for the Portfolio PM audit to confirm. If the audit judges it a privacy expansion, it is a founder decision and Gate 3 stays open.
+
+- **No new data class.** The household id already reaches the device in the `account.bootstrap` result (held in memory, then dropped). The user id is already persisted in the keystore session record. `security-privacy.md` classifies inventory and shopping contents as the sensitive data; an identifier of the same household whose full contents the snapshot already holds adds no information about any person.
+- **Opaque and one-way.** Only SHA-256 tags are stored, never the raw household id and never an email or name (AC18). 122-bit random ids make the tags non-reversible in practice.
+- **Device-local, app-private, never transmitted.** It sits in the platform secure store (this-device-only class) beside the existing session record. It is not logged, not in analytics, not in fixtures with real values, and not exposed to any API (AC25 capture test).
+- **Bounded by the session.** Purged on every credential purge and on `READ_DENIED`; it does not outlive the session it describes.
+- **Stricter than the credentials it sits beside.** It never weakens the existing key space (one added key, deleted by `purgeAll`).
+- The same record holds the cache's AES key. This is a new persisted secret, and the record lives as long as the session (weeks) while a snapshot lives at most 7 days; both facts are stated openly (review TL-8). The key is this-device-only, protects only the cache, and deleting the record makes every leftover ciphertext unreadable (section 4.3), so it strengthens purge. It is device-local key material, not a new data class and not shared.
+- **Exit condition for Gate 3:** the Portfolio PM audit records an explicit ruling on this section. A durable decision of this kind is also recorded at Implementation as a Proposed ADR (0005, mobile offline cache storage and binding) and as a "Mobile sessions" bullet in `security-privacy.md`; both are in the section 11 doc list.
+
+#### 3.5 Fail-closed table
+
+| Condition | Shown | Purge | Test |
+| --- | --- | --- | --- |
+| `localIdentity()` is `null` (locked keystore, unreadable or malformed record) | Nothing (existing `OfflineLaunch` at offline launch) | No (a hide, AC19) | identity-proof-fails |
+| No binding record (never bootstrapped since install, upgrade from a Task 012 build, record write failed, record deleted) | Nothing; no save | No | no-binding |
+| `userTag(localIdentity) != binding.u` (another user is signed in) | Nothing | Yes, snapshots and record (provable mismatch) | two-user |
+| Snapshot tags differ from the binding record | Snapshot discarded | Yes, that file | tag-mismatch |
+| AES-GCM authentication fails (wrong key, tampering, wrong view or tags in the associated data) | Discarded as corrupt (AC20) | Yes, that file | corruption table |
+| Bootstrap returns another household | Nothing | Yes, all | household-change |
+
+Known limits, recorded as R-013-16: the household binding is exactly as fresh as the last bootstrap, because `pantry.list` and `shopping.get` carry no household id (Verified: both use `householdProcedure` and return rows only). A household change that the device never learns about, and that does not produce `FORBIDDEN NO_HOUSEHOLD`, would be saved under the old tags. Phase 2 has one household per user and no invitation or membership flow, so the only server-side change a device can see is `NO_HOUSEHOLD` (purge plus re-bootstrap compare). A device upgraded from a Task 012 build has no binding until its next sign-in or "Set up again", so caching starts then; calling bootstrap on launch to heal it would break Task 012 AC1/AC3 and is S9, so it is not done.
+
+### 4. Storage, encryption at rest, backup exclusion (obligation 2; AC20 to AC23; T013-S4, S6)
+
+#### 4.1 Mechanism and dependency
+
+Choice: files written with `expo-file-system` (the current object API: `Paths.cache`, `Directory`, `File.write`, `File.text`, `File.size`, `File.move` with `overwrite`; Verified in the installed 58.0.9 types and source). `expo-file-system@58.0.9` is in `pnpm-lock.yaml` already as a dependency of `expo`; Implementation runs `expo install expo-file-system` to make it direct (`~58.0.9`). It is an ordinary Expo SDK package, not a third-party one, with no new account, cost or term. Its config plugin (which would add `READ/WRITE_EXTERNAL_STORAGE` and iOS file-sharing keys) is **not** added to `plugins`; the introspected configuration before the change has no file-system permission, and `READ/WRITE_EXTERNAL_STORAGE` are already in `blockedPermissions`. The Task 012 native-configuration gate therefore must pass unchanged (section 4.5). Two checks are Implementation entry conditions because the gate only sees the introspected config (review TL-9, QA-5): (a) show with `expo-modules-autolinking resolve` (or the equivalent) that `expo-file-system` is already autolinked through `expo`, or list the exact native diff; (b) extend the merged-manifest check on a built APK to assert the library's FileProvider and `<queries>` entries (permissions are already covered). Until a build exists these two are Not run.
+
+Rejected alternatives:
+
+| Alternative | Why not |
+| --- | --- |
+| `expo-secure-store` for the payload | A snapshot may be up to 1 MiB; the Task 012 chunk layout is 512 units with a 12-chunk key space (about 6 KiB). A thousand-chunk layout would multiply keychain items, writes and crash states, and risk the credential key space |
+| `expo-sqlite` (with encryption) | Encryption needs SQLCipher, a config-plugin build option: native configuration churn, T013-S6 |
+| Community AsyncStorage | Third-party native module, not an Expo SDK package, unencrypted |
+| Files under `Paths.document` | Included in iOS backups and Android Auto Backup by default; exclusion needs either an iOS file attribute that `expo-file-system` does not expose (Verified: no backup API in the installed package or on the Expo page) or Android XML rules (config churn) |
+| JS-memory only | Survives nothing; defeats the task |
+
+#### 4.2 Location and per-platform backup exclusion
+
+Directory: `Paths.cache` + `/sp-cache-v1/`; files `pantry.snap`, `shopping.snap`, plus `*.tmp` transients. Never `Paths.document` or `Paths.bundle` (a lint selector forbids those member accesses in `apps/mobile`).
+
+| Platform | What the cache directory is | Backup behavior (vendor statement) | Device-to-device |
+| --- | --- | --- | --- |
+| iOS | The app context's cache directory, which is `Library/Caches` by Expo's documented meaning (the module's Swift source returns `appContext.config.cacheDirectory`; that it is the `NSCachesDirectory` location is **Unverified** until a device inspection) | Not backed up by iTunes or iCloud; the system may delete it on rare low-disk occasions, never while the app runs, and clears it on a restore (Apple File System Programming Guide) | Not documented for direct iPhone-to-iPhone migration: **Unverified** (R-013-14) |
+| Android | The app's cache directory (Expo: "can be deleted by the system when the device runs low on storage"); that it is `getCacheDir()` is **Unverified** until a build is inspected | `getCacheDir()` is always excluded from Auto Backup, even against an include rule; D2D uses the same defaults except where `device-transfer` rules say otherwise, and the cache directory is excluded (Android Auto Backup page) | Excluded by the same documented default |
+
+Costs accepted: the OS or the user ("Clear cache") may remove the snapshots. That is indistinguishable from "never saved" (AC7), shows nothing wrong, and never shows stale data. It lowers offline availability only after rare low-storage events or a manual clear, which the 7-day retention makes a reasonable trade for a documented backup exclusion without native configuration.
+
+#### 4.3 Encryption at rest
+
+Two layers, chosen so that backup or file extraction alone reveals nothing and purge can be enforced cryptographically:
+
+1. **Platform layer (Verified).** App files are encrypted by the platform: iOS Data Protection class C (protected until first user authentication) is the default for third-party app data (Apple Platform Security); Android requires file-based encryption on devices launching with Android 10 or later, app storage being credential-encrypted (Android FBE page). This protects a powered-off or locked-and-rebooted device. It is not sufficient alone: after first unlock, any process able to read the app container can read the files, and class C is weaker than the `WHEN_UNLOCKED_THIS_DEVICE_ONLY` class the tokens use.
+2. **Application layer (Design).** Each snapshot file holds one AES-256-GCM sealed blob (`expo-crypto` `aesEncryptAsync`, 12-byte IV, 16-byte tag, combined and base64-encoded). The 256-bit key (`AESEncryptionKey.generate`) is created at `bind`, stored only in the binding record in the secure store, and never written to a file. Associated data is `"sp.cache.v1|" + view + "|" + u + "|" + h`, so a ciphertext copied to another view, user or household fails authentication. `expo-crypto` is already a direct dependency (Apple nonce, digest); its AES API is documented for iOS and Android, is included in Expo Go, and needs no config plugin or permission (Expo Crypto page; the AES types were read in the installed 58.0.6). Cost: roughly 37 percent file growth from base64 and one extra async call per read or write at 1 MiB or less.
+
+Effects: (a) a file lifted from a backup, a device copy or a cache dump is unreadable without the this-device-only keystore item; (b) deleting the binding record is a **crypto-shred** of every snapshot, which is what makes a failed file deletion safe (section 6.4); (c) the existing credential key space is untouched apart from one added key.
+
+Residuals (R-013-17): a process that can read both the app container and the keystore (a rooted or jailbroken device, or the unlocked app itself) reads the data; that is the same exposure the displayed screen has. The key's protection class is the keystore's, so the cache is not weaker than the tokens' neighbors. Hermes and native behavior of the AES module is Unverified until a build runs it (Not run); the storage module is tested with a Node-crypto-backed `CipherPort` fake that is real AES-GCM, so tamper, wrong-key and associated-data cases are proven in unit tests, but not the native module.
+
+#### 4.4 Size bound and write discipline
+
+- `snapshot size` is the UTF-8 byte length of the plaintext envelope JSON. At most 1 048 576 bytes is saved; 1 048 577 is not (AC21). On an oversized response the live data is still shown, any older file for that view is removed, and nothing throws.
+- The sealed file for a maximum snapshot is `4 * ceil((1 048 576 + 28) / 3) = 1 398 140` bytes of base64 text. Reads first check `File.size`; a file above that, or an unknown size, is deleted as corrupt without being read (bounds memory use on a damaged cache).
+- Encode path (review TL-10): UTF-8 JSON string to bytes through a hand-written `utf8Encode`/`utf8Length` (no `Buffer`; Hermes differs), bytes to `aesEncryptAsync` (which takes binary or base64 input), combined sealed bytes to base64 text. Peak memory is about three copies of 1 MiB (string, bytes, sealed), accepted because of the cap.
+- Write: seal, write `<view>.tmp`, then `move` to `<view>.snap` with `overwrite: true`. A crash leaves the old file or a stray `.tmp`; a `.tmp` is never read and is removed by `sweep`. A truncated or partial `.snap` fails authentication and is deleted on discovery (AC20).
+- At most two `.snap` files; the directory is created on first save.
+
+#### 4.5 What the configuration gate asserts versus the storage-module test
+
+| Property | Asserted by | Evidence type |
+| --- | --- | --- |
+| No new introspected permission, usage key, entitlement or file-sharing key from adding `expo-file-system` (S6; library-manifest content is covered only by the merged-manifest check on a built APK, Not run until a build) | `scripts/native-config-check.cjs` on the introspected config, unchanged allow-lists (any new key fails); new negative fixtures for `UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace` and `android.allowBackup: true` | Configuration |
+| `expo-secure-store` keeps `configureAndroidBackup: true`, so the binding and key are not auto-backed up | New explicit gate assertion on the plugin entry | Configuration |
+| `expo-file-system` is not in `plugins` | New gate assertion (its plugin adds Android storage permissions) | Configuration |
+| Files go to `Paths.cache` only, never `Paths.document` or `Paths.bundle` | Adapter-wiring unit test of `native-bindings.ts` against a mock `expo-file-system` (proves argument shapes, not native behavior) (directory URI equals the cache path; document and bundle never touched) plus an ESLint selector test in `packages/config` | Unit |
+| The directory is removed whole on purge | Storage test with the fake `FilesPort` | Unit |
+| The OS exclusion itself (iOS Caches, Android cache dir) | Vendor documentation only; no repository check can show it | Not run on a device (R-013-14) |
+
+### 5. Exact seven-day expiry (obligation 3; AC14, AC21, AC22; T013-D2, D5, D10)
+
+- **Clock port.** `Clock = { now(): number }` (epoch milliseconds, default `Date.now`). All eligibility code takes `now` as a parameter; nothing reads `Date` directly (a lint selector bans `Date.now()` and `new Date()` in `src/cache/` outside the default clock binding).
+- **`savedAt`** is `clock.now()` when a live response is accepted for saving, stored inside the sealed envelope.
+- **Rule** `classifyAge(savedAt, now)`: `age = now - savedAt`.
+
+| Age | Result |
+| --- | --- |
+| `age < -300 000` ms | `untrusted`: purge that file (more than 5 minutes backwards, AC22) |
+| `-300 000 <= age < 0` | eligible, age shown as zero ("just now") |
+| `0 <= age <= 604 800 000` | eligible (7 days exactly is eligible) |
+| `age > 604 800 000` | `expired`: purge (7 days plus 1 ms) |
+
+  Far-forward clocks make the age large, so the snapshot expires early (fail closed). No grace period exists in the code or the schedule.
+- **Never draw an ineligible snapshot.** `SavedDataService.peek(view, now)` re-classifies on every call and returns `null` for `untrusted` or `expired`; screens call it during render with the injected clock, so a late timer cannot cause a draw past the limit. Purge is then queued as an effect of that `null`.
+- **Exact-expiry schedule** (`use-saved-clock.ts`, while a saved view is displayed): `nextWakeMs(savedAt, now) = min(savedAt + MAX_AGE_MS + 1 - now, msUntilNextAgeLabelChange, 300 000)`, floored at 1. At each wake the hook re-reads `clock.now()`, re-classifies, updates the age text, and re-arms. The first term fires at the first millisecond that is ineligible (no grace). The second keeps the age text true; the third (5 minutes, the backward-tolerance window) bounds how long a clock jump can go unnoticed on screen. `setTimeout` limit: the largest delay is 7 days (604 800 001 ms), under the 2^31-1 ms ceiling of the timer API.
+- **Delayed timers.** React Native timers do not run while the app is suspended. A late fire executes the same handler with the real `now`; the render-time check already hid the snapshot, and foreground (`AppState` becomes `active`) calls `service.reevaluate()` before the next render. Test: fake clock jumps 8 days with the timer unfired; the view shows No connection on the next render with no timer callback.
+- **Checks at every action**: on read, render, foreground, Refresh, Retry, Try to reconnect, pull to refresh and tab focus (each calls `reevaluate()`).
+- **Backward clock** while displayed: the next wake or action sees `age < -300 000` and purges; up to 5 minutes backwards keeps the view and reads "just now".
+- **Test determinism (review QA-3).** The fake `Clock` is bound to Jest modern fake timers (`jest.setSystemTime`), one time source. `use-saved-clock.ts` takes an injectable `AppStatePort`. Required tests: the pure `nextWakeMs` table; a component test where **only timer advancement** (no re-render trigger) flips the view and deletes the file (proves the timer works); a separate late-timer test (clock jumps 8 days, no timer fires, next render and `reevaluate()` hide it); an assertion that the delay armed at the last wake before expiry is the exact `+1 ms` term. Long runs use targeted `advanceTimersByTime` to the next wake and flush microtasks for async disk reads.
+- **Retention independent of sign-in state.** `sweep()` runs at startup (before the session restore) and at foreground: it removes any `.tmp`, any file when the binding store reports `absent` (never when it reports `unavailable`), and any file that is expired, untrusted or unreadable. T013-D2's "after 7 days purge it" therefore holds even when the app is signed out or the session never restores.
+
+### 6. Failure classification, purge, and the epoch guard (obligation 5; AC3, AC15, AC16, AC24; PM-1)
+
+#### 6.1 The rejected failure kind
+
+`ApiFailure` gains `{ kind: "rejected" }` (`api/errors.ts`). `mapApiError` returns it for a bare `SessionRejectedError` and for a `TRPCClientError` whose `cause` is one (the batch link wraps errors thrown by the fetch wrapper, exactly as it does for `NetworkError`). Evidence of the need (Verified): today `SessionRejectedError` falls through to `{ kind: "unknown" }`, and the existing tests assert `unknown` for plain errors but none for `SessionRejectedError`.
+
+Every consumer of `ApiFailure.kind` is handled: `use-resource.ts` (announces the plain error text, no machine event), `ResourceView.tsx` (renders the same plain error with Retry as `unknown`), `bootstrapFailure` in `session-controller.ts` (`rejected` becomes `"failed"`, the same result `unknown` gave, so setup behavior is unchanged). Task 012 credential and session behavior is preserved: no sign-out, no machine event, credentials kept (`createAuthedFetch` is unchanged in this respect).
+
+#### 6.2 Where each outcome purges (the AC3 table, mapped to code)
+
+| Live outcome | Display | Code path | Snapshot effect |
+| --- | --- | --- | --- |
+| Success | live, no banner | `useSavedResource` load wrapper: `data = await api...`; the view model runs once to prove displayable rows; then `service.saveIfCurrent(view, data, token)` (not awaited before the data is shown) | replaced as a whole (AC5) |
+| Malformed response (view model throws) | saved view with the "Couldn't refresh" line if eligible, else the existing error with Retry | the wrapper converts the throw into an `unknown` failure (review QA-2), so it follows the `unknown` row and nothing is saved | kept |
+| `offline` (NetworkError, TypeError, 15 s deadline) | saved view if `peek` is non-null, else the existing No connection | `ResourceView` display derivation | kept |
+| `unknown` | saved view plus "Couldn't refresh" line if eligible, else the existing error | same | kept |
+| `rejected` | plain error with Retry; saved data not shown | `onFailure(failure)` in `useSavedResource` calls `service.purge("snapshots")` before the state is set, and both views are hidden through the service subscription | files and memory purged; binding and key kept (the session and household are not refuted); session untouched |
+| `expired`, `signed-out` | existing sign-in screen | existing `SESSION_ENDED` dispatch; the controller's `purge` effect now also runs `service.purge("all")` (and `RESTORED expired` emits `purgeSnapshots` with scope `all`) | all purged |
+| `denied` | existing needs-setup screen | existing `READ_DENIED`; the machine now adds the `purgeSnapshots` effect with scope `snapshots` | snapshot files purged; binding kept until the re-bootstrap compares household |
+
+A network failure or timeout never calls `purge` and never dispatches an event.
+
+#### 6.3 Session-machine and controller changes (the only ones; T013-S9 list)
+
+- `SessionEffect` gains `{ type: "purgeSnapshots"; scope: "all" | "snapshots" }`. `reduce` adds it with scope `all` to `RESTORED` with `expired` (today: no effect, credentials already removed by the library; the binding record and key must not outlive the session, review TL-4) and with scope `snapshots` to `READ_DENIED` from `ready` (today: no effect; the session is kept, so the credential `purge` effect is **not** used there). No state, event or transition is added or changed otherwise. `RESTORED` with `none` still emits nothing: `restore()` returns `none` when the keystore is merely unreadable, which is not a confirmed rejection (hide only; `sweep` and `bind` bound the leftovers).
+- `SessionController` takes a `SnapshotLifecycle` (`bind`, `purge`) as a constructor argument. Effect handlers: `purge` (used by `SESSION_ENDED` and the expired bootstrap) runs `auth.purge()` then `snapshots.purge("all")`; `purgeSnapshots` runs `snapshots.purge(effect.scope)`; `bootstrap` on success runs `snapshots.bind(...)` before dispatching `BOOTSTRAP_RESULT` ok (errors swallowed, section 3.3); `signOut` starts `snapshots.purge("all")` first, awaits `auth.signOut()`, and sets `purged = authPurged && snapshotsPurged` in `SIGN_OUT_DONE`, so a snapshot purge failure surfaces through the existing `signed-out-incomplete` message (AC15).
+- `AuthPort` gains `localIdentity()`. `RestoreResult`, the events and the state shapes are unchanged, so every existing machine test keeps passing; new tests cover the two added effects and the absence of any other change.
+
+#### 6.4 Purge semantics and failure handling
+
+`service.purge(scope)`: (1) bump `generation`, clear memory and set `dirty` synchronously, before any awaited call, so nothing can be drawn from this instant (hide before delete; `dirty` clears only after step 3 succeeds); (2) for scope `all`, delete the binding record, which makes every remaining ciphertext unreadable (crypto-shred); (3) remove the cache directory; steps 2 and 3 each retry once. A residual file after a failed step 3 is unreadable (no key) and removed by the next `sweep`. A failed step 2 is the only unsafe case; it reports `false`, which the sign-out path turns into `signed-out-incomplete`, and on the other paths the session-ending purge of credentials is what ends access. Saved data is hidden regardless of purge success (the hide is step 1, in memory). Test: injected failures at each step and path.
+
+#### 6.5 Epoch and generation guard (AC24)
+
+`beginLoad(view)` captures `{ generation, epoch: controller.epoch, userTag, seq }`, where `seq` is a per-view monotonic sequence number (review TL-3, QA-1). `saveIfCurrent` writes only if, at write time, `seq` is not older than the newest started or saved sequence for that view (a slower, older load can never overwrite a newer snapshot), `generation` is unchanged, `controller.epoch` equals the captured epoch, the session state is still `ready`, and `localIdentity()` still hashes to the captured user tag. A load that completes after a sign-out, a session end, a purge or a user switch writes nothing and its result is not displayed (the `request` counter in `useResource` drops superseded results from display, and `seq` does the same for saving, because the save runs before that check). Tests: sign-out, user switch and purge each racing a pending load; two deferred loads resolved newer-then-older leave the newer rows and `savedAt` stored; a sign-out during `setting-up` leaves no binding record.
+
+### 7. Request timeout, offline at launch, hooks, components, accessibility (obligations 3 and 5; AC1, AC2, AC6, AC9, AC13, AC26)
+
+#### 7.1 Request timeout (T013-D4)
+
+Design value: **15 000 ms**, inside the Specification's 15 to 20 s bound. `createAuthedFetch` (`api/client.ts`) wraps its whole body, token read, first send, any refresh and the retry, in one deadline: an `AbortController` is linked to `init.signal` and aborted at the deadline, and the wrapper also races the work against a timer so a `fetch` that ignores abort still ends. At the deadline it throws the existing `NetworkError`, which `mapApiError` maps to `offline` (timeout is not an auth rejection). Constructor option `requestTimeoutMs` (default 15 000) is the test seam (fake timers). A `settled` flag set at the deadline suppresses a late `onSessionLost` or refresh outcome from that call (a timeout never changes session state, AC3; a real refusal is re-detected by the next call), and the timer is cleared on success. It applies to all four procedures including `account.bootstrap`; that is an intended Task 012 change (a hung bootstrap now ends in `setup-failed` with "offline", whose retry is idempotent), listed in section 11. Verified today: no timeout exists on this path (`createAuthedFetch` has none; only `supabase-port.ts` has `within()` for auth reads).
+
+#### 7.2 `useResource` extension and `useSavedResource`
+
+Decision: **extend `useResource` minimally, then compose.** `useResource(load, loadingText, readyText, options?)` gains `options = { enabled?: boolean; onFailure?: (f: ApiFailure) => void; onSuccess?: (data: T) => void }` and `reload(opts?: { user?: boolean })`. Defaults reproduce today's behavior exactly (Suggestions and every existing test are unaffected). `enabled: false` makes the hook return `{ status: "failed", failure: { kind: "offline" } }` without calling `load`; flipping `enabled` to true triggers the load (used when a reconnect succeeds and the state becomes `ready`). A new hook was rejected because it would duplicate the request-counter, announcement and session-event logic that AC24 and the existing tests rely on.
+
+`useSavedResource(view, load, texts)` (Pantry and Shopping only):
+
+- `mode`: `live` when the session state is `ready`; `saved-only` when it is `offline-at-launch`, or `booting` while a reconnect attempt is in flight (section 7.3). `enabled = mode === "live"`.
+- Wraps `load` to take a token, run the validator, and call `saveIfCurrent`; save errors are swallowed (a failed save must not hide live data).
+- Exposes `saved = useSnapshot(view)` (a `useSyncExternalStore` over the service, re-classified with the clock at render), `snapshotStatus` (`unknown` until the disk read completes, so a fast offline failure shows the loading state instead of flashing No connection; then `none` or `present`), `stillOfflineLine` and `failureLine`.
+- `useSnapshot` returns a referentially stable object per `(savedAt, status)` (a `useSyncExternalStore` requirement); purge of an ineligible snapshot runs in `useEffect`, never in render (review TL-11).
+- Display derivation is one pure function `deriveView(state, saved, snapshotStatus, mode, userInitiated, reconnecting)` returning one of `loading | live | saved | saved+offlineLine | saved+errorLine | offline | error`, unit-tested as a table that mirrors AC3 and the Screens-and-states table, including `reconnecting` (shows loading) and malformed response with and without a snapshot.
+
+The failure line appears only after a user-initiated Refresh, pull to refresh, Retry or Try to reconnect (AC6); the automatic first failure shows the saved view and Retry only (AC1).
+
+#### 7.3 Offline-at-launch rendering (obligation 3; AC2, AC13, T013-D12; Specification G2-2)
+
+- When the machine enters `offline-at-launch`, a small `LaunchSaved` coordinator (in `src/cache/`, subscribed to the controller) calls `service.prepareLaunch()`: `localIdentity()`, the binding record, and both snapshot reads, producing `{ status: "preparing" | "none" | "some" }`. `RootNavigator` shows the existing `LaunchScreen` while `preparing`, the existing `OfflineLaunchScreen` when `none` (both views ineligible, AC2), and the same `TabsScreen` component under the `Tabs` route when `some`.
+- In `saved-only` mode no API call is made by any tab: Pantry and Shopping have `enabled: false`; Suggestions is given `enabled: false` through the same option (its screen reads the session state), so it renders its existing No connection state. A test installs spies on all four procedures and asserts zero calls while a saved view is shown (G2-2, AC2).
+- No Account button (`ResourceView` gets `showAccount={false}` in this mode); no sign-in or account-changing control. Each saved view shows "Try to reconnect" (a button labelled that way) which dispatches the existing `RETRY_LAUNCH`.
+- During the retry the machine is in `booting`. `LaunchSaved` records that a reconnect started (transition `offline-at-launch` to `booting`); while `booting` and that flag is set and the preparation result is `some`, the navigator keeps the Tabs route mounted instead of switching to `LaunchScreen`, and the views show the existing loading state (D3). When the machine returns to `offline-at-launch`, the views show the "Still offline. Showing what was saved on this device." status line (AC6) and the existing hint "If this keeps failing, close and reopen the app." (AC13; the cooldown R-012-22 cannot be told apart, so the hint follows every failed reconnect, as `OfflineLaunchScreen` already shows it unconditionally). If restore succeeds the state becomes `ready`, the same `Tabs` screen stays mounted, `enabled` flips to true and the views load live and replace the snapshot; if renewal is refused the machine goes to `signed-out` and the `RESTORED` `expired` effect purges. The sign-in screen replaces the tabs, so nothing cached is shown.
+- **Saved-only controls and re-evaluation (review TL-7).** In `saved-only` mode `ResourceView` takes `savedOnly`: Refresh, Retry and pull to refresh all become Try to reconnect (`RETRY_LAUNCH`), so no control is dead (this covers Suggestions and a view without a snapshot). `some` is derived from the service subscription, not computed once: if both snapshots expire or are purged while displayed, `RootNavigator` returns to `OfflineLaunchScreen` (AC2 rule). `prepareLaunch` is idempotent: it keeps the current result while re-evaluating, so re-entering `offline-at-launch` never flashes `LaunchScreen`. The reconnecting flag is derived from the controller's previous state tag (kept in the service, not a second source of machine state).
+- Tests with the 012 `renderApp` harness and a fake `AuthPort` returning `offline` then `session`, `offline` again, and `expired`: assert the saved rows are on screen first, then flush effects and advance more than 15 s and assert zero calls on all four procedures and zero `getAccessToken`/`refresh` calls, repeat after a tab switch, with a `ready` negative control that does call the API; assert `LaunchScreen` is never rendered and the same Tabs instance and state persist across `offline` to `booting` to `offline` and to `ready` (review QA-9, QA-10).
+
+#### 7.4 Saved-data components (AC4, AC6, AC8, AC11, AC26)
+
+- `SavedBanner`: a container built on the existing `Message` pattern (a polite live region, no alert role; `announce(text, "polite")` once when it first appears, which is how the 012 views announce on iOS), a leading text mark ("Saved:" so it is never color only), and one accessible text block assembled by `policy.ts`: "Saved on this device", the exact local date and time (an injected formatter), the age in words, the may-be-out-of-date sentence, "Changes need a connection.", and from 24 hours "This is more than a day old". It never uses the forbidden words (AC4); a test scans every generated string.
+- Failure lines reuse `Message`: `kind="status"` for still offline, `kind="alert"` for "Couldn't refresh" (announced assertively).
+- Controls: Refresh and Retry/Try to reconnect use the existing `Button` (44 pt minimum target from `theme.ts`). Focus order is banner, controls, items by render order; text wraps (no fixed heights; the 012 largest-text test is extended).
+- Saved-empty states use the AC8 wording and are distinct from the AC7 No connection state.
+- No write control exists in any saved view (AC11); the rendered-tree inventory test lists every pressable and asserts the set.
+
+### 8. Authorization and privacy model, log seam, secret scan (AC8, AC10, AC25)
+
+- **Authorization.** No procedure, table, grant, policy or migration is added (Verified: no file under `packages/` or `apps/web` is in the change list). Every live read is still authorized by the server for the current household; a snapshot is saved only from an authorized response and read only after a local identity match. The cache is never an authorization decision and offline protection is the device plus the bounds (7 days, 1 MiB, the tag match, encryption).
+- **Logging.** The cache code never calls `console.*`, never builds an error message from data, and throws only typed errors with constant messages (`SnapshotStorageError`, no path, no payload). Catch blocks return `null` or `false`. Seam: `test/support/log-capture.ts` spies on every `console` method and on `ErrorUtils`/`global.reportError` when present, runs save, read, purge, corruption, oversize, mismatch and failure paths with **synthetic markers** (item names such as `SYNTH-ITEM-9f2c`, ids such as `SYNTH-USER-1`) in both payload and identity fixtures, and fails if any sink received any marker or the key material. Sinks include the mocked `announce` calls, `process` unhandled rejections and the `.message` of every typed error; markers are also fed through the random-bytes, truncated and oversize paths (a native `JSON.parse` error can echo input); the fake cipher exposes the generated key for the check; and an ESLint selector bans `console` in `src/cache/` (review QA-11). A deliberately failing fixture proves the capture fires (the 012 `Q7` pattern).
+- **Secret scan.** `node apps/mobile/scripts/secret-scan.mjs` already scans `apps/mobile` through `git ls-files`, so new files are covered once added; Implementation records the run, and a test asserts that `src/cache/` files are in the scanned set. No fixture contains a real identifier (AC25, PM-3).
+- **Not logged elsewhere.** Analytics and crash SDKs remain absent (T013-S5).
+
+### 9. Split-trigger check (T013-S1 to S9)
+
+| Trigger | Verdict | Basis |
+| --- | --- | --- |
+| S1 server, API, schema, RLS, web | Not fired | No change outside `apps/mobile`, `packages/config` (lint), `pnpm-lock.yaml`, docs. The binding needs no server field (it uses the existing bootstrap result) |
+| S2 offline writes | Not fired | No write path; AC11 inventory test |
+| S3 Suggestions or dietary data | Not fired | `suggestions.list` is not persisted (AC12); only `pantry.list` and `shopping.get` pass through `saveIfCurrent` |
+| S4 outlives session, leaves device, new data class, backup, third party | Not fired | Cache directory excluded from backup; encrypted; binding purged at credential purge; no new data class (3.4); no third party |
+| S5 paid or external service, vendor SDK | Not fired | `expo-file-system` and `expo-crypto` are Expo SDK packages; no account, cost or term |
+| S6 native configuration beyond ordinary dependency addition | Not fired at configuration level | `expo-file-system` plugin not added; introspected config baseline (2026-10-18) shows only `INTERNET` and the seven blocked permissions and the gate must pass unchanged. The gate cannot see library manifests, so the autolink check and merged-manifest extension of section 4.1 are entry conditions; any new key, permission, entitlement, FileProvider or query that is not already covered STOPS Implementation |
+| S7 lifecycle unprovable without a real session | Not fired | Every path is driven through fake ports and the real reducer/controller; no injector or bypass. Real-device runs remain Not run, which is an evidence limit, not S7 |
+| S8 more than one reviewable change | Not fired, with a tripwire | One new storage module; Pantry and Shopping hooks; the saved-data components; the Task 012 changes the Specification lists (obligations 3 and 5, AC15, AC16). Section 11 has the file list and a numeric tripwire |
+| S9 new class of identifier, weakened secure store, or machine change beyond the listed ones | Not fired on the facts; judgment flagged | The only new identifier is the tag record (3.4); the secure store gains one key and loses nothing; the machine change is exactly the `purgeSnapshots` effect on two transitions. `AuthPort.localIdentity`, the rejected kind, and the timeout are the listed or port-level changes |
+
+### 10. Testability: every criterion mapped to a seam and an evidence type
+
+All rows are **unit/component/configuration evidence, not device evidence** (AC27). Proposed test files are under `apps/mobile/test/`; QA owns the final matrix and names exact tests. "Seams" are the ports of section 2.2: `Clock` (fake with `advance`), `FilesPort` (in-memory, with failure and byte-corruption injection), `CipherPort` (Node-crypto AES-GCM), `DigestPort`, `BindingStore` (fake secure store, existing `fake-secure-store.ts`), `AuthPort.localIdentity` (fake), the real `reduce` and `SessionController`, jest fake timers, and `AppState` mock.
+
+| AC | Test seam and fixture | Proposed test file | Type |
+| --- | --- | --- | --- |
+| AC1 | `renderApp` harness, fake auth `ready`, fake API rejecting with a network error, seeded service; asserts banner, items, Retry; per-view independence (Pantry saved, Shopping not) | `saved-views.test.tsx` | Component |
+| AC2 | Fake auth `offline`; seeded snapshots; spies on all four procedures assert zero calls; Suggestions shows No connection; no Account button; both ineligible shows `OfflineLaunch` | `saved-launch.test.tsx` | Component |
+| AC3 | One test per table row driven through `useSavedResource`: success, offline, 15 s timeout (fake timers), 500, 429, malformed, `SessionRejectedError` (purge, session state unchanged, no event), `UNAUTHORIZED`, `NO_HOUSEHOLD` | `saved-failure-table.test.tsx`, `api-client.test.ts` | Component, unit |
+| AC4 | `policy.ts` age table (0 s, 59 s, 60 s, 59 min, 23 h 59 min, 24 h, 6 d 23 h, 7 d), forbidden-word scan, wording constants | `cache-policy.test.ts` | Unit |
+| AC5 | Seeded snapshot, live success with changed rows; snapshot and view replaced; item removed on server disappears; oversize and not-displayable (view model throws) not saved | `saved-views.test.tsx`, `cache-service.test.ts` | Component, unit |
+| AC6 | User-initiated reload fails offline and with 500; snapshot and `savedAt` unchanged; status versus alert announcements | `saved-views.test.tsx` | Component |
+| AC7, AC8 | No snapshot, empty snapshot states and wording | `saved-views.test.tsx` | Component |
+| AC9 | Loading state shown while pending; no banner; `snapshotStatus unknown` shows loading, not No connection | `saved-views.test.tsx` | Component |
+| AC10 | Same fixture rendered live and from a snapshot, rows deep-equal; static check that `src/cache/` imports no `@smartpantry/domain` | `saved-views.test.tsx`, `cache-boundaries.test.ts` | Component, unit |
+| AC11 | Rendered-tree control inventory; `account.bootstrap` not called from a saved view | `saved-views.test.tsx` | Component |
+| AC12 | After a successful Suggestions load, the fake `FilesPort` and binding store contain no Suggestions payload | `saved-views.test.tsx` | Component |
+| AC13 | Fake restore sequences `offline` then `session`; `offline` again (hint shown); `expired` (purged, sign-in); tabs stay mounted through `booting` | `saved-launch.test.tsx` | Component |
+| AC14 | Fake clock and timers: displayed at 7 d minus 1 ms; at exactly 7 d eligible; +1 ms expired and purged without a restart; late timer (clock jumps 8 d, timer unfired) never drawn; foreground and action re-checks | `saved-expiry.test.tsx`, `cache-policy.test.ts` | Component, unit |
+| AC15 | Reducer: `RESTORED expired` and `READ_DENIED` emit `purgeSnapshots`; controller: each path (`SESSION_ENDED`, expired bootstrap, sign-out with and without network, `purged:false`, snapshot purge failure retried once then `signed-out-incomplete`) leaves nothing readable | `session-machine.test.ts`, `cache-lifecycle.test.ts` | Unit |
+| AC16 | `READ_DENIED` purge keeps the session; bootstrap with another household purges; stale-snapshot residual is documented not tested as safe | `cache-lifecycle.test.ts` | Unit |
+| AC17 | Two fake users: B reads nothing even with purge delayed (tag mismatch); B's first save replaces everything | `cache-service.test.ts` | Unit |
+| AC18 | H1 snapshot, bootstrap returns H2: hidden and purged; no key or record contains an email or name (scan of fake store contents) | `cache-service.test.ts` | Unit |
+| AC19 | `localIdentity` null, no binding, locked keystore: nothing shown and no purge; provable mismatch purges; a real supabase-js plus chunk-store test proves `localIdentity` returns the id for a stored record after a retryable refresh failure | `cache-identity.test.ts`, `supabase-adapter.test.ts` | Unit |
+| AC20 | Random bytes, truncated file, future and old version, other view's file, missing tags, wrong key, tampered ciphertext, wrong associated data, payload failing the validator, oversize file by `File.size`: each discarded and deleted, never thrown to the screen | `cache-store.test.ts`, `cache-codec.test.ts` | Unit |
+| AC21 | Exact boundaries: 1 048 576 saved, 1 048 577 not and older file removed; 7 d and 7 d + 1 ms; per-view age not extended by bootstrap, renewal or the other view; two files maximum | `cache-store.test.ts`, `cache-policy.test.ts` | Unit |
+| AC22 | -300 001 ms untrusted and purged; -300 000 ms eligible "just now"; far-forward expires | `cache-policy.test.ts` | Unit |
+| AC23 | Gate assertions of section 4.5 (permission and plist allow-lists unchanged, `configureAndroidBackup` retained, `expo-file-system` plugin absent, negative fixtures); storage-module test that the directory is `Paths.cache`; lint selector test. Backup exclusion on a device: Not run | `guards.test.ts` (gate tests live there, not in `config.test.ts`), `native-bindings.test.ts`, `@smartpantry/config` test | Configuration, unit |
+| AC24 | Load pending while sign-out, user switch, purge; only newest request saved and shown | `cache-lifecycle.test.ts`, `saved-views.test.tsx` | Unit, component |
+| AC25 | `log-capture` over every path with synthetic markers; failing-fixture proof; secret scan covers `src/cache/` | `cache-privacy.test.ts`; secret-scan run | Unit |
+| AC26 | Role, label, state, 44 pt target and contrast checks via the 012 accessibility harness; announce-call assertions with priority; largest-text wrap test; focus order by tree order. Manual VoiceOver and TalkBack remain R8 | `accessibility.test.tsx` (extended) | Component |
+| AC27 | Matrix labeling review at QA; no injector exists (static check that no file under `src/` exports a session setter used outside tests) | QA record | Review |
+| AC28 | `pnpm check`, `pnpm test`, `pnpm build` (both mobile gates), web Playwright unchanged; `git diff --name-only` shows no path under `packages/api`, `packages/domain`, `packages/database`, `apps/web`, `packages/database/migrations`; the listed wording or test changes (rejected kind, timeout, machine effects) are recorded | CI, Closure record | Configuration |
+
+Test-seam rules added by the reviews (binding for Implementation and QA):
+
+- **Content scans (QA-4).** Files are ciphertext, so AC12 and AC18 scans spy on the plaintext given to `CipherPort.seal` (or decrypt with the fake key) and assert on the envelope; assert the file set is exactly `pantry.snap` and `shopping.snap`; assert the raw binding record holds only tags and the key, using Suggestions and email markers.
+- **Fake `FilesPort` (QA-7).** Supports `failNext(op, n)`, `deferNext(op)`, a call log and byte tampering, to test purge during an in-flight save, sweep during a save, failure at each purge step (hide still holds; `purged:false` gives `signed-out-incomplete`; retry exactly once).
+- **Purge rows (QA-15).** Each path is a table row: the effect list from the real `reduce`, then the real `SessionController` outcome on a fake store holding two snapshots and a binding; assert files and binding are deleted, `RESTORED none` purges nothing, `READ_DENIED` keeps the session and the binding.
+- **Identity (QA-14).** The real-client test writes a stored session with an elapsed `expires_at` and a retryable refresh failure; assertions that `null` identity, no binding and a locked keystore purge nothing (files and binding still present); a wrong id is a negative control.
+- **Timeout (QA-8).** In `api-client.test.ts` with fake timers: 14 999 ms succeeds, 15 000 ms throws `NetworkError`; an abort-ignoring fetch still ends; a slow refresh counts toward the 15 s; the timer is cleared on success; a late refresh or `onSessionLost` does not dispatch. AC1 and AC9 timeout rows are labelled a composite of client unit plus hook component test.
+- **Text (QA-12).** The date formatter is injected and asserted against a fixed output; the age table asserts exact strings with the plural rule ("1 minute ago", "2 minutes ago", floor rounding, 6 d 23 h is "6 days ago") defined in `policy.ts`; the forbidden-word scan uses word boundaries and covers every generated string including failure lines.
+- **Boundaries (QA-13).** Add the 0 and -1 ms neighbours; a size envelope of exactly 1 048 576 UTF-8 bytes built with multi-byte characters and a pinned `savedAt`; 1 048 577; the read cap of 1 398 140 bytes and +1; per-view age not moved by bootstrap, renewal or the other view's save.
+- **Labels (QA-16, QA-17).** AC26 rows are static semantics checks (no `numberOfLines`, no fixed height, tree order, token contrast, 44 pt read from rendered style), not screen-reader evidence; announce priority is asserted (polite for banner and still-offline, assertive for the error alert). The AC27 "no session setter" item is a QA review item, not a test.
+- **Native adapters (QA-6).** `native-bindings.test.ts` is labelled "adapter wiring against a mock, not native evidence" and requires `jest.mock('expo-file-system')` because the package is not yet a direct dependency. The validators get a type-level assignability test against `PantryList` and `ShoppingResult` and a read-set test using a recording proxy (TL-12).
+- **Hosted Verification N/A (QA-18).** Justified; the closure record notes that the timeout and rejected kind change real transport only checked by stub fetch, and that the 15 s deadline now also covers `account.bootstrap`.
+
+The real signed-in offline run, backup exclusion on a device, native AES and file-system behavior (including Hermes), VoiceOver and TalkBack, the R-012-22 cooldown, and the merged-APK manifest extension until a build exists remain **Not run**.
+
+### 11. Task 012 file changes, implementation order, and the slice tripwire (obligation 5, 6)
+
+Production changes in Task 012 files (all listed here so Implementation and QA can diff against this list):
+
+| File | Change |
+| --- | --- |
+| `api/errors.ts` | `rejected` kind; `mapApiError` maps `SessionRejectedError` (bare and as `cause`) |
+| `api/client.ts` | `requestTimeoutMs` deadline in `createAuthedFetch` |
+| `auth/ports.ts`, `auth/supabase-port.ts` | `AuthPort.localIdentity()` and its implementation |
+| `auth/secure-chunk-store.ts` | `BINDING_KEY`; `purgeAll()` deletes it; read-only `peekItem` |
+| `auth/session-machine.ts` | `purgeSnapshots` effect on `RESTORED expired` and `READ_DENIED` |
+| `auth/session-controller.ts` | `SnapshotLifecycle` dependency; bind, purge, sign-out folding; `rejected` in `bootstrapFailure` |
+| `app-wiring.ts` | Build the service; startup `sweep` before `controller.start()` |
+| `navigation/RootNavigator.tsx`, `navigation/session-context.tsx` | Saved tabs at `offline-at-launch`; provide the service |
+| `features/use-resource.ts`, `ResourceView.tsx` | Options bag, user-initiated reload, `showAccount`, saved rendering |
+| `features/pantry/PantryScreen.tsx`, `shopping/ShoppingScreen.tsx`, `suggestions/SuggestionsScreen.tsx` | `useSavedResource` (two), `enabled` for Suggestions |
+| `package.json`, `pnpm-lock.yaml` | Direct `expo-file-system` |
+| `scripts/native-config-check.cjs` (+ `test/config.test.ts`) | Assertions of section 4.5 |
+| `packages/config/eslint.mjs` (+ its Node test) | `expo-file-system` only in `src/cache/native-bindings.ts`; ban `Paths.document` and `Paths.bundle`; ban `Date.now()`/`new Date()` in `src/cache/` |
+| Existing tests | `api-client.test.ts`, `qa-adversarial.test.tsx` (new kind and timeout), `session-machine.test.ts` (new effects), `supabase-adapter.test.ts`, `chunk-store.test.ts` (binding key purge), `wiring.test.ts`, `accessibility.test.tsx`, harness `fakeAuth.localIdentity` |
+| Docs | `apps/mobile/README.md` (cache, purge, Not-run list); Proposed ADR 0005 and a "Mobile sessions" bullet in `architecture/security-privacy.md`; `CLAUDE.md` Commands only if a new command exists and passes (none planned) |
+
+`scripts/check-merged-manifest.mjs` also gains the FileProvider and queries assertion (section 4.1). Nothing under `packages/api`, `packages/domain`, `packages/database`, `apps/web` or `packages/database/migrations` changes.
+
+Implementation order (one change, ordered commits, each green): (1) ports, `policy.ts`, `codec.ts` with their tests; (2) `snapshot-store.ts` and fakes; (3) `service.ts`, `localIdentity`, binding store and purge-key; (4) machine and controller changes with lifecycle tests; (5) rejected kind and timeout; (6) `use-resource` options, `useSavedResource`, components, screens; (7) offline-at-launch navigation; (8) gate and lint changes; (9) docs and the secret-scan record.
+
+**T013-S8 tripwire (numeric; counts production code only, tests excluded; an early checkpoint after commit 4 compares the running totals to these limits):** Implementation stops and returns to the Technical Lead if production code outside tests exceeds about 1 200 added lines, touches more than about 30 files, or needs a second storage module or any file not named above. A split then re-enters Intake as S8 requires.
+
+### 12. Decisions and risks added by Design
+
+Ordinary choices (none expands scope, privacy, cost or an external contract, except where stated):
+
+| ID | Choice | Reasoning |
+| --- | --- | --- |
+| T013-D14 | The user id comes from `AuthPort.localIdentity()` reading the stored session record, not from the library or a JWT | Works offline with an elapsed token; one source for save and read; no token ever returned |
+| T013-D15 | One persisted binding record (user and household SHA-256 tags plus the AES key) in the secure store, written only at bootstrap success, purged at every credential purge | The only source of a server-confirmed household id; the T013-S9 case, judged not a privacy expansion (3.4), pending Portfolio PM audit |
+| T013-D16 | Storage is `expo-file-system` in `Paths.cache` | Documented backup exclusion on both platforms without native configuration; eviction is a safe "no snapshot" |
+| T013-D17 | AES-256-GCM per snapshot with the key in the binding record; associated data binds view, user and household | Encryption at rest beyond platform defaults, crypto-shred purge, no new dependency (`expo-crypto` is direct) |
+| T013-D18 | Eligibility evaluated at render; exact-expiry timer plus 5-minute re-check tick; startup and foreground sweep | No grace period without relying on a timer that the OS may suspend |
+| T013-D19 | `useResource` extended with an options bag; `useSavedResource` composes it | Reuses the request-counter and announcement logic; Suggestions unchanged |
+| T013-D20 | Request deadline 15 s inside `createAuthedFetch`, applying to all four procedures | One place; timeout is `NetworkError`; bootstrap hang becomes a retryable offline setup failure |
+| T013-D21 | Purge scopes: `all` (files plus binding) on every credential-ending path including `RESTORED expired`; `snapshots` (files only) on `rejected` and `READ_DENIED` | A rejection or denial does not refute the session or household, so caching resumes after the next successful bootstrap or load |
+
+New risks (continuing R-013-15):
+
+| ID | Risk | Severity | Disposition |
+| --- | --- | --- | --- |
+| R-013-16 | The household binding is only as fresh as the last bootstrap; a device upgraded from a Task 012 build has no binding (caching starts at its next sign-in or "Set up again") | Medium | Documented limit (3.5). Phase 2 has one household per user and no membership flow; calling bootstrap on launch would break Task 012 and is S9. Accepted, to be revisited when household membership flows exist |
+| R-013-17 | Snapshot confidentiality relies on app-level AES plus platform encryption; a rooted or jailbroken device, or the unlocked app, can read it; native AES behavior unproven on a device | Low to Medium | Accepted with the same exposure as the screen; native AES Not run; unit tests use real AES-GCM through a Node fake |
+| R-013-18 | The OS or user may evict the cache directory, shrinking offline availability | Low | Safe failure (no snapshot); the price of documented backup exclusion without native configuration |
+| R-013-19 | `localIdentity()` depends on auth-js's stored-session format | Low | Fail closed; pinned by a real-client test that breaks on a format change |
+| R-013-21 | A 429 on the auth refresh path removes the stored session in auth-js, so nothing is shown and the session ends at the next call (fail closed) | Low | Documented (3.2); AC2/AC3 429 wording applies to live API calls |
+| R-013-20 | Direct iPhone-to-iPhone migration of the cache directory is undocumented (carried inside R-013-14) | Low | Unverified; closes only with a device inspection; mitigated by the encryption key being this-device-only |
+
+### 13. Gate 3 "Ready" check
+
+- Testability approver: the independent QA review (below) found every criterion verifiable after its findings were applied; its sign-off on the corrected text is recorded in "Gate 3 reviews".
+- No open founder trigger: T013-S1 to S9 table above; the one judgment (3.4) is flagged for the Portfolio PM audit, not asked of the founder, and becomes a founder decision only if that audit rules it a privacy expansion.
+- Criteria: every AC1 to AC28 has a design and a test seam (section 10); none needed an amendment, so the Specification stands.
+- Authorization model: none new (section 8). Migration: none; 0011 free and unreserved. API contract owner: none. Hosted Verification: N/A (T013-D13), no change forces S1.
+- Locks: unchanged. Non-schema slot stays free until Implementation is authorized; this Design is docs-only.
+- Not authorized by this Design: Implementation, any dependency change, a migration, provider setup, a release, or any real signed-in device claim. Real signed-in evidence stays Not run; US-2.5 and journey step 9 stay open.
+
+## Gate 3 reviews (2026-10-18; fresh independent sessions that did not write the design)
+
+Both reviewers were read-only subagents with no part in drafting. One consolidated correction pass applied every finding below in the Design section above.
+
+**Technical Lead design review: PASS WITH CHANGES** (no Critical; reviewed head `c6df5d5fe5d8f42d3ca6fc57a51d01ad784ca4c0` of PR #29). Verified: auth-js 2.118.0 keeps the stored record on retryable refresh failure; the stored record is the full `Session` with `user`; the `ApiFailure.kind` consumers are complete; `expo-file-system` is in the lockfile; `expo-crypto` AES API exists; boundaries and the S9 machine list are consistent.
+
+| ID | Severity | Finding | Disposition |
+| --- | --- | --- | --- |
+| TL-1, TL-14 | High | `localIdentity()` through the destructive `getItem` could delete a rotating session and flips `unavailable` | Fixed: read-only `peekItem`, race test (3.2, 11) |
+| TL-2 | Medium | 429 on refresh removes the record; "retryable" claim too broad | Fixed: claim narrowed, fail closed, R-013-21 (3.2) |
+| TL-3 | Medium | Save runs before the newest-request check (AC24) | Fixed: per-view sequence (6.5) |
+| TL-4 | Medium | `RESTORED expired` left binding and key | Fixed: effect carries scope `all` (6.3, D21) |
+| TL-5 | Medium | Sweep and bind treated unreadable as absent | Fixed: tri-state read (3.3, 5) |
+| TL-6 | Medium | Bind could race a sign-out | Fixed: epoch check before and after, delete on failure (3.3) |
+| TL-7 | Medium | Saved-only dead controls, `some` computed once, prepare flash, duplicate flag | Fixed (7.3) |
+| TL-8 | Medium | AES key and long-lived record are a durable decision; no ADR or security doc update; 3.4 overstated | Fixed: wording, Proposed ADR 0005 and `security-privacy.md` bullet in the Implementation doc list, explicit Portfolio PM ruling as a Gate 3 exit condition (3.4) |
+| TL-9 | Low | S6 evidence is configuration-level only | Fixed: autolink check and merged-manifest extension as entry conditions (4.1, 9) |
+| TL-10 | Low | Plaintext encode path and memory | Fixed (4.4) |
+| TL-11 | Low | Stable snapshot object; purge in effect | Fixed (7.2) |
+| TL-12 | Low | Tripwire nearly consumed; validator drift | Fixed: production-only counts, checkpoint, type-level test (10, 11) |
+| TL-13 | Low | Upgrade gap; failed purge could be revived by bind | Fixed: dirty flag, synchronous hide (3.3, 6.4); gap stays R-013-16 |
+
+**QA testability review: PASS WITH CHANGES** (every criterion has a seam and an honest label; no Specification amendment needed).
+
+| ID | Severity | Finding | Disposition |
+| --- | --- | --- | --- |
+| QA-1 | High | AC24 newest-request save not guaranteed | Fixed with TL-3 (6.5) |
+| QA-2 | High | AC3 malformed row conflicted with ViewBoundary | Fixed: throw becomes `unknown`, saved view plus line (6.2, 7.2) |
+| QA-3 | High | Timer test could pass for the wrong reason | Fixed: one time source, timer-only test, late-timer test, `AppStatePort` (5) |
+| QA-4 | High | AC12 and AC18 scans vacuous on ciphertext | Fixed: scan the plaintext given to `seal` (10) |
+| QA-5 | High | AC23 and S6 overclaimed; wrong test file | Fixed (4.1, 4.5, 9, 10) |
+| QA-6 to QA-17 | Medium and Low | Native adapters, fake `FilesPort` seams, timeout tests, reconnect inputs, no-API-call test, log sinks, text determinism, boundaries, identity fixture, purge rows, labels, AC27 item | Fixed in the test-seam rules (10) and sections 7 and 8 |
+| QA-18 | Info | Hosted Verification N/A justified | Kept; closure notes added (10) |
+
+QA testability sign-off on the corrected text: the Portfolio PM audit of head `0ccdb0e9e9273a854983f4d921575df490529ce3` verified that all TL-1 to TL-14 and QA-1 to QA-18 corrections were applied (the reviewers were not re-run after the single correction pass, per the process). Gate 3 is **NOT passed**: it awaits only the Portfolio PM's verification of the audit's PM-1/PM-2 correction pass (see "Gate 3 Portfolio PM audit").
+
 ## Delivery record
 
+- Gate 3 (2026-10-18): Design/Architecture drafted by the Technical Lead from `main` `103ed039335b7a3da021a7b8298111f68b740cac` (section "Design/Architecture (Gate 3)"). Independent Technical Lead design review and independent QA testability review: both completed (PASS WITH CHANGES), all corrections applied and Portfolio PM-verified. Portfolio PM audit 2026-10-18 of head `0ccdb0e9e9273a854983f4d921575df490529ce3` (PR run 39119151805 success): PASS WITH CHANGES; explicit ruling on section 3.4 / T013-D15: NOT a privacy expansion, no founder decision required. Gate 3 awaits only verification of the PM-1/PM-2 correction pass; NOT passed yet. Implementation NOT authorized.
 - Gate: 2 Specification PASSED 2026-10-18 and merged (PR #27, merge commit `6fd2be6a0fdd7bcd41575b1daed4f73931fd0483`, `main` CI run 39116298097 success; spec head `f4b2fd7e345d86f5901c5445b6035709bb472990`, PR run 39114604652 success). Task is Ready; Delivery Lead "go" recorded for Design/Architecture (Gate 3) under the standing PM delegation, 2026-10-18. Gate 1 Intake PASSED 2026-10-18 (history below). Implementation NOT authorized.
-- Roles held: Delivery Lead (Intake author). Product/UX Designer: this Specification session. Technical Lead Gate 1 approver: a fresh independent session. Technical Lead Gate 2 approver: a fresh independent session that did not write the Specification (PASS WITH CHANGES, "Gate 2 review" below). Portfolio PM: Gate 1 audit of PR #26; Gate 2 audit of head `7383bb3` PASS WITH CHANGES. Engineers, QA, Release Manager: not assigned.
+- Roles held: Delivery Lead (Intake author). Product/UX Designer: this Specification session. Technical Lead Gate 1 approver: a fresh independent session. Technical Lead Gate 2 approver: a fresh independent session that did not write the Specification (PASS WITH CHANGES, "Gate 2 review" below). Gate 3: Technical Lead (design author session); independent Technical Lead design reviewer (fresh session, TL-1..14) and independent QA testability reviewer (fresh session, QA-1..18), neither of which wrote the design. Portfolio PM: Gate 1 audit of PR #26; Gate 2 audit of head `7383bb3` PASS WITH CHANGES; Gate 3 audit of head `0ccdb0e` PASS WITH CHANGES. Engineers, Release Manager: not assigned.
 - Locks: migration none (0011 free, not reserved); API contract owner none.
 - Migration class and delegation: not applicable (no migration; any migration fires T013-S1). Development migration approval: not delegated and not needed.
 - Decisions: T013-D1 and T013-D2 founder-approved 2026-10-18 exactly as recorded in the Specification; T013-D3 to T013-D13 ordinary choices with documented defaults (T013-D9 and T013-D10 as amended by the Portfolio PM audit).
 - Gate log: Gate 1 passed 2026-10-18 (`af66d23` merge of PR #26, `main` CI run 39109101129 success). Gate 2 Specification drafted 2026-10-18 on branch `task-013-specification` from `af66d2313befef19a2a5a0cce0f68c36c9f453f3`; authority: the founder's approval of T013-D1/D2 and the standing PM delegation for the Specification phase.
 - Traceability: see "Specification (Gate 2)", "Traceability" (planned evidence; QA owns the final matrix). Roadmap Phase 2 P1 and US-2.5 (offline half) map to AC1 to AC10, AC13, AC14; journey step 9 UNSATISFIED until a real signed-in session exists.
+- Gate 3 findings: independent Technical Lead review PASS WITH CHANGES (TL-1 to TL-14) and independent QA testability review PASS WITH CHANGES (QA-1 to QA-18), all applied in one consolidated pass; see "Gate 3 reviews". Portfolio PM audit PASS WITH CHANGES including the section 3.4 ruling (not a privacy expansion); Gate 3 not passed until the correction pass is verified. The final head and CI run IDs are in the PR comment.
 - Findings: Gate 1 G1-1 to G1-9 fixed in `3fee8ba`. Gate 2 Technical Lead review PASS WITH CHANGES (head `499bd35`): G2-1 to G2-7 (3 Medium, 4 Low), all fixed in one pass, see "Gate 2 review".
 - Hosted verification, browser record, and cleanup: N/A at Specification; the task expects N/A (T013-D13) subject to Technical Lead approval. Real signed-in device evidence: Not run.
-- Portfolio PM audit: Gate 1 PASS WITH CHANGES (corrections applied, 2026-10-18). Gate 2 audit 2026-10-18 on head `7383bb3`: PASS WITH CHANGES, PM-1 to PM-4 corrected (see "Gate 2 Portfolio PM audit").
-- CI: Gate 1: PR #26 heads `6154626` run 39107833124 and `3fee8ba` run 39107940421 success; merge commit `af66d23` `main` run 39109101129 success. Gate 2: PR #27 head `499bd35` run 39112633902 success; head `7383bb3` run 39112795215 success; the corrected final head and its run are in the PR comment.
+- Portfolio PM audit: Gate 1 PASS WITH CHANGES (corrections applied, 2026-10-18). Gate 2 audit 2026-10-18 on head `7383bb3`: PASS WITH CHANGES, PM-1 to PM-4 corrected (see "Gate 2 Portfolio PM audit"). Gate 3 audit 2026-10-18 on head `0ccdb0e`: PASS WITH CHANGES, PM-1/PM-2 (Low) corrected (see "Gate 3 Portfolio PM audit").
+- CI: Gate 1: PR #26 heads `6154626` run 39107833124 and `3fee8ba` run 39107940421 success; merge commit `af66d23` `main` run 39109101129 success. Gate 2: PR #27 head `499bd35` run 39112633902 success; head `7383bb3` run 39112795215 success; the corrected final head and its run are in the PR comment. Gate 3: PR #29 reviewed head `c6df5d5` run 39118726166 success; audited head `0ccdb0e9e9273a854983f4d921575df490529ce3` run 39119151805 success; the correction-pass head and run are in the PR comment.
 - Follow-ups and residual risks: Task 012 residual risks carried unchanged (R1 to R8, `H-R1-3`, L-010-1, L-011-1 to L-011-4, R-012-15 to R-012-24, Deferred-1 to Deferred-3). Intake risks R-013-1 to R-013-8 and Specification risks R-013-9 to R-013-15. Candidate follow-ups, not part of this task: queued offline writes with idempotency keys and conflict review; a user-facing "clear saved data" control (R-013-12).
 
 ## Gate 1 review (Technical Lead approver, independent fresh session, 2026-10-18)
@@ -449,3 +913,16 @@ Audited PR #27 head `7383bb38abe46b8a2a0c31bf3880dd1e480d6799` (CI run 391127952
 | PM-2 | Medium | AC14/T013-D10 allowed up to 15 minutes past 7 days; T013-D2 has no grace period | Fixed: exact-expiry re-evaluation plus foreground and actions; AC21's exactly-7-days eligible and +1 ms expired rule preserved |
 | PM-3 | Low | AC25 had to prohibit REAL identifiers and content while allowing synthetic fixtures | Fixed |
 | PM-4 | Low | Duplicated T013-D1/D2 self-check bullet; Delivery and status CI and audit fields stale | Fixed: bullet removed; Delivery record and `status.md` updated with this audit; the corrected final head and run are recorded in the PR comment (a record inside the file would change the head) |
+
+## Gate 3 Portfolio PM audit (2026-10-18)
+
+Audited PR #29 head `0ccdb0e9e9273a854983f4d921575df490529ce3` (PR run 39119151805 success). Verdict: **PASS WITH CHANGES**.
+
+**Privacy ruling (section 3.4 / T013-D15):** the binding record is NOT a privacy expansion. It persists only one-way tags of identifiers already present on the device plus device-local AES key material; it is app-private, this-device-only, never logged or transmitted, adds no new external data class or authorization surface, and is purged with the credential/session purge. No founder decision is required.
+
+| ID | Severity | Finding | Disposition |
+| --- | --- | --- | --- |
+| PM-1 | Low | Stale gate and review state in this file (Status, Gate 3 Delivery record, roles held, QA sign-off paragraph) | Fixed: both independent reviews recorded completed, corrections PM-verified, the 3.4 ruling and audited head and run recorded; Gate 3 awaits only verification of this correction pass |
+| PM-2 | Low | `status.md` Current phase still said Gate 2; Latest CI lacked Gate 3 head and run; audit and ruling not recorded | Fixed in `status.md`; Gate 3 not claimed passed |
+
+The technical design is unchanged by this pass. No product, schema, API, server or web change; migration 0011 free; no contract owner; real signed-in device evidence Not run. The correction-pass head and run are recorded in the PR comment.
