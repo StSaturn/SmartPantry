@@ -154,6 +154,9 @@ describe("QA size bounds (AC21)", () => {
     await put(env, "pantry", [item("é".repeat(600_000))]);
     expect(env.files.data.has("pantry.snap")).toBe(false);
     expect(utf8Length("é")).toBe(2);
+    expect(MAX_SNAPSHOT_BYTES).toBe(1_048_576);
+    await put(env, "pantry", [item("é".repeat(100_000))]); // 200 kB of bytes: positive control
+    expect(env.files.data.has("pantry.snap")).toBe(true);
     expect(utf8Length("😀")).toBe(4);
   });
   it("a stored file larger than the maximum sealed size is discarded without being read", async () => {
@@ -162,6 +165,7 @@ describe("QA size bounds (AC21)", () => {
     env.files.data.set("pantry.snap", "A".repeat(MAX_FILE_BYTES + 1));
     env.files.log.length = 0;
     expect((await reload(env)).status).toBe("none");
+    expect(env.files.log.some((l) => l.startsWith("size:"))).toBe(true);
     expect(env.files.log.some((l) => l.startsWith("read:"))).toBe(false);
     expect(env.files.data.has("pantry.snap")).toBe(false);
   });
@@ -283,11 +287,13 @@ describe("QA user and household separation (AC16-AC18)", () => {
     env.files.failNext("removeAll", 5);
     expect((await reload(env)).status).toBe("none");
     // B signs in: bootstrap binds with a fresh key; A's leftover file is undecryptable and deleted on discovery
-    env.files.data.set("pantry.snap", env.files.data.get("pantry.snap") ?? "x");
+    const oldKey = env.cipher.keys[0]!;
+    expect(env.files.data.has("pantry.snap")).toBe(true); // A's file survived the failed purge
     await bound(env, "SYNTH-HOUSE-1");
     expect(env.cipher.keys.length).toBe(2);
     expect((await reload(env)).status).toBe("none");
-    expect(JSON.stringify([...env.files.data.values()])).not.toContain("SYNTH-A-ONLY");
+    expect(env.binding.record!.k).not.toBe(oldKey);
+    expect(env.files.data.has("pantry.snap")).toBe(false); // undecryptable leftover deleted on discovery
   });
   it("household H2 on the same user: old data is removed and the key rotates; H1 data unreachable", async () => {
     const env = cacheEnv();
@@ -417,6 +423,8 @@ describe("QA race, epoch and purge failure (AC24 guard, AC15)", () => {
     const release = env.files.deferNext("write");
     const saving = put(env, "pantry", [item("SYNTH-RACE")]);
     await settle();
+    expect(env.files.log.some((l) => l.startsWith("write:"))).toBe(true); // the write is in flight
+    expect(env.files.data.has("pantry.snap")).toBe(false);
     const purging = env.service.purge("all");
     release();
     await Promise.all([saving, purging]);
@@ -482,11 +490,13 @@ describe("QA race, epoch and purge failure (AC24 guard, AC15)", () => {
     expect(env.files.log).toContain("removeAll:");
     expect(env.files.data.size).toBe(0);
   });
-  it("a remove failure inside purge(all) does not leave the binding key alive silently: result is false", async () => {
+  it("a binding delete failure inside purge(all) is reported as false while data is hidden and files removed", async () => {
     const env = cacheEnv();
     await bound(env);
     env.binding.failRemove = true;
     expect(await env.service.purge("all")).toBe(false);
+    expect(env.service.get("pantry").status).toBe("none"); // hidden regardless
+    expect(env.files.data.size).toBe(0); // files were still removed
   });
   it("purge(snapshots) twice and purge on an empty cache are harmless", async () => {
     const env = cacheEnv();
@@ -501,7 +511,7 @@ describe("QA race, epoch and purge failure (AC24 guard, AC15)", () => {
     await put(env, "pantry", [item()]);
     expect([...env.files.data.keys()].filter((k) => k.endsWith(".snap"))).toEqual([]);
     expect([...env.files.data.keys()].filter((k) => k.endsWith(".tmp"))).toEqual([]);
-    expect(env.service.get("pantry").status).not.toBe("present");
+    expect(env.service.get("pantry").status).toBe("none");
   });
 });
 
@@ -571,10 +581,17 @@ describe("QA controller paths and READ_DENIED retention (AC15, AC16)", () => {
     const env = cacheEnv();
     const b = await ready(env);
     env.files.failNext("removeAll", 2);
+    const before = JSON.stringify(env.binding.record);
     b.controller.dispatch({ type: "READ_DENIED" });
     await settle();
     expect(b.controller.state.tag).toBe("needs-setup");
     expect(env.service.get("pantry").status).toBe("none");
+    expect(JSON.stringify(env.binding.record)).toBe(before);
+    env.files.log.length = 0;
+    b.controller.dispatch({ type: "RETRY_SETUP" });
+    await settle();
+    expect(env.files.log).toContain("removeAll:"); // the unfinished purge is retried at the next bind
+    expect(env.files.data.size).toBe(0);
   });
   it("SESSION_ENDED while a snapshot purge fails: data hidden, binding removed, credential purge still called", async () => {
     const env = cacheEnv();
@@ -620,10 +637,21 @@ describe("QA controller paths and READ_DENIED retention (AC15, AC16)", () => {
     await settle();
     expect(b.controller.state).toEqual({ tag: "signed-out", reason: "signed-out-incomplete" });
   });
-  it("renewal refused at restore (expired) purges files and binding even if the cache purge rejects", async () => {
+  it("renewal refused at restore (expired) purges files, binding and credentials", async () => {
     const env = cacheEnv();
     await bound(env);
     await put(env, "pantry", [item()]);
+    const b = build(env, { restore: async () => ({ kind: "expired" }) });
+    b.controller.start();
+    await settle();
+    expect(b.controller.state).toEqual({ tag: "signed-out", reason: "expired" });
+    expect(env.files.data.size).toBe(0);
+    expect(env.binding.record).toBeNull();
+    expect(env.service.get("pantry").status).toBe("none");
+  });
+  it("a rejecting cache purge at restore-expired neither throws nor blocks the signed-out state", async () => {
+    const env = cacheEnv();
+    await bound(env);
     env.service.purge = async () => {
       throw new Error("boom");
     };
@@ -647,25 +675,39 @@ describe("QA controller paths and READ_DENIED retention (AC15, AC16)", () => {
     expect(env.files.data.size).toBe(0);
     expect(env.service.get("pantry").status).toBe("none");
   });
-  it("a bootstrap that fails or expires performs no bind", async () => {
-    const env = cacheEnv();
-    const b = build(env);
-    b.bootstrap.mockRejectedValue(
+  it("an expired or failed bootstrap does not (re)bind: an earlier record is purged or left untouched", async () => {
+    const unauthorized = () =>
       new TRPCClientError("x", {
         result: {
           error: { message: "x", code: 0, data: { code: "UNAUTHORIZED", httpStatus: 401 } },
         } as never,
-      }),
-    );
-    b.controller.dispatch({ type: "RESTORED", result: { kind: "none" } });
-    b.controller.dispatch({ type: "CHOOSE_PROVIDER", provider: "google" });
+      });
+    const expired = cacheEnv();
+    await bound(expired);
+    const be = build(expired);
+    be.bootstrap.mockRejectedValue(unauthorized());
+    be.controller.dispatch({ type: "RESTORED", result: { kind: "none" } });
+    be.controller.dispatch({ type: "CHOOSE_PROVIDER", provider: "google" });
     await settle();
-    expect(env.binding.record).toBeNull();
+    expect(be.bootstrap).toHaveBeenCalledTimes(1);
+    expect(be.controller.state).toEqual({ tag: "signed-out", reason: "expired" });
+    expect(expired.binding.record).toBeNull();
+    const failed = cacheEnv();
+    await bound(failed);
+    const before = JSON.stringify(failed.binding.record);
+    const bf = build(failed);
+    bf.bootstrap.mockRejectedValue(new Error("server down"));
+    bf.controller.dispatch({ type: "RESTORED", result: { kind: "none" } });
+    bf.controller.dispatch({ type: "CHOOSE_PROVIDER", provider: "google" });
+    await settle();
+    expect(bf.bootstrap).toHaveBeenCalledTimes(1);
+    expect(bf.controller.state.tag).toBe("setup-failed");
+    expect(JSON.stringify(failed.binding.record)).toBe(before);
   });
 });
 
-describe("QA survivors of the first mutation round (added after M3 and M21 survived)", () => {
-  it("a scheduler driven only by nextWakeMs first observes 'expired' at exactly +1 ms (M3 is an equivalent mutant)", () => {
+describe("QA scheduler and token-binding properties", () => {
+  it("a scheduler driven only by nextWakeMs first observes 'expired' at exactly +1 ms", () => {
     for (const start of [
       0,
       MAX_AGE_MS - 500_000_000,
