@@ -37,6 +37,13 @@ export interface ServiceDeps {
   digest: DigestPort;
   cipher: CipherPort;
   clock: Clock;
+  /** Local date-time text for the banner. Injected so tests are deterministic. */
+  formatWhen: (ms: number) => string;
+}
+/** What the launch coordinator needs of the session controller. */
+export interface SessionSource extends SessionProbe {
+  tag(): string;
+  subscribe(cb: () => void): () => void;
 }
 
 const UNKNOWN: ViewSnapshot = { status: "unknown", savedAt: null, payload: null };
@@ -56,6 +63,9 @@ export class SavedDataService implements SnapshotLifecycle {
   private loading: Promise<void> | null = null;
   private listeners = new Set<() => void>();
   private version = 0;
+  private prepared: "idle" | "preparing" | "done" = "idle";
+  private reconnect = false;
+  private lastTag = "booting";
 
   constructor(private readonly d: ServiceDeps) {}
 
@@ -71,6 +81,60 @@ export class SavedDataService implements SnapshotLifecycle {
   private set(view: ViewName, next: ViewSnapshot) {
     this.views[view] = next;
     this.notify();
+  }
+
+  now = (): number => this.d.clock.now();
+  when = (ms: number): string => this.d.formatWhen(ms);
+
+  /** Follows the session machine: prepares saved data at offline launch and tracks a reconnect attempt. */
+  attach(source: SessionSource): () => void {
+    this.session = source;
+    const onChange = () => {
+      const tag = source.tag();
+      const was = this.lastTag;
+      this.lastTag = tag;
+      if (tag === "offline-at-launch") {
+        this.reconnect = false;
+        // The first entry prepares; later entries (a failed reconnect, a device unlocked meanwhile) re-judge silently.
+        if (this.prepared === "idle") void this.prepareLaunch();
+        else void this.loadViews().catch(() => undefined);
+      } else if (tag === "booting" && was === "offline-at-launch") this.reconnect = true;
+      else {
+        this.reconnect = false;
+        if (tag === "signed-out") this.prepared = "idle";
+      }
+      this.notify();
+    };
+    return source.subscribe(onChange);
+  }
+  isReconnecting = (): boolean => this.reconnect;
+  /** `preparing` until the disk read finishes; then `some` while any snapshot is eligible, else `none`. */
+  launchView(now: number): "preparing" | "none" | "some" {
+    if (this.prepared !== "done") return "preparing";
+    return VIEWS.some((v) => this.peek(v, now)) ? "some" : "none";
+  }
+  /** Idempotent: re-entering offline launch keeps the earlier result instead of flashing a launch screen. */
+  async prepareLaunch(): Promise<void> {
+    if (this.prepared !== "idle") return;
+    this.prepared = "preparing";
+    this.notify();
+    try {
+      await this.loadViews();
+    } finally {
+      this.prepared = "done";
+      this.notify();
+    }
+  }
+  /** Reads from disk once, for a `ready` launch that skipped bootstrap. */
+  async ensureLoaded(): Promise<void> {
+    if (VIEWS.some((v) => this.views[v].status === "unknown"))
+      await this.loadViews().catch(() => undefined);
+  }
+
+  /** Foreground: sweep expired and orphaned files and drop ineligible memory, whatever is displayed. */
+  async onForeground(): Promise<void> {
+    await this.sweep().catch(() => undefined);
+    await this.reevaluate();
   }
 
   /** The current snapshot object; stable until it changes. */
@@ -115,9 +179,16 @@ export class SavedDataService implements SnapshotLifecycle {
   }
   private async doLoad() {
     const gen = this.generation;
-    const b = await this.evaluate();
+    let b: SnapshotBinding | null = null;
+    try {
+      b = await this.evaluate();
+    } catch {
+      // An unreadable identity or digest is a hide, never a dead end.
+    }
     for (const view of VIEWS) {
-      const r = b ? await this.d.store.read(view, b) : ({ status: "none" } as const);
+      const r = b
+        ? await this.d.store.read(view, b).catch(() => ({ status: "none" }) as const)
+        : ({ status: "none" } as const);
       if (gen !== this.generation) return;
       this.set(
         view,
