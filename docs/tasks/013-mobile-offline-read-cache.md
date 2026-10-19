@@ -1135,7 +1135,7 @@ No new trigger is created. The split changes no scope, privacy, cost, external t
 | R-013-22 | After 013a alone, a binding record and AES key are persisted at bootstrap with no reader | Low | Same record and ruling (section 3.4); purged with the credentials; no release is authorized; 013b follows at once |
 | R-013-23 | 013a leaves enabling code on `main` that no screen uses | Low | Time-boxed by the order above; the Delivery Lead records both slices on the task board; nothing is released |
 | R-013-24 | The path-restricted commits drift from the `0b1325d` tree and lose or alter reviewed behavior | Medium | Tree-equality check at the end of 013b; the cherry-picks keep original commits; per-commit green runs recorded |
-| R-013-26 | Design 3.4 says the binding is purged on `READ_DENIED`; T013-D21 and the code keep it (IR-2) | Low | Session-bounded either way, purged at every credential purge; PM audit to confirm the ruling or correct 3.4 |
+| R-013-26 | Design 3.4 says the binding is purged on `READ_DENIED`; T013-D21 and the code keep it (IR-2). **Portfolio PM ruled 2026-10-19:** the retained binding is NOT a privacy expansion; the 3.4 sentence is inaccurate and is superseded by "Superseding clarification (PM audit of PR #32)" below | Low | On `READ_DENIED` only snapshot files are purged (scope `snapshots`); the session is kept and the binding and key remain until a credential/session purge or the next bootstrap comparison. Session-bounded; one-way tags plus the cache key only. The stale 3.4 sentence must be corrected in the split closeout / ADR 0005 record before 013a Implementation starts (not rewritten in the merged Gate 3 history) |
 | R-013-25 | Two Independent QA cycles cost more than one | Low | Accepted: 013a's QA is scoped to its eight criteria and gates; 013b's QA does not repeat 013a's mutation work, only the regression suite |
 
 ### 12. Decisions and next steps
@@ -1153,7 +1153,7 @@ Reviewed head `7acc6b1b77a931eee208a2b95224a7ab17972338` of PR #32 against `phas
 | ID | Sev | Finding | Disposition |
 | --- | --- | --- | --- |
 | IR-1 | Medium | "Back at Intake" is not an allowed transition from Implementation in `phase-gates.md` | Fixed: recorded as an exception made by the binding task-level T013-S8 action, PM audit asked to confirm; Status stays "In progress" (section 1 header) |
-| IR-2 | Medium | Design 3.4 says the binding is purged on `READ_DENIED`; T013-D21 and the code keep it | Fixed: noted in section 8, risk R-013-26; Design not reworded; PM audit asked to confirm the ruling or order a 3.4 correction |
+| IR-2 | Medium | Design 3.4 says the binding is purged on `READ_DENIED`; T013-D21 and the code keep it | Fixed: noted in section 8, risk R-013-26; Design not reworded. Portfolio PM audit ruled the retained-binding behavior is not a privacy expansion and ordered a superseding clarification (below); correction verification pending |
 | IR-3 | Low | `a3ddf28` is 013b-only, not mixed | Fixed (section 7) |
 | IR-4 | Low | Undisclosed effects of 013a alone (offline-launch reads, possible binding purge, awaited bind and sweep) | Fixed (section 4 items 4 and 5) |
 | IR-5 | Low | AC15, AC16, AC18, AC21, AC22 have display clauses 013a cannot show | Fixed: clause under the section 6 header |
@@ -1163,3 +1163,20 @@ Reviewed head `7acc6b1b77a931eee208a2b95224a7ab17972338` of PR #32 against `phas
 | IR-9 | Low | Precedent overstated | Fixed (section 7) |
 | IR-10 | Info | Stale `status.md` docs-only row | Fixed |
 | IR-11 | Info | 013a harness source unstated | Fixed (sections 4 and 7) |
+
+### Portfolio PM audit of the split proposal (2026-10-19): PASS WITH CHANGES (correction verification pending)
+
+Audited PR #32 head `7c91a9e86ce913639f5873ffe03bb1268e5d269f` (PR run 39206567440 success). The split is technically acceptable: 013a is an 18-file / 1,068-line foundation slice and 013b is 13 files / 455 lines; together they preserve the 31-file / 1,523-line PR #31 tree; all 28 ACs have one closure owner; the order is explicit; the independent review (PASS WITH CHANGES) was applied. The T013-S8 waiver remains rejected. One correction was ordered (below). The audit is not closed until the Portfolio PM verifies this correction; no implementation is authorized until that verification and the Delivery Lead's recorded go.
+
+#### Superseding clarification (PM audit of PR #32; supersedes Design section 3.4 bullet "Bounded by the session" on one point)
+
+The merged Design section 3.4 says the persisted binding record is purged "on `READ_DENIED`". That sentence is inaccurate and conflicts with T013-D21, Design section 6.2 and the PR #31 code. The accurate behavior is:
+
+- On `READ_DENIED` (the session is kept, as in Task 012) only the **snapshot files** are purged (purge scope `snapshots`). The **binding record and the cache key are retained** until a credential or session purge (purge scope `all`) or until the next bootstrap compares the household and finds a different one.
+- The Portfolio PM ruling that the binding record is **not a privacy expansion** applies to this accurate, retained-binding behavior, not to the inaccurate sentence. The record is still only device-local, one-way tags of identifiers already on the device plus the cache key: no raw identifiers, no logging, no transmission, no new external data class, no new authorization surface; it is purged with every credential or session purge.
+- This clarification is added here and does not rewrite the merged Gate 3 history. The stale 3.4 sentence must be corrected in the split closeout record and in ADR 0005 (and the `security-privacy.md` bullet, if it repeats it) **before slice 013a Implementation starts**; the correction is a docs-only record fix and changes no scope, privacy ruling, cost, or code.
+
+| ID | Severity | Finding | Disposition |
+| --- | --- | --- | --- |
+| PM-S1 | Low | Design 3.4 wording on `READ_DENIED` is inaccurate; risk R-013-26 needed a ruling | Fixed in this pass: superseding clarification added, R-013-26 updated; the 3.4 text itself is to be corrected in the closeout / ADR 0005 record before 013a Implementation; verification pending |
+| PM-S2 | Low | `status.md` must show the audit result as PASS WITH CHANGES with verification pending, not all findings closed | Fixed in `status.md` |
