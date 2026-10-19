@@ -37,10 +37,12 @@ export function ResourceView<T>({
         <View>
           {state.failure.kind === "offline" ? (
             <Message kind="alert">{OFFLINE_TEXT}</Message>
-          ) : state.failure.kind === "unknown" ? (
+          ) : state.failure.kind === "unknown" || state.failure.kind === "rejected" ? (
             <Message kind="alert">{ERROR_TEXT}</Message>
           ) : null}
-          {state.failure.kind === "offline" || state.failure.kind === "unknown" ? (
+          {state.failure.kind === "offline" ||
+          state.failure.kind === "unknown" ||
+          state.failure.kind === "rejected" ? (
             <Button label="Retry" onPress={onReload} />
           ) : null}
         </View>
