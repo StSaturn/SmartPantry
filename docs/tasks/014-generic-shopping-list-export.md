@@ -1,6 +1,6 @@
 # Task 014: Generic shopping-list export
 
-- Status: Draft (Gate 1 Intake, drafted 2026-10-20; not Ready, Specification not started)
+- Status: Draft (Gate 1 Intake PASSED and merged 2026-10-20; not Ready, Specification not started)
 - Owner: Delivery Lead (Intake); Product/UX Designer (Specification)
 - Related decision/docs: `product/roadmap.md` (Phase 2, P2 "Generic shopping-list export (text/share sheet), no retailer integration"), `product/user-stories.md` US-2.8, `product/mvp.md` ("Shopping", "Not in the first release"), `product/open-questions.md` ("Export a generic shopping list rather than attempting retailer checkout"; pre-beta question 3), `product/user-flows.md` ("Build a shopping list" step 6), `architecture/integrations.md` ("Retailer behavior", "Failure behavior"), `architecture/security-privacy.md` (sensitive data, high-risk confirmations), `delivery/phase-2-plan.md` (Task 014, Q-EXPORT, acceptance-journey step 6), `delivery/quality-strategy.md` ("State and failure requirements"), `tasks/007-shortfall-and-shopping-list.md` (the list it exports), `tasks/013-mobile-offline-read-cache.md` (saved-data states it must coexist with)
 
@@ -180,7 +180,7 @@ Gate 2 (Specification) for Task 014, owned by the Product/UX Designer, on a sepa
 ## Delivery record
 
 ```text
-- Gate: 1 Intake (drafted 2026-10-20; independent reviews done, correction pass applied; verdict below)
+- Gate: 1 Intake PASSED and merged 2026-10-20 (PR #42 merge commit `0452005c2c2fb943897a1d6eb5fe8c6abbc85c9b`, `main` CI run 39402101380 success); Gate 2 Specification not started
 - Roles held: Delivery Lead (Intake author); Technical Lead (approver, pending); Portfolio PM (audit under the standing delegation, pending)
 - Locks (migration number, API contract owner): none, none (0011 free, not reserved)
 - Migration class (A or B) and delegation: not applicable: no migration
@@ -207,4 +207,4 @@ Consolidated corrections applied in one pass (every finding of both reviews, ded
 
 Coverage statement: the criteria cover output, confirmation, privacy, empty, loading, error, offline (mobile saved data), unsupported facility, permission and session, and accessibility. All device, VoiceOver and TalkBack, and real signed-in share-sheet behavior is Not run; component and unit results with fake seams are not device evidence. Nothing in this record is a pass of Specification or later.
 
-Gate 1 verdict: PASSED, conditional on green CI at the corrected final head and on PR #42 being merged by the party authorized to merge it; this change does not merge it. The corrected final head and its CI run are recorded in the PR #42 comment (a commit cannot cite its own run). Gate 2 readiness: ready for a Specification go from the Delivery Lead; no founder decision is open (T014-D1 is the one confirmation queued for the Specification batch, with a recommended default; D2 to D7 carry their defaults).
+Gate 1 verdict: PASSED. PR #42 (reviewed final head `f4d611bc8537e0c65f611904e1e8c2c54138d2f1`, PR run 39399991696 success) was merged under the standing docs-only Gate 1 authority as `0452005c2c2fb943897a1d6eb5fe8c6abbc85c9b` (parents `bc1b982` and `f4d611b`, no head drift); `main` CI run 39402101380 completed success on that merge commit. The corrected head and run are also in the PR #42 comment. Gate 2 readiness: ready for a Specification go from the Delivery Lead; no founder decision is open (T014-D1 is the one confirmation queued for the Specification batch, with a recommended default; D2 to D7 carry their defaults).
