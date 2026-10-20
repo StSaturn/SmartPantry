@@ -31,7 +31,7 @@ At the 013b commit under test `4f0141c46a92db5086e34d06497927d64c5840a9`: `pnpm 
 
 ## 6. Independent QA findings and resolutions
 
-013a: QA PASS at `5718df1`; QA-F1 (Low, lint-guard bypass) closed at `fb5dede`; QA-F9 docs defect closed; approver APPROVE; Release Manager COMPLETE WITH GAPS (documentary) at the final heads. 013b: QA PASS at `4f0141c`; Info findings QA-F1 to QA-F6; approver APPROVE (AP-F1 to AP-F4 Info); Portfolio PM-seat audit PASS WITH CHANGES (PM-1 Release Manager re-check done at QA head `a7eafaa`: COMPLETE WITH GAPS, documentary; PM-2 status sync done); no Critical, High, Medium or Low finding open. Carried and accepted: TL-3 to TL-6 (late `rejected` result ignored until the next load; `quiet` can judge before the first disk read).
+013a: QA PASS at `5718df1`; QA-F1 (Low, lint-guard bypass) closed at `fb5dede`; QA-F9 docs defect closed; approver APPROVE; Release Manager COMPLETE WITH GAPS (documentary) at PR #34 `5718df1` / QA head `1cd818e` (QA PR #35 final head `788fe1f` is a later docs-only commit that check did not cover). 013b: QA PASS at `4f0141c`; Info findings QA-F1 to QA-F6; approver APPROVE (AP-F1 to AP-F4 Info); Portfolio PM-seat audit PASS WITH CHANGES (PM-1 Release Manager re-check done at QA head `a7eafaa`: COMPLETE WITH GAPS, documentary; PM-2 status sync done); no Critical, High, Medium or Low finding open. Carried and accepted: TL-3 to TL-6 (late `rejected` result ignored until the next load; `quiet` can judge before the first disk read).
 
 ## 7. Hosted verification and cleanup results
 
@@ -62,3 +62,9 @@ Closure conditions still to be met: this PR's final-head CI green; a fresh Relea
 ## 11. Recommended next gate or task
 
 After Closure: Task 014 (generic shopping-list export) at its own Intake, only on separate authority. A real signed-in device run of Task 013 remains the path to closing US-2.5 and journey step 9 once provider setup exists.
+
+## 12. Founder authority and Closure-gate checks (2026-10-20)
+
+- **Founder authority (explicit, 2026-10-20):** authorized Task 013 Closure: merge this Closure PR and record Task 013 Done once the merge-commit `main` CI is green, preserving every Not-run/open item. It does not authorize PR #31, a hosted migration, a release, accounts, credentials, terms, fees, broader scope or Task 014.
+- **Release Manager completeness check of this PR (fresh read-only session) at head `df30852b11875e953104c8898f056c7de0cb57e8`:** COMPLETE WITH GAPS, documentary only. Verified: 11-section structure; every SHA in section 8 is an ancestor of `main` and every CI run succeeded; docs-only diff; migration 0011 free and nothing changed under `packages/api`, `packages/domain`, `packages/database`, `apps/web` across the Task 013 range; Not-run items preserved; PR #31 untouched (head `0b1325d`, draft). Gaps G1 to G5 (stale `status.md` Current phase, Gate and Latest CI rows, two small status items, and the 013a "final heads" wording) were fixed in the commit after `df30852`, which postdates that check and is not covered by it (unavoidable self-reference).
+- **Not run / open, unchanged (never a pass):** real signed-in device behavior, VoiceOver/TalkBack (R8), backup exclusion and native file/AES behavior (R-013-14, R-013-17, R-013-20), the R-012-22 cooldown, the merged-APK check, US-2.5, Phase 2 journey step 9.
