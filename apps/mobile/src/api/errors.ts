@@ -6,6 +6,8 @@ export type ApiFailure =
   | { kind: "expired" }
   | { kind: "denied" }
   | { kind: "offline" }
+  /** The server refused a just-renewed token. Credentials are kept (Task 012); saved data is purged (T013-D9). */
+  | { kind: "rejected" }
   | { kind: "unknown" };
 
 /** A fetch that never reached a server (the wrapped client's own marker). */
@@ -36,8 +38,10 @@ export function mapApiError(error: unknown): ApiFailure {
     if (!code && (cause instanceof NetworkError || cause instanceof TypeError)) {
       return { kind: "offline" };
     }
+    if (!code && cause instanceof SessionRejectedError) return { kind: "rejected" };
     return { kind: "unknown" };
   }
+  if (error instanceof SessionRejectedError) return { kind: "rejected" };
   if (error instanceof NetworkError || error instanceof TypeError) return { kind: "offline" };
   return { kind: "unknown" };
 }

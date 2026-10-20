@@ -70,6 +70,7 @@ describe("App root (F1): the real App.tsx with the wiring mocked", () => {
     done({
       controller,
       auth: { ...auth, startLifecycle: () => () => undefined },
+      saved: require("./support/cache-env").cacheEnv().service,
       tokensAllowed: true,
     });
     expect(await screen.findByRole("header", { name: "Sign in" })).toBeTruthy();

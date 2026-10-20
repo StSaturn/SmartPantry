@@ -44,6 +44,7 @@ export default function App() {
             controller: wiring.controller,
             api: wiring.controller.api,
             auth: wiring.auth,
+            saved: wiring.saved,
             tokensAllowed: wiring.tokensAllowed,
             appVersion: nativeAppVersion(),
           }}
