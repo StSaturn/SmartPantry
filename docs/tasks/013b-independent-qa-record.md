@@ -146,3 +146,102 @@ Real signed-in simulator/emulator/device offline run; VoiceOver and TalkBack (R8
 ## 8. Next action
 
 Gate 5 approver (fresh session) reviews this record against the task file; Portfolio PM audit; then 013b merge and Task 013 Closure. QA does not merge PR #37, does not touch PR #31, performs no release.
+
+## Gate 5 approver review (authored by the Gate 5 approver, 2026-10-19; separate from sections 1 to 8, which are the Independent QA owner's text and are not edited)
+
+- Approver: fresh session. It wrote neither the 013a or 013b code, nor the Specification or Design, nor the 013a or 013b QA evidence. Read-only on product code; no product file, QA-authored test or QA-authored section was changed.
+- Reading note: the header line "Approver: not yet recorded" and the verdict paragraph near the top are the QA owner's text and predate this section. For approver status, this section supersedes them; the QA text is left as written.
+- Commits read: PR #37 `4f0141c46a92db5086e34d06497927d64c5840a9` (base `main` `c48832678ffd9c8179c48c50072e94fcf4f805bf`, PR run 39240680655, re-checked: success on that head); QA PR #38 `1682b51fb31b7c252ab92d394d55440f328daf5f` (CI run 39359717740, re-checked: success on that head). The only differences between them are the two QA test files, this record and one `status.md` row (`git diff --name-only`). Evidence type for everything below is **unit/component/configuration evidence on fake storage, a fake clock and fake session/auth ports, NOT device evidence.**
+
+### Verdict: **APPROVE**
+
+No Critical, High, Medium or Low finding. Four Info findings (AP-F1 to AP-F4), all accepted with the stated disposition. No product-code change is requested, so no Client Engineer correction pass is needed. This approves Gate 5 for slice 013b at the commit under test on unit/component/configuration evidence only. It does not close Task 013: the Portfolio PM audit, the 013b merge and Closure remain, and every device item in "Not run" below stays Not run.
+
+### A. Matrix read against the task file (AC1 to AC28)
+
+I read section 4 against the numbered criteria in the task file, not against the QA summary. AC3 was compared row by row with the table (success, offline/timeout, 5xx/429/malformed, `SessionRejectedError`, `UNAUTHORIZED`/expired/signed-out, `NO_HOUSEHOLD`) against `deriveView`, `useSavedResource.onFailure` and `mapApiError`.
+
+| Group | Approver reading |
+| --- | --- |
+| 013b-owned display clauses: AC1 to AC14, AC19 (screen side), AC24 (screen side), AC26 (automated), AC27 | Each row names a test that exists and passed in my runs; the evidence matches the clause, including the exact-millisecond and no-grace wording of AC14 and the "no API call at offline launch" wording of AC2. **Closed** on unit/component evidence |
+| 013a-owned clauses: AC15 to AC18, AC20 to AC23 (store, binding, purge, bounds) | **Carried** from the merged 013a Gate 5 (`013a-independent-qa-record.md`); 013b adds only display clauses and the `SessionRejectedError` trigger. My mutants on the binding, purge, epoch and bound rules (section C) re-exercised them; none carried a new claim |
+| AC25 | Capture and source tests plus scans; closed |
+| AC28 | Closed: `pnpm check`, `pnpm test`, `pnpm build` with both mobile gates, config test, Playwright; no forbidden path touched |
+| **Not run (never turned into a pass)** | AC13 cooldown reproduction (R-012-22); AC23 backup exclusion on a device; AC26 VoiceOver and TalkBack (R8); the real signed-in offline run (AC27); US-2.5 stays open; Phase 2 journey step 9 stays unsatisfied |
+
+No row claims device evidence. The matrix labels every row.
+
+### B. Approver's own fresh runs (cache bypassed)
+
+Run in a separate worktree at PR #37 `4f0141c` (product code under test) unless marked QA head. Logs show "force executing" and `0 cached`.
+
+| Check | Result |
+| --- | --- |
+| `pnpm install --frozen-lockfile` | pass |
+| `pnpm lint`; `pnpm exec turbo run typecheck --force`; `pnpm format:check` (the parts of `pnpm check`; typecheck forced separately because `--force` is forwarded only to Prettier) | pass |
+| `pnpm test --force` | pass: domain 427, database 159, api 508 (1 skipped), web 304, mobile 32 suites / 491, config; 6 tasks |
+| `pnpm build --force` | pass: "mobile build gate passed: 2 source maps, no server-only modules, native config within allow-list"; 0 cached |
+| `pnpm --filter @smartpantry/config test` | pass, 11 of 11 |
+| `pnpm --filter @smartpantry/web e2e` (Playwright, local Chrome) | 23 passed |
+| Mobile Jest `--randomize` at the QA head on seeds the QA did not use: 101, 8675309, 424242 | 34 suites / 544 tests pass on each seed |
+| `node apps/mobile/scripts/secret-scan.mjs` | clean, 134 files |
+| Secret scan roots `docs packages .github .env.example` | clean, 197 files |
+| `git diff --check c488326 1682b51` | clean |
+| Size (task file section 9 rule, base `c488326`) | 13 files, 461 additions (sum of the per-file numstat: 1+38+4+45+36+18+16+8+58+49+155+27+6); stop 500 / 13 files not exceeded |
+| Paths | nothing under `packages/api`, `packages/domain`, `packages/database`, `apps/web` or migrations; docs touched by 013b: task file, `status.md`, `security-privacy.md` (plus the README outside the measure). The QA PR adds only the record, a `status.md` row and two QA test files |
+| 013a + 013b union against PR #31 (`git diff pr31 pr37 -- . ':(exclude)docs'`, PR #31 fetched read-only) | six paths: `use-resource.ts` (+6, TL-1), `ResourceView.tsx` (1 line, TL-2), `saved-launch.test.tsx` (+17), `packages/config/eslint.mjs` and `mobile-lint.test.mjs` (merged 013a QA-F1), `qa-013a-probes.test.ts` (merged 013a QA suite). Exactly QA's six; nothing else differs |
+
+### C. Spot reruns and approver mutations (QA's probes ran as part of the 544; the mutants are the approver's own, applied one at a time at the QA head, whole mobile suite run, then reverted)
+
+31 mutants: **30 killed, 1 survived** (AP-F1). Tree clean after each run.
+
+| Boundary / risk row | Mutant | Result (killers) |
+| --- | --- | --- |
+| Critical: offline launch fails closed without a positive match | identity unreadable fails open (B1) | killed (cache-service, qa-013a, saved-launch) |
+| Critical: unreadable identity must hide, not purge | hide becomes purge (B3) | killed |
+| Critical: provable mismatch must purge | mismatch no longer purges (B2) | killed (incl. QA probes) |
+| Critical: `SessionRejectedError` hides and purges, credentials/session unchanged | `rejected` not purging (B8); `rejected` falling through to a saved or error-line display (B7); no `rejected` effect on session, M24 by QA | killed (saved-failure-table, QA probes, derive-view) |
+| AC3 table rows | `denied` shows saved (B13); server error purges (B11); offline also purges (B10); server error with a snapshot shows the plain error (B22) | all killed |
+| AC9 no stale-first | saved shown while loading (B6) | killed (derive-view, saved-launch, saved-views) |
+| AC14/AC21 exact 7 d, +1 ms, no grace | age `>` to `>=` (B5); wake grace +1 ms (B20); expiry term and timer mutants by QA | killed (11 tests across policy, store, service, expiry, QA suites) |
+| AC22 clock safety | backward tolerance off by one (B12) | killed |
+| AC21 size bound | 1 MiB `>` to `>=` (B29) | killed |
+| AC2 offline launch makes no API call | API enabled in saved-only mode (B9) | killed (saved-launch, saved-expiry, QA probes) |
+| READ_DENIED snapshot files only (binding and key retained) | scope `all` (B4) | killed (cache-lifecycle, qa-013a, saved-failure-table) |
+| Hide before delete (AC15 hidden regardless of purge success) | purge no longer clears memory first (B27) | killed (17 tests) |
+| Epoch and race guards (AC24) | save ignores session epoch (B28), `isReady` (B30) and newest sequence (B31) | all killed |
+| Replacement on success, retention on failure (AC5, AC6) | no save on success (B17); `userInitiated` line never shown (B21) | killed |
+| Banner wording / forbidden words | "Changes need a connection" dropped (B14); old-warning threshold `>=` to `>` (B15) | killed |
+| Accessibility semantics | banner announced assertively (B16); `quiet` removed so a saved view double-announces (B18) | killed |
+| TL-1 reconnect announcement | `wasEnabled` reset removed (B19) | killed only by the QA probe, as QA-F2 says |
+| Foreground sweep | removed (B24) | killed only by the QA probe, as QA-M12 says |
+| Request deadline | 15 s to 20 s (B25); timeout surfaced as `unknown` (B26) | killed (api-client) |
+| Saved tabs gated on state | saved tabs also offered while `signed-out` (B23) | **survived** (AP-F1) |
+
+Read-only and Suggestions exclusion were verified by the QA control inventory (three tabs, both saved states, `bootstrap` never called) and the "no Suggestions payload stored" test, both green; `SuggestionsScreen` changes by 8 lines and uses `useResource` only. Privacy and log capture: `cache-privacy` and the QA marker probe passed and both secret scans are clean.
+
+### D. Carried and QA-disposed items
+
+- QA-F1 to QA-F6: all Info; dispositions read and accepted. QA-F2 (the implementer's TL-1 guard cannot fail alone) is real; B19 is killed only by the QA probe, which is therefore load-bearing and stays in the suite. QA-F3 (ADR 0005 item 8 stale) and QA-F4 (490 versus 491 tests, confirmed 491) are Closure docs items. QA-F5 and QA-F6 unchanged.
+- TL-1 and TL-2 (the review corrections in the 013b diff) are present and exercised. Carried TL-3 to TL-6 (late `rejected` result ignored until the next load; `quiet` can judge before the first disk read) remain accepted Low-impact items; no defect found by my rows.
+
+### E. Release Manager completeness result: what it covered
+
+Read from the QA PR comment (author `StSaturn`, 2026-10-20T02:41:17Z, after the QA head commit at 2026-10-19T21:35:04-05:00): COMPLETE WITH GAPS, documentary only, covering **exactly `4f0141c..1682b51`** (the two commits `745568d` and `1682b51`, HEAD verified as `1682b51`, clean tree). It does not cover `4f0141c` itself as a QA-package commit, nor any commit after `1682b51`, and the QA record's wording is unchanged after it. The QA record (section 7) claims no coverage beyond what the comment states; I checked that no section asserts a check at any other commit. **This approver commit and anything later are not covered by that check, and no coverage is claimed for them.** A Closure-time Release Manager re-check of the final head is recommended if the PM requires coverage of the approver commit.
+
+### F. Approver findings
+
+| ID | Severity | Finding | Disposition |
+| --- | --- | --- | --- |
+| AP-F1 | Info | Mutant B23 (the saved tabs also offered when the session is `signed-out`) survives. The display gate in `RootNavigator` is defense in depth: in `signed-out` the snapshots are already gone because every session-ending path purges in the same transition and a purge hides memory synchronously before deleting (B27 is killed). No reachable state shows data. | Accepted. Optional one-line component test at Closure or a later touch; not a defect |
+| AP-F2 | Info | The Release Manager coverage range appears only in the PR comment, not in the QA record; the record correctly claims nothing. | Closed by section E above. The final approver head is explicitly outside the check |
+| AP-F3 | Info | The first QA commit message says 51 QA tests; the record and final head have 53 (28 + 25; 544 total minus 491 confirms). | Count drift in a commit message only; no action |
+| AP-F4 | Info | Closure docs items still open: QA-F3 (ADR 0005 item 8 present tense), QA-F4 (490 versus 491), and the Closure statement that Task 013 is not Done until 013b merges. | Carried to Closure (Delivery Lead / Technical Lead) |
+
+No finding requires a product-code change.
+
+### G. Not run and next action
+
+Not run (unchanged, never a pass): real signed-in simulator/emulator/device offline run; VoiceOver and TalkBack (R8); backup exclusion on a device (R-013-14); native file and AES behavior on Hermes and the merged-APK provider/queries check; the R-012-22 cooldown reproduction (AC13). US-2.5 stays open; Phase 2 journey step 9 stays unsatisfied. Hosted verification is N/A under T013-D13 (no schema, API, server or web change; verified by the path check above) and there are no Gate 6 scripts for 013b. Playwright was rerun by the approver (23 passed).
+
+Next: Portfolio PM audit of PR #37 `4f0141c` and PR #38. Neither PR is merged by this review; PR #31 is untouched; no release or hosted migration. Then the 013b merge and Task 013 Closure (QA-F3, QA-F4, AP-F4).
