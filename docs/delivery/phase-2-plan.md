@@ -153,7 +153,7 @@ changes an API contract or client, so the work-in-progress limit applies.
   preview, and a user-initiated action. Mobile share sheet follows 012.
 - Parallel-safe with a schema task because it adds no migration and no API
   contract change.
-- Intake: `../tasks/014-generic-shopping-list-export.md` (Gate 1, drafted 2026-10-20; non-schema, no provider, AC1 to AC18 at Intake level, decisions T014-D1 to T014-D7 proposed for the Specification batch). Specification not started. The plan's privacy trigger is carried as the founder-confirmed T014-D1 at Specification.
+- Intake: `../tasks/014-generic-shopping-list-export.md` (Gate 1, drafted 2026-10-20; non-schema, no provider, AC1 to AC18 at Intake level, decisions T014-D1 to T014-D7 proposed for the Specification batch). Specification: same file (Gate 2, drafted 2026-10-20; AC1 to AC20; decisions T014-D1 to D7; no migration), awaiting review. T014-D1 (what leaves the app; recommended: name and quantity text, dated header, no export event) awaits founder confirmation.
 - Depends on: 007.
 
 ### 015 AI-guided suggestions

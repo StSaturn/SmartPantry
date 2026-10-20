@@ -1,10 +1,10 @@
 # Task 014: Generic shopping-list export
 
-- Status: Draft (Gate 1 Intake PASSED and merged 2026-10-20; not Ready, Specification not started)
-- Owner: Delivery Lead (Intake); Product/UX Designer (Specification)
+- Status: Draft (Gate 1 Intake PASSED and merged 2026-10-20; Gate 2 Specification drafted 2026-10-20, awaiting review; not Ready)
+- Owner: Delivery Lead (Intake, done); Product/UX Designer (Specification, drafted)
 - Related decision/docs: `product/roadmap.md` (Phase 2, P2 "Generic shopping-list export (text/share sheet), no retailer integration"), `product/user-stories.md` US-2.8, `product/mvp.md` ("Shopping", "Not in the first release"), `product/open-questions.md` ("Export a generic shopping list rather than attempting retailer checkout"; pre-beta question 3), `product/user-flows.md` ("Build a shopping list" step 6), `architecture/integrations.md` ("Retailer behavior", "Failure behavior"), `architecture/security-privacy.md` (sensitive data, high-risk confirmations), `delivery/phase-2-plan.md` (Task 014, Q-EXPORT, acceptance-journey step 6), `delivery/quality-strategy.md` ("State and failure requirements"), `tasks/007-shortfall-and-shopping-list.md` (the list it exports), `tasks/013-mobile-offline-read-cache.md` (saved-data states it must coexist with)
 
-This is the one authoritative Task 014 file. It holds the Intake record (Gate 1) now and will hold the Specification, Design/Architecture, and later gate sections, each added by its own gate. **Where a later section differs from this one, the later section wins, except that it may tighten but never loosen a binding boundary or split trigger below.** Nothing here designs the feature: Intake states the outcome, the bounds, and the evidence later gates must produce.
+This is the one authoritative Task 014 file. It holds the Intake record (Gate 1) and the Specification (Gate 2, the last section of this file, binding where it differs), and will hold the Design/Architecture and later gate sections, each added by its own gate. **Where a later section differs from this one, the later section wins, except that it may tighten but never loosen a binding boundary or split trigger below.** Nothing here designs the feature: Intake states the outcome, the bounds, and the evidence later gates must produce.
 
 ## Intake record (Gate 1, drafted 2026-10-20)
 
@@ -175,23 +175,23 @@ Ordinary choices and founder-confirmation items for the Specification's single b
 
 ### Next gate
 
-Gate 2 (Specification) for Task 014, owned by the Product/UX Designer, on a separate go from the Delivery Lead. Not started. Gate 1 review and audit are recorded below.
+Gate 2 (Specification) for Task 014, owned by the Product/UX Designer: drafted 2026-10-20, see "Specification (Gate 2)" at the end of this file. Gate 1 review and audit are recorded below.
 
 ## Delivery record
 
 ```text
-- Gate: 1 Intake PASSED and merged 2026-10-20 (PR #42 merge commit `0452005c2c2fb943897a1d6eb5fe8c6abbc85c9b`, `main` CI run 39402101380 success); Gate 2 Specification not started
-- Roles held: Delivery Lead (Intake author); Technical Lead (approver, pending); Portfolio PM (audit under the standing delegation, pending)
+- Gate: 2 Specification drafted 2026-10-20 (docs-only; awaiting Technical Lead review, Portfolio PM audit, and founder confirmation of T014-D1); 1 Intake PASSED and merged 2026-10-20 (PR #42 merge commit `0452005c2c2fb943897a1d6eb5fe8c6abbc85c9b`, `main` CI run 39402101380 success; gate record PR #43 merge commit `fe704421f9d8af09c12efcce5e115c003dfd9c00`, `main` CI run 39404491854 success)
+- Roles held: Delivery Lead (Intake author, Gate 2 go); Product/UX Designer (Specification author, this session); Technical Lead (approver, pending); Portfolio PM (audit under the standing delegation, pending); Engineers, QA, Release Manager: not assigned
 - Locks (migration number, API contract owner): none, none (0011 free, not reserved)
-- Migration class (A or B) and delegation: not applicable: no migration
-- Decisions: none open at Intake; T014-D1 to T014-D7 proposed with defaults for the Specification batch
-- Gate log: 2026-10-20 Intake drafted on docs-only branch task-014-intake
-- Traceability (AC -> evidence): not yet; Intake-level AC1 to AC18 listed above; matrix is built at Specification and filled at QA
-- Findings: none yet
-- Hosted verification, browser record, and cleanup: N/A expected (no database or API change); not run
-- Portfolio PM audit: PASS WITH CHANGES (fresh-session PM-seat audit, for the Portfolio PM to confirm), changes applied; see the Gate 1 verdict record
-- CI: PR #42, exact reviewed heads and runs in the Gate 1 verdict record below
-- Follow-ups and residual risks: R-014-1 to R-014-11; Task 013 residuals (US-2.5, journey step 9, device evidence Not run, R-012-22) carried unchanged; PR #31 untouched
+- Migration class (A or B) and delegation: not applicable: no migration (development migration delegation: not applicable: no migration)
+- Decisions: T014-D1 awaiting founder confirmation (recommended: name and quantity text, dated header, saved-copy date line for mobile saved data, no analytics or log event); T014-D2 to D7 default recorded, ordinary, approved with the Specification
+- Gate log: 2026-10-20 Intake drafted (branch task-014-intake); Gate 1 PASSED and merged 2026-10-20; 2026-10-20 Specification drafted by the Product/UX Designer (branch task-014-specification, base fe70442)
+- Traceability (AC -> evidence): planned matrix AC1 to AC20 in the Specification section; results filled at Gates 4 and 5
+- Findings: none yet at Gate 2
+- Hosted verification, browser record, and cleanup: N/A expected (no database or API change; rationale for the Technical Lead to approve per `phase-gates.md` rule 6); not run
+- Portfolio PM audit: Gate 1 PASS WITH CHANGES recorded below; Gate 2 audit pending
+- CI: Gate 1 as above; Gate 2 PR run recorded in the PR comment (a commit cannot record its own run)
+- Follow-ups and residual risks: R-014-1 to R-014-17; Task 013 residuals (US-2.5, journey step 9, device evidence Not run, R-012-22) carried unchanged; device share sheet, VoiceOver, and TalkBack Not run; PR #31 untouched
 ```
 
 ## Gate 1 verdict record (2026-10-20)
@@ -208,3 +208,173 @@ Consolidated corrections applied in one pass (every finding of both reviews, ded
 Coverage statement: the criteria cover output, confirmation, privacy, empty, loading, error, offline (mobile saved data), unsupported facility, permission and session, and accessibility. All device, VoiceOver and TalkBack, and real signed-in share-sheet behavior is Not run; component and unit results with fake seams are not device evidence. Nothing in this record is a pass of Specification or later.
 
 Gate 1 verdict: PASSED. PR #42 (reviewed final head `f4d611bc8537e0c65f611904e1e8c2c54138d2f1`, PR run 39399991696 success) was merged under the standing docs-only Gate 1 authority as `0452005c2c2fb943897a1d6eb5fe8c6abbc85c9b` (parents `bc1b982` and `f4d611b`, no head drift); `main` CI run 39402101380 completed success on that merge commit. The corrected head and run are also in the PR #42 comment. Gate 2 readiness: ready for a Specification go from the Delivery Lead; no founder decision is open (T014-D1 is the one confirmation queued for the Specification batch, with a recommended default; D2 to D7 carry their defaults).
+
+## Specification (Gate 2, drafted 2026-10-20)
+
+Owner: Product/UX Designer. Approver: Technical Lead; the Portfolio PM audits routine decisions D2 to D7; the founder confirms T014-D1 only (privacy: what leaves the app). **This section is the binding specification. Where it differs from the Intake record above, this section wins, and it only tightens or adds; no Intake acceptance criterion, boundary, or split trigger is loosened or dropped.** The Intake text above is kept unchanged as history.
+
+Authority: the Delivery Lead's Gate 2 go of 2026-10-20 under the founder's standing delegation for routine reversible phase work (`delivery/status.md`, "Oversight"). It authorizes this docs-only Specification. It does not authorize Design, Implementation, a dependency, a release, or any change to draft PR #31.
+
+### Specification summary
+
+- User outcome: unchanged from Intake.
+- Classification: unchanged (non-schema, no provider, no account or cost, no migration, no API change, no ADR).
+- Development migration delegation: **not applicable: no migration.** Migration 0011 stays free and is not reserved. If any migration, table, grant, or API change appears, T014-S1 fires and this line is void.
+- Data and API impact: none to the database or API. One new pure domain function (below). The mobile `AllowedApi` allowlist is byte-unchanged.
+
+### Exported text (T014-D1, D2, D4, D6 defaults made exact)
+
+The domain function takes the `shopping.get` result (`items: ShoppingItemDTO[]`, `measurementSystem`) plus two caller-supplied strings and returns `{ text, includedCount, omittedCheckedCount }`. Design fixes the exact TypeScript signature and module name; the behavior below is binding.
+
+- `generatedOn`: a calendar date string `YYYY-MM-DD` that the client derives from the device's local date. The formatter never reads a clock or locale.
+- `savedOn`: `null` for live data; for a mobile saved copy, the `YYYY-MM-DD` date it was saved. Date only, no time of day.
+- Layout, lines joined with `\n`, no trailing newline, no footer, no app name, no link:
+
+```text
+Shopping list, 2026-10-20
+Saved copy from 2026-10-18. It may be out of date.      <- only when savedOn is set
+
+- Milk: about 500 ml
+- Flour: 2 cups
+- Salt
+```
+
+- Item line: `- ` + name, then `: ` + quantity text when the quantity text is not empty. Quantity text is exactly `describeShoppingQuantity(item.quantity, measurementSystem)`; for text-only or no-number items that function already returns the user's original text, and an empty result gives a line with no `: `.
+- Item set and order: unchecked items only (T014-D2), in the order `shopping.get` returns them, which is the list screen's open-items order. `omittedCheckedCount` counts the checked items left out. Checked state is never written into the text.
+- When `includedCount` is 0, `text` is the empty string (no header either), so there is nothing to copy or share.
+- Neutralization (AC4), applied to every name and quantity text, in this order: (1) every run of whitespace, line or paragraph separators (U+2028, U+2029, U+0085), tab, and control characters (C0, C1, DEL) becomes one space; (2) bidirectional override, embedding, and isolate controls (U+202A to U+202E, U+2066 to U+2069) and U+FEFF are removed; (3) leading and trailing spaces are trimmed. Nothing else is altered: visible characters, emoji sequences (U+200D and variation selectors are kept), and right-to-left letters stay as written. Names are not truncated, escaped, or quoted. A name that is empty after this becomes `(no name)` so the item count stays exact (defensive: the API already requires a name). Because every item line starts with `- `, a name that begins with `-`, `*`, `#`, or a number cannot change the line structure of the text; the product displays the text only as plain text. What another app does with that text is outside the product (R-014-7, R-014-11).
+
+### Exact user-facing wording
+
+All strings below are binding (AC19) and tested verbatim; `{n}` and `{m}` are counts, singular when 1 (`item`, `items`). Wording never says or implies an order, purchase, or "bought".
+
+| Place | Exact text |
+| --- | --- |
+| List-screen control (the only export control outside an open preview) | Button label `Export as text`. Disabled with `Export is available once your list has loaded.` while loading |
+| Preview region | Labelled by heading `Text version of your list`; read-only, selectable text block with accessible name `Exact text that Copy and Share will use` |
+| Scope line (always shown) | `Includes {n} open {item/items}. Left out: {m} checked {item/items}.` when m > 0; `Includes {n} open {item/items}. Nothing is left out.` when m = 0 |
+| Content line (always shown) | `Only item names and amounts are included. Nothing from recipes, your pantry, or your household is added. Anything you typed into an item is included as you wrote it.` |
+| Disclosure notice (AC9, always shown, above the buttons) | `Once you copy or share this text, it leaves Smart Pantry. Other apps can read copied text, and your device may keep or sync its clipboard. Smart Pantry does not see where it goes.` |
+| Buttons | `Copy text`, `Share`, `Close preview` |
+| Saved data (mobile, T014-D4), shown in the preview | `Saved copy from {age}. It may be out of date.` (age as the Task 013 saved banner shows it) |
+| Copy succeeded | `Copied to the clipboard.` |
+| Copy failed | `Couldn't copy. You can select the text above and copy it yourself.` |
+| Share completed | `Shared. Smart Pantry can't see where it went.` |
+| Share cancelled (Share only) | `Sharing cancelled. Nothing was sent.` |
+| Share failed | `Couldn't open sharing. You can still copy the text.` |
+| Copy unavailable | `Copying isn't available here. Select the text above and copy it yourself.` (Copy disabled with this reason) |
+| Share unavailable | `Sharing isn't available on this device or browser. You can copy the text instead.` (Share disabled with this reason) |
+| Empty list | `Your shopping list is empty. There is nothing to export.` |
+| Only checked items | `All {n} items are checked off, so there is nothing left to export.` (singular: `Your 1 item is checked off, so there is nothing left to export.`) |
+| Empty, controls | Copy and Share disabled with `Copy and Share are unavailable until there is something to export.` |
+| List loading | Existing loading state; announcement `Loading your shopping list.` is unchanged; export unavailable as above |
+| List changed while preview open (T014-D5) | `Your list changed. Refresh the preview to see the update.` with button `Refresh preview`; the shown text and what Copy and Share send stay unchanged until the user activates it |
+| Preview opened / closed (live region) | `Preview opened. {n} {item/items} included.` and `Preview closed.` |
+| Error, permission, session | The existing Shopping error, retry, sign-in, session, and permission-denied wording and behavior, unchanged; no export control, no preview, no list text |
+
+The Share facility receives the text only: on web `navigator.share({ text })`, on mobile React Native `Share.share({ message })`. No `title`, `subject`, or `url` field is set (AC7). Design may not add one without returning to Specification.
+
+### Acceptance criteria (final; AC1 to AC18 carried from Intake unchanged in force, tightened where stated, plus AC19 and AC20)
+
+Each is given/when/then, observable, and testable by someone who did not write it. Unless marked, a criterion applies to web and mobile.
+
+- AC1. Given a list of N items of which K are unchecked, when the formatter runs, then `text` has exactly K item lines (each `- name` or `- name: quantity` as specified above, quantity text exactly `describeShoppingQuantity` for the household measurement system), in the order of the input, preceded only by the header line and, for saved data, the saved line; `includedCount` is K and `omittedCheckedCount` is N minus K; and the same input (including `generatedOn` and `savedOn`) gives byte-identical `text` on repeated calls and in both clients.
+- AC2. Given exact, ranged, approximate, text-only, and no-quantity items, when formatted in US customary and in metric, then each keeps its own kind: original text is preserved, an approximate amount keeps its `about` marker, a text-only or missing quantity gets no number, and no unit is converted, merged, or rounded by the formatter (a test per `ShoppingQuantity` shape and per system).
+- AC3. Given checked items, when formatted under T014-D2, then checked items are absent from `text`, `omittedCheckedCount` is correct, and the preview shows the exact scope line from the wording table.
+- AC4. Given hostile names or quantity text (empty after trim, 500 characters, multi-line, tab and other control characters, U+2028, bidirectional override characters, leading `-`, `*`, `#`, or `1.`, `<script>`, emoji with U+200D, right-to-left text), when formatted, then the output follows the neutralization rules exactly, has one line per item, loses no visible text apart from the removed controls, and the clients show it as inert text (a text node, never HTML; asserted by rendering `<script>` text and finding no element).
+- AC5. Given the formatter module, when its imports and tests are inspected, then it performs no I/O, reads no clock or locale global (`generatedOn` and `savedOn` are parameters), imports nothing from a client or server package, and the domain coverage report shows every branch of the new file covered.
+- AC6. Given the user opens the Shopping screen, a refresh runs, or the preview is shown, when no Copy or Share action is taken, then nothing is copied, shared, written to storage, or sent over the network (spies on the clipboard, share, storage, and network seams). Copy and Share controls are rendered only inside an open preview (a test asserts none exists while the preview is closed).
+- AC7. Given the preview is visible, when the user activates Copy, then exactly the previewed `text` is placed on the clipboard and `Copied to the clipboard.` is announced; when the user activates Share, then exactly that `text` is passed as the only field (web `{ text }`, mobile `{ message }`; no title, subject, or url) and the outcome message is announced. The string in the preview, on the clipboard, and passed to share is one value from one formatter call (asserted by identity of value across the three).
+- AC8. Given the export code paths, when network, log, analytics, and crash seams are observed, then no request is made and no event or log line contains list content, the exported text, tokens, or household data, and no event of any kind records that an export was opened, copied, or shared (T014-D1 default); the repeatable secret scan over the new web and mobile files passes; and a diff check shows no migration, endpoint, procedure, or server file.
+- AC9. Given the preview, then it shows the scope line, the content line, and the disclosure notice exactly as in the wording table, and the disclosure notice is above the Copy and Share buttons in reading order.
+- AC10. Given no exportable items, then the preview shows the matching empty message (empty list versus only checked items; the two messages differ), Copy and Share are disabled with the stated reason, and nothing is copied or shared.
+- AC11. Given the list is loading or refreshing and no list is held, then `Export as text` is disabled with its reason and the loading state is announced; given a preview is already open and a refresh delivers different data, then the shown text, Copy, and Share are unchanged and `Your list changed. Refresh the preview to see the update.` appears; and only `Refresh preview` replaces the text (T014-D5).
+- AC12. Given `shopping.get` fails with no list in hand, then the existing error state with retry is shown and no export control or preview exists; given the list is present and Copy or Share fails, then the matching failed message is announced, the preview and the other action stay usable, and nothing is claimed as exported; given Share is dismissed by the user, then `Sharing cancelled. Nothing was sent.` is announced (Copy has no cancel path).
+- AC13. Mobile only (web has no saved-copy state). Given the device is offline and the screen shows the Task 013 saved copy, then the preview and actions are offered for the displayed data only, the preview shows `Saved copy from {age}. It may be out of date.`, the text carries the `savedOn` line, and Copy and Share work with no network; given no data is displayed, no export is offered. Export never reads or writes the cache module, and the Task 013 tests pass unchanged.
+- AC14. Given no share facility, or a refused or missing clipboard, then that action is disabled with its exact reason text, the other action and the preview remain, and the preview text can be selected by hand on web and on mobile.
+- AC15. Given a signed-out, expired, or other-household caller, then the existing handling applies and no list text is rendered, copied, or shared; preview text held in component state is cleared on sign-out and on unmount (asserted in a component test); the platform clipboard is outside the product (R-014-11).
+- AC16. Given a screen reader and keyboard only, then every export control has a visible and accessible name; the preview is a labelled region (heading and accessible name as in the wording table) that receives focus on open and returns focus to `Export as text` on close; Copy, Share, Refresh preview, and Close preview work by keyboard with a visible focus order and no trap; every outcome and state message in the wording table is announced through a polite live region without moving focus; the disabled-reason text is programmatically associated with its control; touch targets and text scaling follow the Task 012 patterns; axe passes on web and the mobile component accessibility assertions pass. A manual VoiceOver/TalkBack pass is recorded Not run unless actually performed; it is never recorded as a pass (R8 stands).
+- AC17. Given any change, then the existing web unit, integration, and Playwright suites and the Task 012 and 013 mobile suites pass unchanged except intentional, reviewed updates to the Shopping-screen parity goldens and tests (each listed in the Implementation record); web `shopping.*` behavior and the mobile `AllowedApi` allowlist are byte-unchanged; `apps/mobile` imports no server-only code (bundle-graph and native-configuration gates pass); `pnpm check`, `pnpm test`, and `pnpm build` pass; and CI is green on the exact head.
+- AC18. Given the Phase 2 acceptance journey, then step 6 has an automated web Playwright assertion that the preview is shown before any copy or share, that nothing was copied or shared before the user acted, and that the text passed to Copy (and to Share where the browser provides it) equals the previewed text.
+- AC19 (added). Given the strings in the wording table, then each user-facing string in both clients equals the table verbatim (a test per string, singular and plural forms included), and no string contains an app name, a link, or any word implying an order, purchase, or "bought".
+- AC20 (added). Given a date-bearing header, when `generatedOn` or `savedOn` is not a valid `YYYY-MM-DD` calendar date, then the formatter rejects it with a typed error rather than emitting it (so a caller cannot inject free text through the date parameters), and the clients derive both strings from the device's local date without any new storage.
+
+### Decisions (single batch, presented once; defaults are recommendations)
+
+| ID | Decision | Recommended default | Who decides | Status |
+| --- | --- | --- | --- | --- |
+| T014-D1 (Q-EXPORT) | What may leave the app, and whether any export or share event exists | **Approve:** per item, name and quantity text only; one header `Shopping list, {YYYY-MM-DD}` carrying the generation date; for mobile saved data only, one `Saved copy from {YYYY-MM-DD}` line; nothing else (no source recipes, pantry, dietary, household, member, email, identifier, app name, or link). **No analytics, log, or crash event of any kind for export, not even a counter**: privacy-minimal and removes the only way export could reach a vendor. Item names and original text are user-typed and exported as written, protected by the mandatory preview and the disclosure notice | Founder (privacy: what leaves the app) | Awaiting founder confirmation |
+| T014-D2 | Checked items | Omit them; the preview states how many were left out | Portfolio PM (ordinary) | Default recorded; approved with the Specification |
+| T014-D3 (Q-EXPORT) | Formats | Plain text only, Copy and Share. No file, Markdown, CSV, or print | Ordinary | Default recorded |
+| T014-D4 | Export from saved (offline) data | Allowed on mobile from displayed data; preview states the saved age; exported text carries the absolute saved date | Ordinary, Task 013 rules binding | Default recorded |
+| T014-D5 | Preview stability during refresh | Open preview never changes on its own; offers `Refresh preview` | Ordinary | Default recorded |
+| T014-D6 | Header and footer wording | Neutral header as above; no footer, app name, or link | Ordinary (an app name or link would be a D1 founder change and T014-S4) | Default recorded |
+| T014-D7 | Platform surfaces | Web and mobile; formatter first; web then mobile only if one change would exceed the T014-S7 bound | Ordinary | Default recorded |
+
+**Remaining founder-level privacy choices.** Only T014-D1, and only as a confirmation of the default above. Two sub-choices are inside it, each with a stated more-private alternative:
+
+1. The dated header. Default keeps the generation date so a pasted list is not mistaken for current. More private alternative: no date line (the saved-copy date stays, since it prevents mistaking old data for current). Cost: undated pasted lists. Recommended: keep the date; it is a calendar date only, no time, no identity.
+2. The analytics default. Recommended: no event at all. Any counter, usage event, or "export invoked" log would be a founder decision and would trigger T014-S4.
+
+No other privacy, cost, provider, or scope choice exists in this task. Scope is not broadened; nothing here adds a retailer, account, credential, server call, cost, or checkout.
+
+### Test plan
+
+Evidence labels follow `delivery/quality-strategy.md`. Component results with fake clipboard and share seams are "unit/component evidence, not device evidence".
+
+- Unit (`packages/domain`): formatter tests per AC1 to AC5, AC20: every `ShoppingQuantity` shape in both measurement systems; determinism (repeat calls and a fixed golden string); checked omission and counts; empty and all-checked results; the hostile-input table; invalid dates; static test that the module imports no client, server, I/O, or clock API; coverage report with every branch of the new file covered.
+- Component (web, Vitest and Testing Library; mobile, jest-expo): states and wording per AC6 to AC16 and AC19: closed preview has no Copy or Share; open preview shows scope, content, and disclosure lines in reading order; spies on clipboard, share, storage, and network record nothing until an action; Copy and Share receive exactly the previewed text and only that field; failed and cancelled outcomes; unsupported facility reasons; empty versus only-checked; loading; refresh-while-open; sign-out and unmount clear the text; focus and live-region announcements; mobile saved-copy state with no cache read or write; log and analytics seam asserts no event; axe on web.
+- Integration: `pnpm check`, `pnpm test`, `pnpm build` (mobile bundle-graph and native-configuration gates), mobile Jest, config tests, the repeatable secret scan over the new files, and a diff check proving no migration, server, or API file changed and `AllowedApi` is byte-unchanged (AC8, AC17).
+- End-to-end: one Playwright journey for step 6 (AC18) against the local app: open the preview, assert text and disclosure, then Copy and assert the clipboard value (clipboard permission granted in the test context) equals the preview.
+- QA (Gate 5) probes the implementer did not write: formatter mutations (quantity kinds, checked handling, neutralization), spies for AC6 and AC8, keyboard and announcement checks.
+- Not run, never a pass: real iOS and Android share-sheet and clipboard behavior on a device, VoiceOver and TalkBack passes, a real signed-in mobile session (Deferred-1, Deferred-2, R8).
+
+### Design handoff constraints (Gate 3 must satisfy or return here)
+
+- Mobile Copy: no clipboard module exists in `apps/mobile` today. Design either shows an ordinary dependency that keeps the Task 012 native-configuration and bundle-graph gates passing (naming it, with no new permission), or, if it cannot, records a Specification amendment before Implementation. Under no outcome may AC7 and AC14 be silently dropped for mobile, and a new native permission, module, or configuration change fires T014-S5.
+- Clipboard and share go through injectable ports; components do not touch `navigator` or the platform modules directly (needed for the AC6 and AC8 spies).
+- The clients read the displayed list state only; no cache module use, no new API.
+
+### Traceability matrix (planned evidence; filled with results at Gates 4 and 5)
+
+| AC | Planned evidence | Type |
+| --- | --- | --- |
+| AC1 | Domain formatter tests (order, counts, determinism golden); cross-client equality test | Unit |
+| AC2 | Domain tests per quantity shape and measurement system | Unit |
+| AC3 | Domain test (omission, count); component scope-line assertion | Unit, component |
+| AC4 | Domain hostile-input tests; component inert-text render | Unit, component |
+| AC5 | Import-boundary test; coverage report; code inspection | Unit, inspection |
+| AC6 | Component spy tests (clipboard, share, storage, network); closed-preview control absence | Component |
+| AC7 | Component tests: Copy and Share arguments equal the preview text; no extra fields | Component |
+| AC8 | Network and log and analytics seam tests; secret scan output; diff check | Component, scan, inspection |
+| AC9 | Component wording and reading-order assertions | Component |
+| AC10 | Component tests for both empty cases | Component |
+| AC11 | Component loading and refresh-while-open tests | Component |
+| AC12 | Component tests for error, failed, cancelled | Component |
+| AC13 | Mobile component tests with a saved copy; cache-module spy; Task 013 suite unchanged | Component (fake seams) |
+| AC14 | Component tests with seams removed or refusing | Component |
+| AC15 | Component sign-out and unmount clearing test; existing session tests | Component |
+| AC16 | axe, keyboard, focus and live-region tests; VoiceOver/TalkBack **Not run** | Component, axe; manual Not run |
+| AC17 | `pnpm check`, `pnpm test`, `pnpm build`, mobile Jest, Playwright, CI on the exact head; allowlist byte diff | Command output, CI |
+| AC18 | Playwright journey step 6 | End-to-end |
+| AC19 | Per-string verbatim component tests | Component |
+| AC20 | Domain invalid-date tests; client derivation test | Unit, component |
+
+Device share-sheet and clipboard behavior, VoiceOver, and TalkBack have no row because they are Not run by design.
+
+### Risks carried and added
+
+R-014-1 to R-014-11 are carried unchanged. Added:
+
+| ID | Risk | Mitigation or owner |
+| --- | --- | --- |
+| R-014-12 | Web Share needs a secure context and user activation, and the Clipboard API needs permission, so behavior differs by browser | AC14 disabled reasons and by-hand selection; the Playwright test grants clipboard permission only in its own context |
+| R-014-13 | A destination app interprets pasted text as markup, or a bidirectional character misleads the reader | AC4 neutralization and the `- ` line prefix; plain text only; destination behavior is outside the product (R-014-7, R-014-11) |
+| R-014-14 | A user copies from a preview that is out of date after another member changed the list | T014-D5 notice and `Refresh preview`; the preview never changes silently |
+| R-014-15 | No admissible mobile clipboard dependency, so mobile Copy cannot ship as specified | Design handoff constraint; Specification amendment recorded before Implementation; Share still works. Not a silent drop |
+| R-014-16 | The caller's device date is wrong, so the header date is wrong | The date is informational and caller-supplied by design; AC20 validates the format only |
+| R-014-17 | Device clipboard history or cross-device sync spreads copied text | Disclosed in the notice (`your device may keep or sync its clipboard`); outside the product |
+
+### Gate 2 status
+
+Drafted. Not Ready. Awaiting Technical Lead review and Portfolio PM audit, and the founder's T014-D1 confirmation; then a Delivery Lead "go" for Gate 3 Design/Architecture. Design has not started.
