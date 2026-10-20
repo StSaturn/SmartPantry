@@ -1,6 +1,6 @@
 # Task 013 Closure package (Gate 7, PREPARED, not passed)
 
-- Status: **Prepared 2026-10-20. Task 013 is NOT Done.** Done requires the founder's authority to merge this Closure PR, the Release Manager completeness check of its final head, and the Portfolio PM audit of readiness (`../delivery/phase-gates.md`, Gate 7). Nothing here is a release, a device pass, or a closure of US-2.5.
+- Status: **Closure PASSED 2026-10-20; Task 013 is Done** (this package merged as PR #40, `d065fabdc8eb7ea7754ba2c2bba2ef87c59468e1`, `main` CI run 39389836184 success, on the founder's explicit authority). The open and Not-run items in section 9 and section 12 are unchanged and none is a pass; US-2.5 and journey step 9 stay open. No release.
 - Authoritative task file: `013-mobile-offline-read-cache.md`. Evidence records: `013a-independent-qa-record.md`, `013b-independent-qa-record.md`, `013b-pm-seat-audit.md`.
 
 ## 1. Gate reached
