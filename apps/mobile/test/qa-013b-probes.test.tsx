@@ -340,10 +340,35 @@ describe("QA AC14/T013-D10 retention does not depend on what is displayed", () =
     await renderApp({ auth: signedIn, cache, appState });
     expect(await screen.findByText(FLOUR)).toBeTruthy(); // live data: no banner, no saved clock armed
     expect(screen.queryByText(/Saved on this device/)).toBeNull();
+    expect(cache.files.data.size).toBeGreaterThan(0);
     cache.files.data.set("pantry.tmp", "stray"); // an interrupted write left behind
     cache.clock.advance(MAX_AGE_MS + 1);
     await act(async () => onState("active"));
     await waitFor(() => expect(cache.files.data.size).toBe(0));
+  });
+});
+
+describe("QA AC6 positive control for the Still-offline announcement", () => {
+  it("a failed Try to reconnect does announce Still offline (so the negative test above can fail)", async () => {
+    const cache = await seeded();
+    await renderApp({ auth: { restore: async () => offline }, cache });
+    expect(await screen.findByText(FLOUR)).toBeTruthy();
+    fireEvent.press(screen.getAllByRole("button", { name: RECONNECT_LABEL })[0]!);
+    await waitFor(() =>
+      expect(announced.mock.calls.some((c) => c[0] === STILL_OFFLINE)).toBe(true),
+    );
+  });
+});
+
+describe("QA AC25 control: the sink capture really captures", () => {
+  it("a marker written to console.error reaches the capture", () => {
+    const sinks = captureSinks();
+    try {
+      console.error("ZZQA-CONTROL");
+      expect(sinks.leaked(["ZZQA-CONTROL"])).toEqual(["ZZQA-CONTROL"]);
+    } finally {
+      sinks.restore();
+    }
   });
 });
 
@@ -360,6 +385,7 @@ describe("QA AC9/AC26 a successful reconnect never announces a saved-view failur
     fireEvent.press(screen.getAllByRole("button", { name: RECONNECT_LABEL })[0]!);
     await waitFor(() => expect(screen.queryByText(/Saved on this device\./)).toBeNull());
     expect(await screen.findByText(FLOUR)).toBeTruthy(); // live
+    await settle();
     expect(announced.mock.calls.some((c) => c[0] === STILL_OFFLINE)).toBe(false);
   });
 });
