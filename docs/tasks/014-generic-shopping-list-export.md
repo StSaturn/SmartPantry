@@ -416,3 +416,278 @@ The founder approved T014-D1 exactly as recommended, with no amendment: D1a keep
 Gate 2 outcome: PASSED when, and only when, all hold at the merged head: Technical Lead exact-head approval and Portfolio PM-seat confirmation of the full Gate 2 package with no open required change; PR CI green on that exact head; no head drift between review and merge. The Delivery Lead verifies these at merge and posts the reviewed head, runs, and approvals in the PR #44 comment; the merge commit and its `main` CI are recorded in the next gate record. On that merge the task becomes Ready, and the Delivery Lead's "go" for Gate 3 Design/Architecture takes effect under the standing delegation. Gate 3 scope and stop points: the Design note must satisfy the Design handoff constraints above and the evidence in "Evidence needed at later gates"; stop points are T014-S1 to S8, the mobile Copy dependency and native-module boundary (T014-S5), the 500-line implementation stop (T014-S7), one active task (non-schema slot, claimed at Implementation), no migration, API, database, or ADR change, no dependency without a Design decision, no change to PR #31, no release, and no Task 015. Device, VoiceOver, and TalkBack evidence stays Not run, never a pass.
 
 Gate 2 outcome record (2026-10-22): PASSED. The conditions above held and the Delivery Lead merged PR #44 as `4183305f385e90b9ea835693fbdc9429d358311e` (reviewed head `87667542634332099c8ed95957d9dd304bc07007`, PR run 39863435636 success; `main` CI run 39865401851 success on the merge commit). The task is Ready and the Gate 3 go is in force. This record replaces the earlier "passes on merge" wording wherever it survives in older review text above, which is kept as history.
+
+## Design/Architecture (Gate 3, Technical Lead, 2026-10-22)
+
+Drafted from `main` at `4183305f385e90b9ea835693fbdc9429d358311e` (Gate 2 PASSED, PR #44) on branch `task-014-design`. Docs only: no product code, test, dependency, native module, migration, API, database, server, or ADR change; no retailer, account, credential, cost, analytics, or server call; draft PR #31 untouched; Implementation and Task 015 not started. Authority: the Delivery Lead's Gate 3 go under the standing delegation. Where this section differs from the Specification it only adds design; **it changes no acceptance criterion and no wording string**, with one exception that is stopped and not decided (section 1, AC18).
+
+Evidence labels: **Verified** (read in repository code on 2026-10-22, or npm registry metadata read the same day; nothing was installed or run), **Design** (a choice made here), **Unverified** (needs an install, a build, a device, or a real session; carried to a named later check).
+
+### 1. Result in one page
+
+| Question | Result |
+| --- | --- |
+| Formatter | New pure module `packages/domain/src/shopping-export.ts`: `formatShoppingListText(input): Result<ShoppingExportText, ShoppingExportError>`; exported from `packages/domain/src/index.ts`. Reuses `describeShoppingQuantity`; adds no unit, conversion, or merge logic (S8 clear). Section 2 |
+| Wording | One new pure module `packages/domain/src/shopping-export-copy.ts` holds every binding string and the count-sensitive helpers, so web and mobile cannot drift (AC19). Section 3 |
+| Displayed list, no new API | Both clients build the preview from the list their screen already holds. Mobile takes the list and `savedAt` from the displayed `SavedView` (`useSavedResource`), never the cache module. `AllowedApi` and `packages/api` are byte-unchanged. Section 4 |
+| Clipboard and share | Injectable `ExportPorts` in each client; the only files that touch `navigator`, React Native `Share`, or the clipboard module are the two small adapter files. Sections 5 and 11 |
+| Mobile Copy (T014-S5) | `expo-clipboard`, an Expo-SDK-pinned package (npm `58.0.4` is current for SDK 58; no dependencies; peers `expo`, `react`, `react-native`), confined to one adapter file. **Not added in this gate.** Not a firing of T014-S5 on the Intake rule (ordinary dependency, no permission, gates pass), subject to an entry proof at Implementation that is a hard stop if it fails. Section 6 |
+| Mobile preview must outlive a reload | **Design finding.** `ResourceView` unmounts its children while a reload is `loading`, so a preview kept in the children would vanish on every Refresh, contradicting T014-D5 and AC11. The export block therefore renders through one new optional `ResourceView` slot that is always mounted (Task 012/013 behavior and tests unchanged). Section 7 |
+| Slices | Planned production code is about 760 added lines, above the 500-line stop, so T014-S7 applies as written and the sanctioned remedy is the slice plan: A formatter and wording (domain), B web, C mobile, each under 500. Section 10 |
+| ADR | None needed. Section 12 |
+| Hosted Verification | N/A, rationale for the Technical Lead to approve. Section 12 |
+| **STOP: AC18 cannot be proven as written** | **Verified.** AC18 requires a Playwright journey "against the local app". Every existing Playwright test is signed-out (`apps/web/e2e/signed-out.spec.ts`); `/shopping` calls `requireSession()` on the server, which asks the Supabase auth host (an unreachable `.invalid` placeholder in `playwright.config.ts`), so a signed-in page cannot render in CI, and the browser cannot mock a server-side call. The only ways to render it are a real session (none: Deferred-1, Deferred-2, Q-TESTACCT) or a session injector or test-only route, which `T014-S7` and Task 012 Q3 forbid ("never add an auth bypass"). This is the T014-S7 evidence-gap clause and also a needed Specification change. **Not decided here.** Options and a recommendation are in section 13; Gate 3 cannot pass until the Delivery Lead, Technical Lead, Independent QA, and Portfolio PM decide one |
+
+Every other criterion (AC1 to AC17, AC19, AC20) has a design and a seam in sections 2 to 11.
+
+### 2. Formatter: module, signature, behavior pins (AC1 to AC5, AC20)
+
+File `packages/domain/src/shopping-export.ts`. Imports allowed: `./shopping` (`describeShoppingQuantity`, `ShoppingQuantity`), `./recipe` (type `MeasurementSystem`), `./result` (`ok`, `err`, `Result`). Nothing else (a static test enforces this, section 11).
+
+```ts
+/** The fields of a shopping item the export reads. `ShoppingItemDTO` satisfies this structurally;
+ *  the domain package never imports an API type. */
+export interface ShoppingExportItem {
+  readonly name: string;
+  readonly quantity: ShoppingQuantity;
+  readonly checked: boolean;
+}
+
+export interface ShoppingExportInput {
+  /** The `shopping.get` items, in the order the API returned them. */
+  readonly items: readonly ShoppingExportItem[];
+  readonly measurementSystem: MeasurementSystem;
+  /** `YYYY-MM-DD`, device-local date, caller-supplied. */
+  readonly generatedOn: string;
+  /** `YYYY-MM-DD` of a displayed saved copy, or null for live data. */
+  readonly savedOn: string | null;
+}
+
+export interface ShoppingExportText {
+  readonly text: string;
+  readonly includedCount: number;
+  readonly omittedCheckedCount: number;
+}
+
+export type ShoppingExportError =
+  | { readonly code: "invalid_generated_on" }
+  | { readonly code: "invalid_saved_on" };
+
+export function formatShoppingListText(
+  input: ShoppingExportInput,
+): Result<ShoppingExportText, ShoppingExportError>;
+```
+
+Pins (each is a test row):
+
+- Validation runs first and always, including when no item is exportable, so an invalid date never depends on item count. `generatedOn` is checked before `savedOn`; `savedOn` is checked only when not null. A valid date is `^\d{4}-\d{2}-\d{2}$` with year 0001 to 9999, month 01 to 12, and day within the month using Gregorian leap-year arithmetic written out in the module (no `Date`, no `Intl`, no clock). `savedOn` later than `generatedOn` (device clock skew) is **not** an error.
+- Then: partition items by `checked`; `includedCount` is the unchecked count; `omittedCheckedCount` the checked count. If `includedCount` is 0, `text` is `""` (no header). Otherwise `text` is the header, the saved line when `savedOn` is set, one empty line, then one `- name` or `- name: quantity` line per unchecked item in input order, joined with `\n`, no trailing newline, exactly as the Specification layout.
+- Neutralization is one internal `neutralize(s: string): string` applied to the name and to `describeShoppingQuantity(item.quantity, system)`, in the Specification order: (1) replace each run of `[\u0000- \u007F-   -     　]` with one U+0020; (2) delete `[‪-‮⁦-⁩﻿​⁠]` and the Tags block `[\u{E0000}-\u{E007F}]` (`u` flag); (3) trim U+0020 from both ends. The two ranges in step 1 cover exactly the whitespace set plus C0, C1, and DEL named in the Specification (U+00A0 closes the second range; U+00AD is outside it). Empty name after neutralization becomes `(no name)`; emptiness of the quantity text is tested after neutralization, so a whitespace-only quantity yields a bare `- name`.
+- `ShoppingQuantity` has no ranged shape (only `approximate`), so the quantity tests are per real shape: exact, approximate, `unitWord`, text-only (`value` null, `originalText` set), no quantity (`NO_QUANTITY`), each in `us_customary` and `metric`. Expected strings are written as literals in the test, not recomputed with `describeShoppingQuantity`, plus one test that asserts the formatter's quantity text equals `describeShoppingQuantity` output for every shape.
+- The module has no branch for conversion, rounding, or merging; if Implementation finds it needs one, T014-S8 fires.
+
+Domain index addition (one block): `export { formatShoppingListText, type ShoppingExportInput, type ShoppingExportItem, type ShoppingExportText, type ShoppingExportError } from "./shopping-export";` and the wording exports of section 3. No existing export changes.
+
+### 3. Wording module (AC9, AC19)
+
+File `packages/domain/src/shopping-export-copy.ts`: constants and pure functions only, no I/O. It exports the strings of the Specification wording table verbatim, the helpers that are count-sensitive (`scopeLine(n, m)`, `allCheckedMessage(n)`, `previewOpenedAnnouncement(n)`, `savedCopyNotice(age)`), and one outcome type:
+
+```ts
+export type ExportOutcome =
+  "copied" | "copy-failed" | "share-closed" | "share-cancelled" | "share-failed";
+export const EXPORT_OUTCOME_TEXT: Record<ExportOutcome, string>;
+```
+
+Why in the domain: web and mobile must show identical words (AC19 asks for a verbatim test per string, and two copies would be two chances to drift); the domain already owns `describeShoppingQuantity`, the words both list screens share. The rejected alternative is a copy of the table in each client with a shared test fixture; it doubles the verbatim tests and invites drift. The strings that stay per client, as the Specification says, are each client's existing loading wording. The domain test holds the Specification text as an independent literal table, so the constants are checked against the document and not against themselves; a second test scans every string for order, purchase, or "bought" words (AC19) and for an app name or link in the exported-text templates.
+
+### 4. Where the list and `savedOn` come from (no new API; AC13, AC17)
+
+Both clients pass a display-time value to the export block; nothing is fetched for export.
+
+- **Web.** `ShoppingListScreen` already holds `items: ShoppingItemDTO[] | null` and `system` (`apps/web/components/shopping-list-screen.tsx`). It passes `{ items, measurementSystem: system }` and `savedOn: null` to the export panel. Every successful `load()` replaces `items`, which is the "refresh" the preview must survive; the panel sits above the early `return` for `items === null` only in the sense that it is also rendered, disabled, in the loading branch (section 7). On a `loadError` the screen already returns only the error and retry, which unmounts the panel and clears its state.
+- **Mobile.** `ShoppingScreen` already holds `r = useSavedResource(...)`. It derives one value:
+
+```ts
+type ExportSource =
+  | { kind: "loading" }                               // loading, no data in hand: control disabled, open preview kept
+  | { kind: "list"; list: ShoppingResult; savedAt: number | null; now: number }  // r.saved ? saved view : ready live data
+  | { kind: "none" };                                 // failed, offline with nothing saved, session ended: no control, preview closed
+```
+
+`list` is `r.saved.data` when `r.saved` is set (with `savedAt: r.saved.savedAt`, `now: r.saved.now`), else `r.state.data` when `r.state.status === "ready"` (`savedAt: null`). `loading` is `r.state.status === "loading"` with no `r.saved`; every other state is `none`. This reads the `SavedView` the screen already renders. It never imports or calls anything in `src/cache/` for data; the only cache-folder import is the pure `ageLabel(savedAt, now)` from `cache/policy.ts` (Verified: a pure function of two numbers, strings `just now`, `N minute(s) ago`, `N hour(s) ago`, `N day(s) ago`; a negative age clamps to `just now`), used so the preview's age matches the banner's. QA is asked to confirm that importing this pure helper is consistent with AC13's "never reads or writes the cache module"; the cache-module spy (section 11) targets `cache/service` and `cache/snapshot-store`, not `policy`.
+- `savedOn` is `localIsoDate(savedAt)`; `generatedOn` is `localIsoDate(ports.now())`. `localIsoDate(ms)` is a six-line helper per client (`new Date(ms)` local getters, zero-padded), kept out of the domain because it depends on the device time zone, which AC5 forbids the formatter to read. Tests pin the time zone (set `process.env.TZ` per test, restore after) and cover a date just before and after local midnight in a UTC-negative and a UTC-positive zone, and a cross-client equality test over one table (the web parity test already imports mobile fixtures, `apps/web/test/mobile-parity.test.tsx`). The two copies are the accepted cost of keeping the formatter clock-free.
+
+### 5. Ports and test seams (AC6, AC7, AC8, AC14)
+
+Same shape in each client (declared once per client; the types are three lines):
+
+```ts
+export type ShareResult = "closed" | "cancelled";   // a rejected promise is "failed"
+export interface ExportPorts {
+  /** null = this environment has no clipboard write: Copy is disabled with its reason. */
+  copy: ((text: string) => Promise<void>) | null;
+  /** null = no share facility: Share is disabled with its reason. */
+  share: ((text: string) => Promise<ShareResult>) | null;
+  /** Epoch ms; the only clock the export code reads. */
+  now: () => number;
+}
+```
+
+The panel maps a settled port call to an `ExportOutcome`: `copy` resolves → `copied`, rejects → `copy-failed`; `share` resolves `closed` → `share-closed`, resolves `cancelled` → `share-cancelled`, rejects → `share-failed`. The platform-specific mapping lives in the adapter, so it is unit-tested once per client with a fake platform object:
+
+- **Web** `apps/web/lib/shopping-export-ports.ts`: `createBrowserPorts(env)` takes `{ clipboard?, share?, now }` (the `navigator` members, passed in) and returns `ExportPorts`. `copy` is null when `env.clipboard?.writeText` is missing; `share` is null when `env.share` is missing. `share` calls `env.share({ text })` with that single field (never `title`, `subject`, `url`), maps `AbortError` to `"cancelled"`, any other rejection to a rejection, resolution to `"closed"`. Only the one-line default `browserPorts()` reads `navigator`; it is called in the client after the list has loaded, so there is no server-render mismatch (the server renders only the loading branch).
+- **Mobile** `apps/mobile/src/export/native-ports.ts`: `Share.share({ message: text })` from `react-native` (no second argument, so no dialog title), `dismissedAction` → `"cancelled"`, `sharedAction` or any other resolved result → `"closed"`, a throw → rejection; `copy` is `setStringAsync(text)` from `expo-clipboard` with a `false` result turned into a rejection. `apps/mobile/src/export/ports.ts` holds the types and `unavailablePorts` (both null, `now: Date.now`), and `ports-context.tsx` an `ExportPortsContext` whose default is `unavailablePorts`. `App.tsx` provides the native ports. Components read the context; **nothing under `src/features/` imports `expo-clipboard` or `Share`**. Because the default is `unavailablePorts`, no existing mobile test imports the native adapter (jest-expo needs no clipboard mock), and every existing Shopping test keeps its fakes.
+
+Injection into the components: web `ShoppingListScreen` takes an optional prop `exportPorts?: ExportPorts` (default `browserPorts()` via `useMemo`; `app/shopping/page.tsx` is unchanged); mobile tests wrap the screen in `<ExportPortsContext.Provider value={fakePorts}>` (the screen is rendered by the navigator, so a prop is not available). A static test (section 11) fails if a component file mentions `navigator`, `Clipboard`, `Share.share`, or `expo-clipboard`, so the seam cannot be bypassed.
+
+### 6. Mobile Copy decision (T014-S5, AC7, AC14, R-014-15)
+
+**Decision: use `expo-clipboard`.** Verified from the npm registry on 2026-10-22: `expo-clipboard@58.0.4` is the current release for Expo SDK 58 (dist-tag `latest`; `58.0.3` is tagged `next`), MIT licensed, no runtime dependencies, peers `expo`, `react`, `react-native` (`*`), main `build/Clipboard.js`; its sibling releases track the SDK (`57.0.2` for SDK 57, `55.0.17` for SDK 55). The repo already depends on the same family at `~58.x` (`expo-secure-store ~58.0.2`, `expo-crypto ~58.0.6`, `expo-web-browser ~58.0.6`), so the dependency line at Implementation is `"expo-clipboard": "~58.0.4"`. React Native core no longer ships a clipboard (removed from core years ago), so no core option exists; the Intake rule already names this exact case. Share needs no dependency (core `Share`).
+
+Why this is not a T014-S5 firing (the Technical Lead judgment, put to the approvers):
+
+- It writes a string only (`setStringAsync`); it does not read the clipboard, so the iOS paste-notification does not apply, and it needs no runtime permission on either platform (Unverified from the package source, which this gate does not install; the reason it is stated as an entry proof below and not as fact).
+- It adds no config plugin, so `app.config.ts` `plugins` stays as is; the Task 012/013 native-configuration gate (`scripts/native-config-check.cjs`) is an allow-list over the introspected config (permissions, plist keys, entitlements, URL schemes, and "no `expo-file-system` plugin") and has nothing to reject if no plugin and no permission appear; the bundle-graph gate (`scripts/bundle-check.cjs`) denies only server packages and `node:` modules.
+- It is a native module (autolinked), which the development client needs rebuilt. That is the same category as the already-accepted `expo-crypto`, `expo-secure-store`, and `expo-file-system`; Intake recorded this exact condition ("ordinary only if the gates still pass"). If an approver reads "new native module" in T014-S5 as firing regardless of gates, T014-S5 fires and the path below is a founder decision, not mine.
+
+**Entry proof, a hard stop at Implementation slice C (not done here, because this gate may not add the dependency or touch `package.json`):** in the first commit that adds it, with nothing else changed, run `pnpm install`, `pnpm --filter @smartpantry/mobile exec expo config --type introspect --json` through the existing gate script (`pnpm build` in `apps/mobile` runs both gates), and inspect the installed package for `app.plugin.js`, `AndroidManifest.xml` permissions, `Info.plist` keys, and any `<queries>` or `<provider>` entries (the merged-manifest checks of `scripts/check-merged-manifest.mjs` stay Not run until a build exists, as for Task 013). If any new permission, plugin, provider, or required configuration appears, or either gate fails, **stop and report: T014-S5 fires**, and the Specification amendment path below applies. Also at that commit: add `expo-clipboard` to `mobileFolderPackages` in `packages/config/eslint.mjs` with folder `export` (and extend `packages/config/test` so the guard is proven to fire), mirroring the existing `expo-file-system` rule.
+
+**Amendment path if the entry proof fails or an approver rules it fires:** mobile Copy cannot ship as specified; record a Specification amendment before any mobile slice (never a silent drop of AC7 and AC14 for mobile): mobile Copy is removed by a recorded decision, AC7 and AC14 are re-scoped to Share plus select-by-hand on mobile, the wording rows `Copy text`, `Copied to the clipboard.`, and the mobile copy-unavailable reason are reviewed, and R-014-15 is closed as realized. Web and the formatter are unaffected and ship first in any case (slice order, section 10). Real clipboard and share behavior on iOS and Android stays Not run, never a pass (R-014-6).
+
+### 7. State matrix (both clients)
+
+Preview state per client (same logic, written once here): `closed`, or `open` holding an immutable `snapshot = { text, includedCount, omittedCheckedCount, generatedOn, savedOn, emptyKind }` taken when it was opened or refreshed, plus the last `ExportOutcome` or null. **Staleness is derived on every render, never stored:** `stale = current.ok && current.value.text !== snapshot.text`, where `current = formatShoppingListText({ items, measurementSystem, generatedOn: snapshot.generatedOn, savedOn: <currently displayed savedOn> })`. Using the snapshot's own `generatedOn` stops a midnight rollover from raising a false "list changed"; using the current `savedOn` makes a saved-to-live or live-to-saved switch a real change, as AC13 says. Because it is derived, a notice that is showing disappears by itself when later data yields identical text (pinned by a test). The scope line and counts always describe the snapshot (what the preview was built from); a change that only alters the checked-item count (clearing checked items) leaves `text` identical, so no notice appears, and the preview stays internally consistent (accepted, Info R-014-21). The opened or refreshed snapshot is also what Copy and Share send; they never recompute from live data.
+
+| State | Web | Mobile |
+| --- | --- | --- |
+| First load, no list | Existing `Loading your list…` plus `Export as text` disabled with `Export is available once your list has loaded.` (rendered in the loading branch too) | `r.state` loading: existing loading message; export block shows the control disabled with the same reason (source `loading`) |
+| Loaded, preview closed | `Export as text` enabled; no Copy or Share in the DOM | Same; no Copy or Share in the tree |
+| Open, items to export | Region heading, saved notice (mobile only), scope line, content line, disclosure notice, text block, `Copy text`, `Share`, `Close preview`, in that reading order, disclosure above buttons (AC9) | Same order |
+| Open, empty list | Empty-list message instead of scope line; Copy and Share disabled with `Copy and Share are unavailable until there is something to export.`; `text` is `""`, nothing copyable | Same |
+| Open, all items checked | `All {n} items are checked off…` (singular form for 1), Copy and Share disabled as above | Same |
+| Copy ok, failed | `Copied to the clipboard.` or the failed message as visible text in the preview and announced; preview and Share stay usable | Same, plus `announce(…, "polite")` |
+| Copy unavailable | `copy` null: Copy disabled; `Copying isn't available here. Select the text above and copy it yourself.` linked by `aria-describedby` | Same text visible next to the control and carried in its accessibility hint |
+| Share closed, cancelled, failed | Mapped messages, visible and announced; cancelled only when the platform reports it | Same |
+| Share unavailable | `share` null: disabled with `Sharing isn't available on this device or browser. You can copy the text instead.` | Same wording (domain constant) |
+| Refresh or edit while open, different text | Text, Copy, Share unchanged; `Your list changed. Refresh the preview to see the update.` plus `Refresh preview`; only that button replaces the snapshot | Same; the open block survives the reload because it is rendered in the always-mounted slot |
+| Data returns to identical text | Notice disappears (derived) | Same |
+| Refresh yields zero exportable items | Notice appears (text differs from the open snapshot); `Refresh preview` rebuilds into the empty-list or all-checked message with Copy and Share disabled | Same |
+| Refresh in flight, preview open | Web has no loading state after the first load (the screen keeps `items`); nothing changes | `loading` with no data in hand: the open preview stays exactly as it was and Copy and Share keep working on the snapshot |
+| `shopping.get` fails, no list in hand | Existing error plus `Try again` replaces the screen; panel unmounts, text cleared; no export control | `none`: existing error or offline message and `Retry`; open preview closes and clears; no export control |
+| Offline with the Task 013 saved copy (mobile only) | Not applicable (no saved state on web) | Control offered for the displayed saved data; preview shows `Saved copy from {age}. It may be out of date.` (age from `ageLabel`), text carries the `savedOn` line; Copy and Share need no network |
+| Saved copy expires, session ends, denied, or unmount while open | Not applicable beyond unmount | Source becomes `none`; preview closes and its state is cleared (AC13, AC15) |
+| Saved and live switch while open | Not applicable | Text differs by the saved line, so the notice appears (AC13 first sentence of the D5 clause) |
+| Formatter returns `err` (AC20) | `Couldn't prepare the text version of your list.` shown in place, no preview, no Copy or Share, control stays enabled, message announced | Same |
+| Signed-out, expired, other household | Existing session handling (redirect or message); no list, no panel | Existing session handling (`SESSION_ENDED`, `READ_DENIED`); no list, no panel |
+
+Forced closes (data gone, unmount) do not announce `Preview closed.`; the screen's own existing error, offline, or session announcement carries the change, so nothing is announced twice. A user's own close announces `Preview closed.` (Design, ordinary).
+
+### 8. Focus and live regions, with mobile equivalents (AC16)
+
+**Web.**
+
+- The control is a `<button>` with the label `Export as text`; when disabled its reason is a visible `<p>` referenced by `aria-describedby`.
+- The preview is `<section aria-labelledby={headingId} tabIndex={-1}>` containing `<h2 id={headingId}>Text version of your list</h2>`. On open the section is focused (`ref.focus()` in an effect keyed on the open transition), so the region receives focus as AC16 states, and the global `:focus-visible` outline in `apps/web/app/globals.css` applies. On user close, focus returns to the `Export as text` button through a ref. After `Refresh preview` the button disappears, so focus is moved to the section again (no dedicated "updated" announcement string exists; none is added, Info R-014-22).
+- The text block is a read-only `<textarea readOnly aria-label="Exact text that Copy and Share will use" value={text} rows={Math.min(lineCount + 1, 14)}>`: it is selectable, scrollable, and reachable by keyboard, and `Ctrl+A` inside it selects only the text, which gives the AC14 by-hand fallback to keyboard users (a `<pre>` would not). It is inert: its content is a value and never parsed, so `<script>` text creates no element (AC4 test: `container.querySelector("script") === null` and the textarea value equals the string). QA is asked to confirm that a textarea value meets the Specification's "text node, never HTML" intent; if a reviewer requires literal text nodes, a `<pre tabIndex={0}>` is the drop-in alternative and the only cost is the keyboard-selection fallback.
+- Announcements use one persistent `<div className="sr-only" role="status" aria-live="polite" aria-atomic="true">` rendered with the export control from the first render (not inside the preview, because `Preview closed.` is announced after the preview unmounts, and a live region inserted together with its text is not reliably announced). The visible outcome line inside the preview is plain text (no live role) so nothing is announced twice. To make a repeated identical outcome announce again (Copy pressed twice), a small `useAnnounce` hook clears the region and sets the text in the next task; tests use fake timers. The existing `<p role="status" id="shopping-status">` for list actions is untouched.
+- Keyboard: Tab order is control, then (when open) region, text block, Copy, Share, Refresh preview when shown, Close preview; no trap, no key handler beyond the buttons' defaults.
+
+**Mobile equivalents.**
+
+- Button: the existing `Button` component gains an optional `hint` prop (`accessibilityHint`) and passes through an optional `ref`; the disabled reason is shown as an adjacent visible `Body` text and also set as the control's accessibility hint (AC16).
+- Region: the heading is a `Text accessibilityRole="header"` ("Text version of your list") and, on open, its ref is passed to `focusHeading` (existing `src/a11y/announce.ts`), which moves screen-reader focus. `announce.ts` gains `focusNode(ref)` (the body of `focusHeading`, which then calls it) so closing can move focus to the `Export as text` button ref without a misleading name.
+- Text block: `<Text selectable accessibilityLabel="Exact text that Copy and Share will use" accessibilityValue={{ text }}>{text}</Text>`: `selectable` gives long-press selection on both platforms (the AC14 by-hand fallback), the accessible name is exactly the wording string, and the text is exposed as the accessibility value so a screen reader can read it. Tests assert the label and the value (component evidence; VoiceOver and TalkBack behavior is Not run, R8).
+- Announcements: the existing `announce(text, "polite")` for every outcome and state, plus the visible `Message kind="status"` for outcome text, exactly the pattern `SavedBanner` already uses. Touch targets and text scaling come from the existing `Button` and theme (no `allowFontScaling` override; the config lint guard forbids one).
+- Placement: a new optional `ResourceView` prop `exportSlot?: ReactNode`, rendered after the Refresh and Retry buttons and before the data, always mounted, outside `ViewBoundary`. This is the one change to a Task 012/013 shared component; it renders nothing when absent, so Pantry and Suggestions and every existing test are unchanged.
+
+### 9. Design Info items from the Gate 2 reviews, pinned
+
+| Item | Pin (each a test row) |
+| --- | --- |
+| `ShoppingQuantity` has no ranged shape | Tests are per real shape (section 2); "ranged" is not tested as a shape |
+| U+200C (ZWNJ) and U+00AD kept | Input `"a‌b­c"` returns unchanged; the same for U+034F and U+180E to show "nothing else is altered" |
+| Doubled inner space after invisibles are removed | Golden: `"a ​ b"` becomes `"a  b"` (two spaces, not collapsed); `"​ a"` becomes `"a"`; `"a  b"` becomes `"a b"` but `"a ​ b"` becomes `"a  b"` (the invisible splits the whitespace runs, then is removed); `" ​ "` as a name becomes `(no name)` and as a quantity yields a bare `- name` |
+| "List changed" notice reverting, or a refresh to zero items | Section 7: derived, never latched; a notice shows only while the formatter on current data differs from the snapshot text, vanishes when it matches again, and a zero-item refresh raises it and `Refresh preview` then shows the empty message |
+| `ageLabel` strings | Verified by reading `apps/mobile/src/cache/policy.ts` (not run): under 1 minute `just now`; then `{n} minute(s) ago`, `{n} hour(s) ago`, `{n} day(s) ago`, singular for 1 (`1 hour ago`); `3 hours ago` is produced for ages of 3 to under 4 hours; a negative age clamps to `just now`; ages over seven days are never shown (expired). The preview test pins `just now` and `3 hours ago` from an injected `now` |
+
+### 10. Slice plan against the 500-line stop (T014-S7, T014-D7)
+
+Measuring rule: the Task 013 rule, `git diff --numstat` additions of production and tooling code, comments and blank lines included, tests, docs, and `pnpm-lock.yaml` excluded (`git diff --numstat origin/main...HEAD -- . ':(exclude)docs' ':(exclude)**/test/**' ':(exclude)pnpm-lock.yaml'`; the Implementation record states the exact command it ran). Estimates are Design planning numbers, not a measurement.
+
+| Slice | Contents (production) | Planned | Order |
+| --- | --- | --- | --- |
+| A, formatter and wording (domain; Domain Engineer) | `packages/domain/src/shopping-export.ts` (about 105), `shopping-export-copy.ts` (about 50), `index.ts` (about 12); domain tests and the 100 percent branch coverage of both files | about 170, 3 files | First; mergeable alone; no client change |
+| B, web (Client Engineer) | `apps/web/lib/shopping-export-ports.ts` (about 40), `apps/web/components/shopping-export-panel.tsx` (about 190), `shopping-list-screen.tsx` (about 30: panel, disabled control in the loading branch, `exportPorts` prop); web component tests, axe, the parity-golden update if the Shopping golden captures the new control (reviewed, listed) | about 260, 3 files | After A |
+| C, mobile (Client Engineer) | `src/export/ports.ts` (about 25), `native-ports.ts` (about 30), `ports-context.tsx` (about 15), `features/shopping/ExportBlock.tsx` (about 200), `ShoppingScreen.tsx` (about 30), `ResourceView.tsx` (about 8), `ui/components.tsx` (about 8), `a11y/announce.ts` (about 4), `App.tsx` (about 5), `packages/config/eslint.mjs` (about 3), `apps/mobile/package.json` (1); mobile component tests; config test for the lint guard | about 330, 11 files | After B; entry proof for `expo-clipboard` is its first commit |
+
+The three slices total about 760, so one change would exceed 500 and T014-S7 applies; the Specification's own remedy (T014-D7: formatter and web first, then mobile) is the plan, and **the 500-line stop applies to each slice on its own**, as it did per slice for Task 013. Please confirm this reading (see section 13). Tripwires per slice: report to the Technical Lead at 80 percent of the stop (400 lines); stop and return if a slice's measured total exceeds its plan by more than 10 percent, includes a file not listed above, or if any slice needs a second storage module, a server file, or an API change (T014-S1). Web ships and can merge without mobile; the mobile slice does not need to wait for the AC18 decision, but slice B's evidence plan does (section 13). One active task, non-schema slot (limit 1) claimed at the first Implementation commit and held through C; migration, API contract owner, and ADR locks stay none.
+
+### 11. Test seams and evidence types (`quality-strategy.md`)
+
+Evidence labels: component and unit results with fake ports are "unit/component evidence, not device evidence". Layers (from "Evidence required by layer"): Domain, Component, Accessibility, Playwright, Static checks, Regression; Database, Migration, Rollback, API, Hosted database: N/A with the reason in section 12.
+
+| AC | Seam | Evidence type |
+| --- | --- | --- |
+| AC1, AC2 | Domain: table-driven Vitest; expected strings are literals; fixed golden text; repeat-call byte equality; a cross-client test feeds `shoppingFixtures` (`apps/mobile/test/fixtures/parity.ts`) to both clients and asserts the displayed text equals the formatter output | Unit; component |
+| AC3 | Domain omission and counts; component asserts `scopeLine` | Unit; component |
+| AC4 | Domain hostile-input table (section 9 plus the Specification list); component renders `<script>` text and finds no element, and asserts the textarea value (web) or `Text` content (mobile) | Unit; component |
+| AC5 | A Vitest test reads `shopping-export.ts` and `shopping-export-copy.ts` source and asserts the import specifiers are exactly the allowed set and that `Date`, `Intl`, `toLocale`, `navigator`, `process`, `fetch`, `localStorage`, and `console` do not appear; `pnpm --filter @smartpantry/domain coverage` shows every branch covered | Static; coverage |
+| AC6 | Web: `exportPorts` with `vi.fn()` copy and share, `vi.spyOn(Storage.prototype, "setItem" \| "getItem")`, `vi.spyOn(globalThis, "fetch")`, and the existing mocked `api` whose only allowed call is `shopping.get` (calls counted); render, wait, refresh, open preview, assert zero calls; assert no Copy or Share in the DOM while closed. Mobile: `ExportPortsContext.Provider` fakes, the fake secure store and cache fakes in `test/support/cache-fakes.ts` (zero extra calls), `test/support/trpc.ts` fake (only `shopping.get`), `captureSinks` | Component |
+| AC7 | `copy` and `share` mock arguments, the visible text block value, and an independently recomputed `formatShoppingListText` result are compared by value; `share` is asserted with `toHaveBeenCalledWith({ text })` (web) and `{ message }` (mobile) and the argument's own keys equal exactly that one key | Component |
+| AC8 | `captureSinks` (mobile) and `console` and `window.onerror` spies (web) show no list content, text, or token after every path; no analytics module exists and the static guard (AC5-style, over the client export files) asserts no import of one; secret scan `node apps/mobile/scripts/secret-scan.mjs apps/web/components apps/web/lib apps/mobile/src packages/domain/src` (default roots plus the new paths) passes; a diff check shows no migration, endpoint, procedure, or server file | Component; scan; inspection |
+| AC9, AC19 | Per-string verbatim tests in each client against the domain constants, and the domain test against the Specification literals; reading-order assertion (disclosure before buttons) | Component; unit |
+| AC10, AC11, AC12, AC14, AC15 | Fake ports configured null, rejecting, resolving `cancelled`; fake `api` loading and failing; session fakes from `harness.tsx`; unmount and sign-out clear the state (assert the text is gone from the tree and no retained reference via a re-mount) | Component |
+| AC13 | Mobile harness with a saved copy (`test/support/saved.ts`); cache-module spy proves no extra read or write; Task 013 suites run unchanged | Component |
+| AC16 | axe on web (`axe-core`, the pattern in `shopping-ui.test.tsx`); focus assertions (`toHaveFocus`), live-region text assertions; mobile `announce` mock assertions and accessibility-prop assertions (`accessibilityLabel`, `accessibilityHint`, `accessibilityValue`); VoiceOver and TalkBack Not run | Component; axe; manual Not run |
+| AC17 | `pnpm check`, `pnpm test`, `pnpm build`, mobile Jest, config test, `allow-list.test.ts` unchanged, CI on the exact head; byte diff of `allowed-api.ts` and `packages/api` | Command output; CI |
+| AC18 | **Open (section 13).** Not provable by Playwright as written | Decision pending |
+| AC20 | Domain invalid-date table (month 00, 13, day 00, 31 in a 30-day month, 29 February in a leap and a non-leap year, year 0000, empty, injected free text); client date derivation with a pinned time zone | Unit; component |
+
+Static guard over the components (new test in each client): the component source files do not contain `navigator`, `Clipboard`, `Share.share`, `expo-clipboard`, or `fetch`; they import ports only through the context or prop. Mutation probes for QA at Gate 5: drop the unchecked filter, reorder items, skip a neutralization step, let `share` receive `title`, recompute the text on Copy from live data, latch the notice.
+
+### 12. ADR, authorization, locks, Hosted Verification
+
+- **No ADR needed.** No schema, API, authentication, integration, or AI decision changes; no Accepted ADR (0001, 0002, 0004, 0005) is touched; the dependency is an ordinary package of an already-used family, not a durable architecture decision. A Proposed ADR would be a founder-reviewed act, which nothing here warrants. If the T014-S5 entry proof fails, that is a stop, and any ADR need would arise then.
+- **Authorization model: none new.** No procedure, table, or route is added. The list is read through the existing `householdProcedure` `shopping.get`; signed-out, expired, and other-household callers cannot load a list, so no export surface renders (AC15). The formatter is given data the screen holds; the boundary tests of `quality-strategy.md` that apply to new procedures do not apply, and "Privacy in logs" is covered by AC8.
+- **Locks.** Migration none (0011 free, not reserved); API contract owner none; non-schema slot claimed at Implementation.
+- **Hosted Verification: N/A, rationale for the Technical Lead to approve under `phase-gates.md` rule 6.** Rule 6 forbids N/A only for a task that touches the database or API; this task adds no table, migration, procedure, input, output, or server file, changes no web `shopping.*` behavior, and the formatter is a pure function. Hosted development databases and ephemeral test identities therefore add nothing; if any server path appears, T014-S1 fires and the read-only hosted minimum applies. A signed-in browser run of the real preview, Copy, and Share is recorded Not run unless an ephemeral test identity exists (Q-TESTACCT); real iOS and Android share and clipboard behavior, VoiceOver, and TalkBack are Not run, never a pass.
+
+### 13. Split-trigger check, decisions, open items, and Gate 3 readiness
+
+| Trigger | Result |
+| --- | --- |
+| T014-S1 (migration, API, server, `shopping.*`) | Clear: nothing added or changed; `AllowedApi` byte-unchanged |
+| T014-S2, S3 (retailer, account, credential, cost) | Clear |
+| T014-S4 (content growth, storage, transmission) | Clear: the text is exactly the D1-approved set; nothing is stored or sent; no export event of any kind |
+| T014-S5 (native permission or configuration, new native module beyond ordinary) | Judged clear on the Intake rule for `expo-clipboard`, with a hard entry proof at slice C; flagged for the approvers (section 6) |
+| T014-S6 (write path) | Clear: read-only |
+| T014-S7 (more than one reviewable change; unprovable without a session or injector) | **Fires in two parts.** Size: planned about 760 lines above 500, resolved by the slice plan this trigger prescribes (section 10), pending confirmation that the stop is per slice. Evidence: AC18 cannot be proven by Playwright without a session or injector (section 1) |
+| T014-S8 (convert, merge, round, duplicate a domain rule) | Clear: one call to `describeShoppingQuantity`; the two client `localIsoDate` helpers are presentation of a device date, not a domain rule |
+
+**Decisions added by Design (ordinary, recorded for the approvers):** T014-D8 mobile Copy uses `expo-clipboard` with the entry proof; T014-D9 wording lives in `packages/domain/src/shopping-export-copy.ts`; T014-D10 staleness is derived against the snapshot's `generatedOn`; T014-D11 the mobile export block renders in a new always-mounted `ResourceView` slot; T014-D12 forced closes do not announce `Preview closed.`; T014-D13 web text block is a read-only textarea; T014-D14 the three-slice plan with a per-slice 500-line stop.
+
+**Risks added:** R-014-19 a client re-implements a port mapping differently from its twin (mitigation: the mapping is in one adapter per client, tested with the same case table); R-014-20 `expo-clipboard` fails its entry proof (section 6); R-014-21 the scope line can differ from the live checked count while the text is identical (accepted; derived from the snapshot); R-014-22 no dedicated announcement exists for `Refresh preview` (accepted; focus returns to the region); R-014-23 AC18 has no CI-provable web journey (below); R-014-24 the ShoppingScreen change touches the shared `ResourceView` and `Button`, so a Task 012/013 regression is possible (mitigation: the new props are optional and render nothing when absent, and the existing suites must pass unchanged, AC17).
+
+**AC18: STOPPED, not decided.** The Specification (AC18, Test plan "End-to-end", traceability row AC18) requires an automated Playwright journey on the local app; the repository has no way to render a signed-in page in CI and a bypass is forbidden. This needs a decision by the Delivery Lead, with the Technical Lead, Independent QA, and Portfolio PM; whether any part is a founder choice is for them to say (none of the options changes what leaves the app, adds a provider, or costs money). Options, with a recommendation that is not a decision:
+
+1. **Amend AC18** to a component-level journey: one test renders the real `ShoppingListScreen` with a fake `api` and fake ports (jsdom), asserts preview before any copy or share, nothing copied or shared until the user acts, and that the text passed to Copy and Share equals the previewed text, labelled "component evidence, not end-to-end"; the signed-in browser journey becomes a Hosted/Gate 6 item run only if an ephemeral test identity exists (Q-TESTACCT) and otherwise recorded Not run, with Phase 2 journey step 6 recorded as not satisfied end to end until then, the way Task 013 left step 9. Cost: no CI-provable browser journey for step 6. **Recommended**, because it follows the Task 012 and Task 013 precedent (honest Not run, no injector) and changes no scope.
+2. **Keep AC18 and add a signed-in Playwright harness first**, as a separate task with its own Intake (a seeded local household and a real local session). Task 014's web slice would wait or ship with AC18 recorded Not run. Cost: a new task, new scope, and a possible auth-adjacent design needing its own review.
+3. **Mocking in the browser is not an option** (the session check is server-side), and a test-only route or session injector is a forbidden bypass (T014-S7, Task 012 Q3).
+
+**Open items for the approvers (Technical Lead, Independent QA, Portfolio PM):** (a) AC18, above; (b) confirm the 500-line stop is per slice (section 10); (c) confirm `expo-clipboard` is an ordinary dependency and not a T014-S5 firing, with the entry proof as the hard stop (section 6); (d) QA to confirm that a textarea value meets the "text node, never HTML" intent of AC4 and that importing the pure `ageLabel` is consistent with AC13; (e) the `ResourceView` slot, a small change to a Task 012/013 shared component (D11).
+
+**Gate 3 readiness: NOT READY to pass.** Everything in sections 2 to 12 is designed and testable except AC18, which `phase-gates.md` Gate 3 treats as an untestable criterion ("Fail: untestable criterion"; "back to Specification if a criterion must change"). Gate 3 can pass after the AC18 decision is recorded and the reviews below are done. Implementation is not authorized by this section.
+
+### Design delivery record
+
+```text
+- Gate: 3 Design/Architecture drafted 2026-10-22 on branch task-014-design from main 4183305f385e90b9ea835693fbdc9429d358311e (docs-only); NOT passed: AC18 evidence path needs a decision (T014-S7 evidence clause)
+- Roles held: Technical Lead (Design author, this session); reviewers (Independent QA for testability, a separate fresh Technical Lead review, Portfolio PM-seat audit) not yet run
+- Locks (migration number, API contract owner): none, none (0011 free, not reserved); non-schema slot claimed at Implementation
+- Migration class and delegation: not applicable: no migration
+- Decisions: T014-D8 to T014-D14 (ordinary, Design); T014-D1 unchanged (founder-approved 2026-10-22)
+- Findings: Design finding (mobile preview must survive reload; ResourceView slot); AC18 stop; no Critical
+- Hosted verification, browser record, and cleanup: N/A, rationale in section 12 for the Technical Lead to approve; not run
+- CI: recorded in the PR comment (a commit cannot record its own run)
+- Follow-ups and residual risks: R-014-1 to R-014-24; Task 013 residuals unchanged; device share sheet, clipboard, VoiceOver, TalkBack Not run; PR #31 untouched
+```
