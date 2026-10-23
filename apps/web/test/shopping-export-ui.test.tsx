@@ -235,7 +235,7 @@ describe("states", () => {
     api.shopping.get.query.mockResolvedValue(changed);
     await user.click(screen.getByRole("checkbox", { name: /Rice/ }));
     expect(
-      await screen.findByText("Your list changed. Refresh the preview to see the update."),
+      await findShown("Your list changed. Refresh the preview to see the update."),
     ).toBeInTheDocument();
     expect(textBlock()).toHaveValue(old);
     await user.click(screen.getByRole("button", { name: "Copy text" }));
@@ -260,14 +260,33 @@ describe("states", () => {
     );
     await user.click(screen.getByRole("checkbox", { name: /Milk/ }));
     await waitFor(() => expect(api.shopping.get.query).toHaveBeenCalledTimes(2));
-    expect(screen.queryByText(notice)).toBeNull();
+    expect(screen.queryByText(notice, { ignore: ".sr-only" })).toBeNull();
     api.shopping.get.query.mockResolvedValue(listOf([THREE[0], THREE[2]]));
     await user.click(screen.getByRole("checkbox", { name: /Milk/ }));
-    expect(await screen.findByText(notice)).toBeInTheDocument();
+    expect(await findShown(notice)).toBeInTheDocument();
     api.shopping.get.query.mockResolvedValue(listOf(THREE));
     await user.click(screen.getByRole("checkbox", { name: /Milk/ }));
-    await waitFor(() => expect(screen.queryByText(notice)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(notice, { ignore: ".sr-only" })).toBeNull());
     expect(screen.queryByRole("button", { name: "Refresh preview" })).toBeNull();
+  });
+
+  it("AC11 and AC16: the change notice is announced, and a midnight rollover is not a change", async () => {
+    let clock = NOW;
+    const { ports } = makePorts({ now: () => clock });
+    const user = await openPreview(listOf(THREE), ports);
+    clock = new Date(2026, 9, 21, 0, 30).getTime(); // past local midnight, same data
+    api.shopping.get.query.mockResolvedValue(listOf(THREE));
+    await user.click(screen.getByRole("checkbox", { name: /Milk/ }));
+    await waitFor(() => expect(api.shopping.get.query).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/Your list changed/)).toBeNull();
+    expect(textBlock()).toHaveValue("Shopping list, 2026-10-20\n\n- Milk: 2\n- Rice: 2");
+    api.shopping.get.query.mockResolvedValue(listOf([THREE[0], THREE[2]]));
+    await user.click(screen.getByRole("checkbox", { name: /Milk/ }));
+    await waitFor(() =>
+      expect(liveRegion()).toHaveTextContent(
+        "Your list changed. Refresh the preview to see the update.",
+      ),
+    );
   });
 
   it("AC11: a refresh to zero exportable items raises the notice, then shows the empty message", async () => {

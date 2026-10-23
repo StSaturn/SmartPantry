@@ -96,12 +96,14 @@ export function ShoppingExportPanel({
 
   const current = snap ? format(snap.generatedOn) : null;
   const stale = !!snap && !!current?.ok && current.value.text !== snap.text;
+  useEffect(() => {
+    if (stale) announce(LIST_CHANGED_NOTICE);
+  }, [stale, announce]);
   const loading = items === null;
   const empty = snap?.includedCount === 0;
   const reason = (copyReason: string | null) => (empty ? EMPTY_CONTROLS_REASON : copyReason);
   const copyReason = snap && reason(snap.ports.copy ? null : COPY_UNAVAILABLE);
   const shareReason = snap && reason(snap.ports.share ? null : SHARE_UNAVAILABLE);
-  const heading = `${ids}-h`;
   const shareId = shareReason === copyReason ? `${ids}-copy` : `${ids}-share`;
 
   return (
@@ -125,8 +127,8 @@ export function ShoppingExportPanel({
       ) : null}
       {failed ? <p className="error">{PREPARE_FAILED_MESSAGE}</p> : null}
       {snap ? (
-        <section aria-labelledby={heading} tabIndex={-1} ref={region}>
-          <h2 id={heading}>{PREVIEW_HEADING}</h2>
+        <section aria-labelledby={`${ids}-h`} tabIndex={-1} ref={region}>
+          <h2 id={`${ids}-h`}>{PREVIEW_HEADING}</h2>
           <p>
             {empty
               ? snap.omittedCheckedCount > 0

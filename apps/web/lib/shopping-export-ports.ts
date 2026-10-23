@@ -3,9 +3,7 @@ export type ShareResult = "closed" | "cancelled";
 export interface ExportPorts {
   /** null = no clipboard write here: Copy is disabled with its reason. */
   copy: ((text: string) => Promise<void>) | null;
-  /** null = no share facility: Share is disabled with its reason. */
   share: ((text: string) => Promise<ShareResult>) | null;
-  /** Epoch ms; the only clock the export code reads. */
   now: () => number;
 }
 
