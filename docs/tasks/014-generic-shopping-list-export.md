@@ -774,7 +774,7 @@ Command: `git diff --numstat origin/main...HEAD -- . ':(exclude)docs' ':(exclude
 | `packages/domain/vitest.config.ts` | 4 | about 8 |
 | Total (4 files) | 193 | about 170 |
 
-Variance: +23 lines, +13.5 percent, above the 10 percent tripwire (187), below the 500-line stop and the 400-line checkpoint. The implementer stopped and reported; the Portfolio PM decided under the standing routine/reversible delegation (2026-10-23) to accept it as an ordinary recorded variance and to keep the named-export style (no `export *`). Rationale: the overage is formatting (prettier puts the 22 wording names one per line in `index.ts`, 21 lines over its estimate), one `eslint-disable-next-line no-control-regex` line, and a slightly larger wording module; no file outside the four designed ones changed and no scope grew.
+Variance: +23 lines, +13.5 percent, above the 10 percent tripwire (187), below the 500-line stop and the 400-line checkpoint. The implementer stopped and reported; the Portfolio PM decided under the standing routine/reversible delegation (2026-10-23) to accept it as an ordinary recorded variance and to keep the named-export style (no `export *`), and the Technical Lead independently accepted the same deviation as ordinary (option 1, same cause, same named-export instruction). Rationale: the overage is formatting (prettier puts the 22 wording names one per line in `index.ts`, 21 lines over its estimate), one `eslint-disable-next-line no-control-regex` line, and a slightly larger wording module; no file outside the four designed ones changed and no scope grew.
 
 ### Local gates (all on this branch)
 
