@@ -1,4 +1,5 @@
 "use client";
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   CLOSE_PREVIEW_BUTTON,
@@ -42,7 +43,7 @@ function useAnnounce() {
   useEffect(() => () => clearTimeout(timer.current), []);
   const announce = useCallback((message: string) => {
     clearTimeout(timer.current);
-    setText("");
+    flushSync(() => setText(""));
     timer.current = setTimeout(() => setText(message), 0);
   }, []);
   return [text, announce] as const;
@@ -185,7 +186,6 @@ export function ShoppingExportPanel({
               type="button"
               onClick={() => {
                 setSnap(null);
-                setOutcome(null);
                 announce(PREVIEW_CLOSED_ANNOUNCEMENT);
                 trigger.current?.focus();
               }}
