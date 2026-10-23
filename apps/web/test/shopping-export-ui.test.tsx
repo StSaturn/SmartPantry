@@ -303,7 +303,7 @@ describe("states", () => {
       await findShown("Share menu closed. Smart Pantry can't see whether or where it was shared."),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Copy text" }));
-    expect(await findShown("Copied to the clipboard.", { ignore: ".sr-only" })).toBeInTheDocument();
+    expect(await findShown("Copied to the clipboard.")).toBeInTheDocument();
     expect(textBlock()).toHaveValue(text);
     expect(screen.getByRole("button", { name: "Share" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Copy text" })).toBeEnabled();
