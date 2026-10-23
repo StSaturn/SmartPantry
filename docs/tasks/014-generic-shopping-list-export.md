@@ -799,3 +799,9 @@ AC6 to AC18 are not part of slice A and have no evidence here. Everything here i
 - The copy module exports constants named by the implementer (Design fixes only the helper and type names); slices B and C import these names.
 - A copy of the Specification neutralization character classes is written with explicit `\u` escapes, so no invisible character sits in the source.
 - The regex class for step 1 is `[\u0000- \u007F-  ...]`; U+00AD stays outside it, as Design states.
+
+### Slice A independent code review (2026-10-23)
+
+One fresh read-only reviewer subagent that did not write the code reviewed head `c48a0358fa03527887959bd5db352cf81ef50062` of draft PR #47 (formatter against the Specification and Design pins, character classes, mutation-style probes by reasoning, purity guard, wording against the Specification table, coverage threshold, line budget, changed-file list; it ran the new test files, 95 tests, and the full domain coverage run, 522 tests). Verdict: **PASS**. No Critical, High, or Medium finding. Four Low (test strength: only April and December month lengths and the Tags upper bound probed; step 1 and step 2 range edges U+00A1, U+2001/2002, U+2065, U+202B/D, U+E0080 not probed; `n === 1` versus `n <= 1` survives because no test calls the count helpers with 0) and two Info (the static guard does not ban `Math.random`, `require`, or dynamic `import()`, accepted for the pin; the `(no name)` literal is duplicated in the copy module by design and pinned by a test).
+
+One consolidated correction pass, tests only (no production line changed, the measured 193 lines are unchanged): all twelve month lengths at their boundaries, 2100-02-29 rejected and 2400-02-29 accepted, the seven class-edge rows above, and `scopeLine(0, 0)` and `previewOpenedAnnouncement(0)` literals. Domain tests now 542. The exact final head and CI run are in the PR #47 comment (a commit cannot record its own head).

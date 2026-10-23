@@ -196,6 +196,32 @@ describe("neutralization (AC4)", () => {
   });
 });
 
+describe("probes at the class and calendar boundaries", () => {
+  it.each([
+    ["U+00A1 is kept", "a\u00A1b", "- a\u00A1b"],
+    ["U+2065 is kept", "a\u2065b", "- a\u2065b"],
+    ["U+E0080 is kept", "a\u{E0080}b", "- a\u{E0080}b"],
+    ["U+202B and U+202D are removed", "a\u202Bb\u202Dc", "- abc"],
+    ["U+2001 and U+2002 are spaces", "a\u2001\u2002b", "- a b"],
+    ["U+2009 is a space", "a\u2009b", "- a b"],
+    ["U+00AD is kept", "a\u00ADb", "- a\u00ADb"],
+  ])("%s", (_label, name, expected) => {
+    expect(lineFor(name)).toBe(expected);
+  });
+  const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  it.each(days.map((d, i) => [i + 1, d] as const))("month %i has %i days", (month, d) => {
+    const mm = String(month).padStart(2, "0");
+    const at = (day: number) =>
+      run([item("A")], { generatedOn: `2025-${mm}-${String(day).padStart(2, "0")}` }).ok;
+    expect(at(d)).toBe(true);
+    expect(at(d + 1)).toBe(false);
+  });
+  it("rejects 2100-02-29 (not a leap year) and accepts 2400-02-29", () => {
+    expect(run([item("A")], { generatedOn: "2100-02-29" }).ok).toBe(false);
+    expect(run([item("A")], { generatedOn: "2400-02-29" }).ok).toBe(true);
+  });
+});
+
 describe("date validation (AC20)", () => {
   const bad = (generatedOn: string, savedOn: string | null = null) =>
     run([item("A")], { generatedOn, savedOn });

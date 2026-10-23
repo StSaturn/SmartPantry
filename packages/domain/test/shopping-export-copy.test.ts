@@ -73,6 +73,7 @@ describe("wording equals the Specification verbatim (AC19)", () => {
     expect(scopeLine(1, 1)).toBe("Includes 1 open item. Left out: 1 checked item.");
     expect(scopeLine(1, 0)).toBe("Includes 1 open item. Nothing is left out.");
     expect(scopeLine(4, 0)).toBe("Includes 4 open items. Nothing is left out.");
+    expect(scopeLine(0, 0)).toBe("Includes 0 open items. Nothing is left out.");
     expect(scopeLine(2, 5)).toBe("Includes 2 open items. Left out: 5 checked items.");
   });
   it("only-checked message, singular and plural", () => {
@@ -92,6 +93,7 @@ describe("wording equals the Specification verbatim (AC19)", () => {
     );
     expect(savedCopyNotice("just now")).toBe("Saved copy from just now. It may be out of date.");
     expect(previewOpenedAnnouncement(1)).toBe("Preview opened. 1 item included.");
+    expect(previewOpenedAnnouncement(0)).toBe("Preview opened. 0 items included.");
     expect(previewOpenedAnnouncement(5)).toBe("Preview opened. 5 items included.");
   });
 });
