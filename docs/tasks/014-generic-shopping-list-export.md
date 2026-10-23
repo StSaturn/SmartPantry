@@ -749,3 +749,59 @@ The founder approved all four items of the recommended authorization packet on 2
 Verified before the merge: PR #45 open at head `81ac3faea0ed073976a1cd1d63f5daced581073f` (no drift), CI run 39977879598 attempt 3 success on that head (attempts 1 and 2 hit the 15-minute runner limit; attempt 3 took 8m23s), `main` still `4183305f385e90b9ea835693fbdc9429d358311e`, the delta from the Delivery Lead-confirmed head `7a96bb16ff7b3d425f0b5c80bba5015529bed8e2` was two docs files only, draft PR #31 untouched.
 
 **Gate 3 PASSED.** PR #45 was marked ready and merged with a merge commit as `e19b4823004d97a79ba6e6226f82d6b3e6a0a1ac`; `main` CI run 40007821993 completed `success` on that commit. The task stays Ready; the non-schema slot is claimed by the first slice A Implementation commit. Slice A must not add `expo-clipboard`, the Android provider allow-list entry, any native change, or any client code; it makes no API, migration, or ADR change; PR #31, releases, and Task 015 stay out of scope. Slices B and C are not authorized.
+
+## Slice A Implementation record (Gate 4, Domain Engineer, 2026-10-23)
+
+Authority: founder approval of Gate 4 for slice A only (Gate 3 closure record). Branch `task-014-slice-a` from `main` at `a619861b400bb6eef9dab88ad4b3aea3794725e8`; draft PR, never merged by the implementer. Slice A touches `packages/domain` only: no client, dependency, `package.json`, lockfile, migration, API, database, ADR, allow-list, or native change; `expo-clipboard` not added; PR #31 untouched; slices B and C not started. The non-schema slot is claimed by this slice's first commit.
+
+### Built
+
+- `packages/domain/src/shopping-export.ts`: `formatShoppingListText(input): Result<ShoppingExportText, ShoppingExportError>` and its types exactly as Design section 2. Imports only `./shopping`, `./recipe` (type), `./result`. Validation first (`generatedOn`, then `savedOn` when not null), pure Gregorian arithmetic, year 0001 to 9999, no `Date`, `Intl`, or clock. Neutralization in the Specification order (two-range whitespace, C0, DEL, C1 class; invisible and Tags-block removal with the `u` flag; trim spaces; `(no name)`); emptiness of the quantity is tested after neutralization. `includedCount` 0 gives `""`.
+- `packages/domain/src/shopping-export-copy.ts`: every binding string of the Specification wording table, the count-sensitive helpers (`scopeLine`, `allCheckedMessage`, `previewOpenedAnnouncement`, `savedCopyNotice`), `ExportOutcome` and `EXPORT_OUTCOME_TEXT`, `NO_NAME_PLACEHOLDER`. No imports. The header and saved-line templates stay inside the formatter because the formatter may import nothing else; tests pin them and the placeholder constant against the formatter's output.
+- `packages/domain/src/index.ts`: named exports of both modules (existing named-export style kept; no existing export changed).
+- `packages/domain/vitest.config.ts`: 100 percent branch thresholds for the two new files. Verified to bite: a temporarily added uncovered branch made `coverage` exit 1 with "does not meet src/shopping-export.ts threshold (100%)"; reverted.
+- Tests (`packages/domain/test/shopping-export.test.ts`, `shopping-export-copy.test.ts`): quantity table per real shape in both systems with literal expected strings plus an equality-with-`describeShoppingQuantity` test; fixed golden, saved-line layout, determinism, no input mutation, savedOn later than generatedOn accepted; empty and all-checked; full hostile table (doubled-space goldens, ZWNJ, U+00AD, U+034F, U+180E kept, 500 characters, `<script>`, leading `-`, `*`, `#`, `1.`, RTL, U+200E/F, Tags character, U+200B, U+FEFF, U+2028 runs, whitespace-only quantity); invalid-date table (month 00 and 13, day 00, 31 in a 30-day month, 29 February leap and non-leap, 1900, year 0000, empty, injected text, generatedOn before savedOn, zero items still errors, no throw); static import and banned-identifier test over both sources (comments stripped, whole-word matching); wording test with the Specification strings as independent literals, singular and plural, an order/purchase/"bought" word scan, and an app-name and link scan of the exported templates.
+
+### Measurement (Design section 10 rule)
+
+Command: `git diff --numstat origin/main...HEAD -- . ':(exclude)docs' ':(exclude)**/test/**' ':(exclude)pnpm-lock.yaml'`
+
+| File | Added | Plan |
+| --- | --- | --- |
+| `packages/domain/src/shopping-export.ts` | 92 | about 105 |
+| `packages/domain/src/shopping-export-copy.ts` | 64 | about 50 |
+| `packages/domain/src/index.ts` | 33 | about 12 |
+| `packages/domain/vitest.config.ts` | 4 | about 8 |
+| Total (4 files) | 193 | about 170 |
+
+Variance: +23 lines, +13.5 percent, above the 10 percent tripwire (187), below the 500-line stop and the 400-line checkpoint. The implementer stopped and reported; the Portfolio PM decided under the standing routine/reversible delegation (2026-10-23) to accept it as an ordinary recorded variance and to keep the named-export style (no `export *`), and the Technical Lead independently accepted the same deviation as ordinary (option 1, same cause, same named-export instruction). Rationale: the overage is formatting (prettier puts the 22 wording names one per line in `index.ts`, 21 lines over its estimate), one `eslint-disable-next-line no-control-regex` line, and a slightly larger wording module; no file outside the four designed ones changed and no scope grew.
+
+### Local gates (all on this branch)
+
+`pnpm check` pass; `pnpm test` pass (domain 522 tests, mobile 544); `pnpm --filter @smartpantry/domain coverage` pass with the thresholds (both new files fully covered, so absent from the text report's partial rows); `node apps/mobile/scripts/secret-scan.mjs packages/domain` clean (51 files); default secret scan clean (136 files); `pnpm build` pass (both mobile gates included).
+
+### Draft traceability (slice A, unit evidence only)
+
+| AC (domain part) | Evidence |
+| --- | --- |
+| AC1 | Layout, golden, order, counts, determinism tests |
+| AC2 | Quantity table per shape and system; equality with `describeShoppingQuantity` |
+| AC3 | Checked omission, `omittedCheckedCount`, empty and all-checked tests |
+| AC4 | Hostile-input table (formatter side); the client inert-text clause belongs to slices B and C |
+| AC5 | Static import and banned-identifier test; 100 percent branch threshold |
+| AC19 | Wording test with independent literals, plural and singular forms, word and link scans (domain side; client verbatim tests belong to B and C) |
+| AC20 | Invalid-date table (domain side; client derivation and message belong to B and C) |
+
+AC6 to AC18 are not part of slice A and have no evidence here. Everything here is unit evidence; device, VoiceOver, TalkBack, merged-manifest, and real signed-in evidence stay Not run, and AC18 stays component evidence only (amended 2026-10-23).
+
+### Assumptions and notes
+
+- The copy module exports constants named by the implementer (Design fixes only the helper and type names); slices B and C import these names.
+- A copy of the Specification neutralization character classes is written with explicit `\u` escapes, so no invisible character sits in the source.
+- The regex class for step 1 is `[\u0000- \u007F-  ...]`; U+00AD stays outside it, as Design states.
+
+### Slice A independent code review (2026-10-23)
+
+One fresh read-only reviewer subagent that did not write the code reviewed head `c48a0358fa03527887959bd5db352cf81ef50062` of draft PR #47 (formatter against the Specification and Design pins, character classes, mutation-style probes by reasoning, purity guard, wording against the Specification table, coverage threshold, line budget, changed-file list; it ran the new test files, 95 tests, and the full domain coverage run, 522 tests). Verdict: **PASS**. No Critical, High, or Medium finding. Four Low (test strength: only April and December month lengths and the Tags upper bound probed; step 1 and step 2 range edges U+00A1, U+2001/2002, U+2065, U+202B/D, U+E0080 not probed; `n === 1` versus `n <= 1` survives because no test calls the count helpers with 0) and two Info (the static guard does not ban `Math.random`, `require`, or dynamic `import()`, accepted for the pin; the `(no name)` literal is duplicated in the copy module by design and pinned by a test).
+
+One consolidated correction pass, tests only (no production line changed, the measured 193 lines are unchanged): all twelve month lengths at their boundaries, 2100-02-29 rejected and 2400-02-29 accepted, the seven class-edge rows above, and `scopeLine(0, 0)` and `previewOpenedAnnouncement(0)` literals. Domain tests now 542. The exact final head and CI run are in the PR #47 comment (a commit cannot record its own head).
