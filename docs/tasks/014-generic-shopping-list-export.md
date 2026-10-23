@@ -811,3 +811,53 @@ One consolidated correction pass, tests only (no production line changed, the me
 Slice A (the `packages/domain` formatter and centralized wording, Gate 4) is merged. Draft PR #47 was merged at the reviewed head `86bb4358b9012c4a7994aa6efcffbe539fe0e660` (PR run 40029711442 success on exactly that head; earlier tests-only correction head `5cd1cf22fcc3264d8fa5a1dd97e9c87a68c7bc05`, run 40029684792 success) as merge commit `d33742844af5b06d7fa1a69b60a54a2e0c26c6b7`; the merge-commit `main` CI run 40032911325 completed `success` (check, tests, build, and web e2e). Founder and Delivery Lead merge authority was recorded 2026-10-23. The independent review (PASS: no Critical, High, or Medium; four Low test-strength and two Info; one tests-only correction pass) and the +13.5 percent size variance (193 production lines against about 170 planned, accepted as ordinary: the Portfolio PM decided under the standing delegation in the slice A session before the PR was created, and the Technical Lead independently concurred; the 500-line per-slice stop was never near) are recorded in the Slice A Implementation record above and are preserved here unchanged. Slice A touched only `packages/domain` (formatter, wording, `index.ts`, `vitest.config.ts` coverage threshold), its tests, this file, and `docs/delivery/status.md`: no client, dependency, `package.json`, native, migration, API, ADR, or PR #31 change. The 100 percent branch threshold on the two new files is enforced by `pnpm --filter @smartpantry/domain coverage`.
 
 **Slice B (web) is authorized by the founder and Delivery Lead on 2026-10-23, slice B only,** from `main` at `d33742844af5b06d7fa1a69b60a54a2e0c26c6b7`: the web export surface assigned by Design sections 4, 5, 7, 8, 10, and 11 (`apps/web/lib/shopping-export-ports.ts`, `apps/web/components/shopping-export-panel.tsx`, the `shopping-list-screen.tsx` change, web component, axe, and journey tests, and any reviewed Shopping parity-golden update), per-slice 500-line stop with the 80 percent checkpoint, draft PR, fresh affected checks and exact-head CI, one independent review, one correction pass, and a stop before merge. Slice C (mobile, `expo-clipboard`, the exact allow-list entry) is not authorized and not started. The AC18 component-level journey is a slice B deliverable (component evidence, not end-to-end); signed-in browser, device clipboard and share, VoiceOver, TalkBack, and the merged-manifest check stay Not run.
+
+## Slice B Implementation record (Gate 4, Client Engineer, 2026-10-23)
+
+Authority: founder and Delivery Lead authorization of Gate 4 slice B only (web), 2026-10-23. Branch `task-014-slice-b` from `main` at `30dec6068d92c2cf26390c40b58e2e367ae9d401`; draft PR, never merged by the implementer. Slice B touches `apps/web` only: no `apps/mobile` or native change, no `expo-clipboard`, no allow-list change, no dependency, `package.json`, lockfile, migration, API, database, or ADR change; PR #31 untouched; slice C and Task 015 not started. No storage, no new API call, no analytics, log, or console use, no export event of any kind.
+
+### Built
+
+- `apps/web/lib/shopping-export-ports.ts`: `ExportPorts`, `ShareResult`, `createBrowserPorts(env)` with the Design mapping (`AbortError` to `cancelled`, other rejection rethrown, resolve to `closed`; `copy` null without `clipboard.writeText`; `share` null without `share`; `env.share({ text })` with that single key), `browserPorts()` (the only `navigator` read; binds `navigator.share`; called when a preview opens, never during render), and `localIsoDate(ms, offsetMinutes)` (UTC parts of `ms - offset`, no `toISOString`; a non-finite time returns `invalid`, which the formatter rejects; never throws).
+- `apps/web/components/shopping-export-panel.tsx`: the `Export as text` control (disabled with its reason while the list loads, rendered in the loading branch too), the preview (all wording from `@smartpantry/domain`; heading, scope or empty message, content line, disclosure, read-only textarea, outcome text, change notice, Copy, Share, Refresh preview, Close preview), an immutable snapshot that Copy and Share send, staleness derived on every render against the snapshot's `generatedOn`, the AC20 preparation message, a persistent `sr-only` polite live region with a clear-then-set `useAnnounce` (the clear is committed with `flushSync` so React cannot batch it away), and focus: region on open and after Refresh preview, `Export as text` on user close. Ports are created inside the panel; the `exportPorts` prop overrides them.
+- `apps/web/components/shopping-list-screen.tsx`: renders the panel with `{ items, measurementSystem }` and `savedOn` null, once in the loading branch (`items` null) and once above the open-items section, and passes the optional `exportPorts` prop. Nothing else changed.
+- Tests: `apps/web/test/shopping-export-ui.test.tsx` (22 tests: AC1 web golden on `shoppingFixtures`, AC3, AC4, AC6, AC7, AC9, AC10, AC11 loading, refresh-while-open, identical text, revert and zero-item, AC12, AC14 including default ports, AC15, AC16 axe, focus, keyboard order and live-region repeats under fake timers, AC19 word scan, AC20, AC8 console and `onerror` spies and a static guard, and the AC18 component journey labelled "component evidence, not end-to-end") and `apps/web/test/shopping-export-ports.test.ts` (8 tests: adapter mapping, receiver check, `localIsoDate` with explicit offsets, device-date equality, non-finite input).
+
+### Measurement (Design section 10 rule)
+
+Command: `git diff --numstat origin/main...HEAD -- . ':(exclude)docs' ':(exclude)**/test/**' ':(exclude)pnpm-lock.yaml'`
+
+| File | Added | Plan |
+| --- | --- | --- |
+| `apps/web/components/shopping-export-panel.tsx` | 210 | about 190 |
+| `apps/web/lib/shopping-export-ports.ts` | 55 | about 40 |
+| `apps/web/components/shopping-list-screen.tsx` | 21 (4 removed) | about 30 |
+| Total (3 files) | 286 | about 260 |
+
+286 lines is +10 percent against the plan, at (not over) the 286-line tripwire, below the 400-line checkpoint and the 500-line stop. Tests (626 added lines in three test files) and docs are counted separately and are not production. No unlisted production file changed.
+
+### Existing tests and goldens
+
+- The Shopping parity golden (`apps/mobile/test/fixtures/parity-goldens.json`) is unchanged: the web parity test reads only `li.banner` rows, which the panel does not add.
+- One intentional, reviewed update to an existing test: `apps/web/test/shopping-ui.test.tsx` "shows loading, then open items..." used `screen.getByRole("status")`, which now matches two regions because Design section 8 adds a persistent screen-reader-only `role="status"` region. It now asserts that the `Loading your list…` text has `role="status"`. No other existing test changed.
+
+### Draft traceability (slice B, component and unit evidence with fake ports; not device or browser evidence)
+
+| AC | Evidence |
+| --- | --- |
+| AC1 | Web golden `Shopping list, 2026-10-20 ...` on the shared fixtures equals the formatter output |
+| AC3, AC9 | Scope, content, disclosure wording and reading order; disclosure before Copy |
+| AC4 | `<script>` and `<img onerror>` names render no element; textarea value equals the string |
+| AC6 | Spies on ports, `Storage.prototype`, `fetch`, and `api` (only `shopping.get`, once); no Copy or Share while closed |
+| AC7 | Copy and Share arguments equal the preview text and an independent formatter result; share adapter called with exactly `{ text }` |
+| AC8 | Console and `window` error spies; static guard (no navigator, Clipboard, fetch, analytics, console, storage in the panel and screen); secret scan |
+| AC10, AC11, AC12, AC14, AC15, AC20 | State tests listed above |
+| AC16 | axe closed and open, focus on open and close, keyboard order, live-region announcements, `aria-describedby` reasons |
+| AC18 (amended) | One jsdom journey test on the real `ShoppingListScreen`: component evidence, not end-to-end |
+| AC19 | Verbatim strings in the scenario tests and an order/purchase word scan (domain holds the Specification literals) |
+
+### Assumptions and Not run
+
+- The live region is created by the panel; the panel remounts once when the first load finishes (loading and loaded branches differ), so the region node changes once at that point. Not a defect for the announcements, and no extra lines were spent on a stable position.
+- Refresh preview announces nothing new (Design R-014-22); focus returns to the region.
+- Not run, never a pass: a signed-in browser run, device clipboard and share, VoiceOver, TalkBack, the merged-manifest check. AC13 and the mobile rows belong to slice C.
