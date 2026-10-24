@@ -87,7 +87,8 @@ afterEach(cleanup);
 describe("ShoppingListScreen", () => {
   it("shows loading, then open items as a real list with amounts and sources", async () => {
     render(<ShoppingListScreen />);
-    expect(screen.getByRole("status")).toHaveTextContent(/loading/i);
+    // Task 014: the export control adds a second (screen-reader-only) status region.
+    expect(screen.getByText("Loading your list…")).toHaveAttribute("role", "status");
     const open = await screen.findByRole("region", { name: /To buy/ });
     const items = within(open).getAllByRole("listitem");
     expect(items).toHaveLength(2);

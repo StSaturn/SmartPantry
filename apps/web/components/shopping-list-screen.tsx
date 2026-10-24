@@ -4,6 +4,8 @@ import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { describeShoppingQuantity } from "@smartpantry/domain";
 import type { ShoppingItemDTO } from "@smartpantry/api";
 import { ErrorMessage } from "@/components/error-message";
+import { ShoppingExportPanel } from "@/components/shopping-export-panel";
+import type { ExportPorts } from "@/lib/shopping-export-ports";
 import { api, toScreenError, type ScreenError } from "@/lib/trpc-client";
 
 type MeasurementSystem = "us_customary" | "metric";
@@ -193,7 +195,7 @@ function ShoppingRow({
   );
 }
 
-export function ShoppingListScreen() {
+export function ShoppingListScreen({ exportPorts }: { exportPorts?: ExportPorts } = {}) {
   const formId = useId();
   const [items, setItems] = useState<ShoppingItemDTO[] | null>(null);
   const [system, setSystem] = useState<MeasurementSystem>("us_customary");
@@ -249,9 +251,17 @@ export function ShoppingListScreen() {
   }
   if (items === null) {
     return (
-      <p role="status" aria-busy="true">
-        Loading your list…
-      </p>
+      <>
+        <p role="status" aria-busy="true">
+          Loading your list…
+        </p>
+        <ShoppingExportPanel
+          items={null}
+          measurementSystem={system}
+          savedOn={null}
+          exportPorts={exportPorts}
+        />
+      </>
     );
   }
 
@@ -291,6 +301,13 @@ export function ShoppingListScreen() {
           what to buy&rdquo;, or add an item above.
         </p>
       ) : null}
+
+      <ShoppingExportPanel
+        items={items}
+        measurementSystem={system}
+        savedOn={null}
+        exportPorts={exportPorts}
+      />
 
       {open.length > 0 ? (
         <section aria-labelledby="open-h">
