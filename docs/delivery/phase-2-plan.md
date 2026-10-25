@@ -153,7 +153,8 @@ changes an API contract or client, so the work-in-progress limit applies.
   preview, and a user-initiated action. Mobile share sheet follows 012.
 - Parallel-safe with a schema task because it adds no migration and no API
   contract change.
-- Intake: `../tasks/014-generic-shopping-list-export.md` (Gate 1, drafted 2026-10-20; non-schema, no provider, AC1 to AC18 at Intake level, decisions T014-D1 to T014-D7 proposed for the Specification batch). Specification: same file (Gate 2 passes on merge of PR #44 (conditions in the task file); AC1 to AC20; decisions T014-D1 to D7; no migration). T014-D1 founder-approved 2026-10-22 as recommended: name and quantity text, dated header, a dated saved-copy line when exporting mobile saved data, no export analytics, log, crash event, or counter. Design/Architecture is next.
+- Intake: `../tasks/014-generic-shopping-list-export.md` (Gate 1, drafted 2026-10-20; non-schema, no provider, AC1 to AC18 at Intake level, decisions T014-D1 to T014-D7 proposed for the Specification batch). Specification: same file (Gate 2 passes on merge of PR #44 (conditions in the task file); AC1 to AC20; decisions T014-D1 to D7; no migration). T014-D1 founder-approved 2026-10-22 as recommended: name and quantity text, dated header, a dated saved-copy line when exporting mobile saved data, no export analytics, log, crash event, or counter. Design/Architecture PASSED 2026-10-23 (PR #45).
+- Status: **Implemented and QA-passed; Done on the merge of the Closure PR** (`../tasks/014-closure-package.md`). Slices A (domain formatter), B (web), and C (mobile, `expo-clipboard` with one exact allow-list entry, founder option 1) merged as PRs #47, #49, #51; Independent QA PASS (`../tasks/014-independent-qa-record.md`); Gate 6 N/A (no database or API change). No migration; 0011 stays free. **US-2.8 is implemented with component evidence only, not end-to-end complete.** Acceptance-journey step 6 below is **NOT satisfied end to end**: per the founder-approved AC18 amendment (2026-10-23) it has component-level evidence only; a signed-in browser run is Not run and device clipboard and share behavior is Not run. Founder acknowledgement of these evidence limits is requested at Closure.
 - Depends on: 007.
 
 ### 015 AI-guided suggestions
@@ -332,6 +333,8 @@ reviews the record), and is the Task 018 exit evidence.
 5. The user picks a four-serving recipe, changes it to six, and sees exact and
    approximate shortfalls, then adds them to the list.
 6. The user exports the list as text and sees a preview first.
+   (Status after Task 014: component evidence only, NOT satisfied end to end; signed-in
+   browser evidence Not run.)
 7. The user marks the recipe cooked, reviews proposed deductions, edits one,
    leaves an uncertain line unselected, and confirms. Pantry amounts change only
    for approved lines. Repeating the same request deducts nothing more. Undo

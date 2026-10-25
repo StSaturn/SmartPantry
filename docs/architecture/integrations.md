@@ -47,6 +47,15 @@ never block manual entry. The key is header `X-Api-Key` (confirmed at the Task 0
 - Show substitutions, package-size rounding, price freshness, and final retailer
   totals before the user leaves or confirms.
 
+## Shopping-list export is not an integration
+
+Task 014 (generic shopping-list export) adds no provider, adapter, account, key, or server call. The app
+produces plain text from the list the screen already shows, previews it, and only on the user's action hands
+it to the user's own device facility: the clipboard, or the browser or platform share sheet. Share receives
+the text only. Where the text goes next is outside the product. No retailer, store, coupon, price, or
+checkout capability is implied; those stay Phase 4 integrations behind the capability matrix above. Contract
+and limits: `../tasks/014-generic-shopping-list-export.md`.
+
 ## Coupons and optimization
 
 Treat savings as an optimization problem with constraints: required quantity,
