@@ -3,6 +3,7 @@ import { useSessionContext } from "../../navigation/session-context";
 import { List, Message, Row } from "../../ui/components";
 import { ResourceView } from "../ResourceView";
 import { useSavedResource } from "../use-saved-resource";
+import { ExportBlock, type ExportSource } from "./ExportBlock";
 import { SHOPPING_EMPTY, SHOPPING_LOADING, shoppingRows } from "./view-model";
 
 export function ShoppingScreen() {
@@ -15,6 +16,13 @@ export function ShoppingScreen() {
       `Shopping list loaded, ${res.items.length} ${res.items.length === 1 ? "item" : "items"}.`,
     shoppingRows,
   );
+  const source: ExportSource = r.saved
+    ? { kind: "list", list: r.saved.data, saved: { at: r.saved.savedAt, now: r.saved.now } }
+    : r.state.status === "ready"
+      ? { kind: "list", list: r.state.data, saved: null }
+      : r.state.status === "loading"
+        ? { kind: "loading" }
+        : { kind: "none" };
   return (
     <ResourceView
       title="Shopping list"
@@ -24,6 +32,7 @@ export function ShoppingScreen() {
       savedOnly={r.savedOnly}
       onReload={r.reload}
       onReconnect={r.reconnect}
+      exportSlot={<ExportBlock source={source} />}
     >
       {(result, isSaved) => {
         const rows = shoppingRows(result);

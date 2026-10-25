@@ -19,6 +19,7 @@ export function ResourceView<T>({
   saved = null,
   savedOnly = false,
   onReconnect,
+  exportSlot,
   children,
 }: {
   title: string;
@@ -30,6 +31,8 @@ export function ResourceView<T>({
   /** Offline launch: no API call is made, every refresh control becomes Try to reconnect, no Account button. */
   savedOnly?: boolean;
   onReconnect?: () => void;
+  /** Always mounted (survives a reload, which unmounts the children); rendered after the refresh buttons. */
+  exportSlot?: ReactNode;
   children: (data: T, isSaved: boolean) => ReactNode;
 }) {
   const { saved: service } = useSessionContext();
@@ -59,6 +62,7 @@ export function ResourceView<T>({
       {savedOnly ? null : <Button label="Account" onPress={() => navigation.navigate("Account")} />}
       <Button label={refreshLabel} onPress={refresh} busy={state.status === "loading"} />
       {saved && !savedOnly ? <Button label="Retry" onPress={refresh} /> : null}
+      {exportSlot}
       {saved ? (
         <ViewBoundary resetKey={saved.data} onRetry={refresh}>
           <Render render={(d: T) => children(d, true)} data={saved.data} />

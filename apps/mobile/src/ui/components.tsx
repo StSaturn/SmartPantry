@@ -58,19 +58,25 @@ export function Button({
   busy = false,
   disabled = false,
   primary = false,
+  hint,
+  ref,
 }: {
   label: string;
   onPress: () => void;
   busy?: boolean;
   disabled?: boolean;
   primary?: boolean;
+  hint?: string | undefined;
+  ref?: React.Ref<React.ComponentRef<typeof View>>;
 }) {
   const p = usePalette();
   const inactive = disabled || busy;
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint}
       accessibilityState={{ disabled: inactive, busy }}
       disabled={inactive}
       onPress={onPress}
