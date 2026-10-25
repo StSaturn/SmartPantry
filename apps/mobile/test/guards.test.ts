@@ -317,6 +317,53 @@ describe("merged manifest providers and queries on a built APK (Not run until a 
       ).join(),
     ).toContain("android.intent.action.SEND");
   });
+
+  // expo-clipboard 58.0.4's real manifest: a relative `.ClipboardFileProvider` that the merger resolves
+  // with the library namespace `expo.modules.clipboard`, plus a meta-data child with its own android:name.
+  const clipboardProvider = (name: string, exported: string | null) =>
+    [
+      "      E: provider (line=40)",
+      `        A: android:name(0x01010003)="${name}" (Raw: "${name}")`,
+      '        A: android:authorities(0x01010018)="io.github.stsaturn.pantry.ClipboardFileProvider" (Raw: "io.github.stsaturn.pantry.ClipboardFileProvider")',
+      ...(exported === null
+        ? []
+        : [`        A: android:exported(0x01010010)=(type 0x12)${exported}`]),
+      "        A: android:grantUriPermissions(0x0101001b)=(type 0x12)0xffffffff",
+      "        E: meta-data (line=45)",
+      '          A: android:name(0x01010003)="expo.modules.clipboard.CLIPBOARD_FILE_PROVIDER_PATHS" (Raw: "expo.modules.clipboard.CLIPBOARD_FILE_PROVIDER_PATHS")',
+      "          A: android:resource(0x01010025)=@0x7f150001",
+    ].join("\n");
+  const withProviders = (...providers: string[]) =>
+    ["E: manifest (line=2)", "    E: application (line=20)", ...providers].join("\n");
+  const CLIPBOARD = "expo.modules.clipboard.ClipboardFileProvider";
+  const FILES = "expo.modules.filesystem.FileSystemFileProvider";
+  it("accepts the exact clipboard provider when not exported, next to the file provider", () => {
+    expect(
+      checkMergedManifestEntries(
+        withProviders(clipboardProvider(FILES, "0x0"), clipboardProvider(CLIPBOARD, "0x0")),
+      ),
+    ).toEqual([]);
+  });
+  it("rejects the clipboard provider when exported or when the exported attribute is missing", () => {
+    expect(
+      checkMergedManifestEntries(withProviders(clipboardProvider(CLIPBOARD, "0xffffffff"))).join(),
+    ).toContain("exported");
+    expect(
+      checkMergedManifestEntries(withProviders(clipboardProvider(CLIPBOARD, null))).join(),
+    ).toContain("exported");
+  });
+  it("rejects a look-alike name and any other provider, and does not read the meta-data name", () => {
+    for (const name of [
+      "com.example.ClipboardFileProvider",
+      ".ClipboardFileProvider",
+      `${CLIPBOARD}2`,
+      "com.other.Provider",
+    ]) {
+      expect(
+        checkMergedManifestEntries(withProviders(clipboardProvider(name, "0x0"))).join(),
+      ).toContain(`not allowed: ${name}`);
+    }
+  });
 });
 
 describe("merged Android manifest check on a built APK (AC23, F3)", () => {

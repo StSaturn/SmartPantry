@@ -872,4 +872,83 @@ One consolidated correction pass: the notice is now announced through the live r
 
 Slice B (the web export surface, Gate 4) is merged. Draft PR #49 was marked ready and merged at the reviewed head `95dd57873a658fc87cd6e7ef5d95e74f973c886c` (PR run 40039182822 success on exactly that head; earlier head `9eef6db`, run 40038892116 success, superseded by the review correction pass) as merge commit `a3864a4610eb93f74da8282ab3cff268a1084f0e`; the merge-commit `main` CI run 40044282548 completed `success`. The founder authorized the merge at that exact head on 2026-10-23; the Technical Lead re-confirmed before merging that the head had not drifted, `main` was unmoved at `30dec6068d92c2cf26390c40b58e2e367ae9d401`, the CI run was green on that head, and draft PR #31 was untouched. The independent review (PASS WITH CHANGES, one correction pass) and the measured 286 production lines in the three planned web files against a plan of about 260 (at the 10 percent tripwire, far below the 500-line stop) are recorded in the Slice B Implementation record and review record above and preserved here unchanged. Slice B changed only the web client (`apps/web/lib/shopping-export-ports.ts`, `apps/web/components/shopping-export-panel.tsx`, `apps/web/components/shopping-list-screen.tsx`), its tests, this file, and `docs/delivery/status.md`: no mobile or native, dependency, `package.json`, migration, API, ADR, or PR #31 change. The AC18 component-level journey is component evidence, not end-to-end; signed-in browser, device clipboard and share, VoiceOver, TalkBack, and the merged-manifest check stay Not run.
 
-**Slice C (mobile, `expo-clipboard`, the exact `ClipboardFileProvider` allow-list entry and guard test) is NOT authorized and not started.** Its entry needs a separate go.
+**Slice C (mobile, `expo-clipboard`, the exact `ClipboardFileProvider` allow-list entry and guard test) was NOT authorized at this record; it was authorized later by the founder on 2026-10-25 (see the Slice C Implementation record below).**
+
+## Slice C Implementation record (Gate 4, Client Engineer, 2026-10-25)
+
+Authority: founder authorization of Gate 4 slice C only (mobile), 2026-10-25, including the T014-S5 decision of 2026-10-23 (option 1: `expo-clipboard` and its non-exported Android `ClipboardFileProvider`, one exact-match merged-manifest allow-list entry plus an exact guard test, no permission, plugin, or other provider). Branch `task-014-slice-c-mobile` from `main` at `d321a310d8a0f65c659d999aaaf9200f79689481`; draft PR, never merged by the implementer. Slice C touches `apps/mobile`, `packages/config/eslint.mjs`, `pnpm-lock.yaml`, and docs: no web change, no migration, API, database, or ADR change, `AllowedApi` byte-unchanged, PR #31 untouched, Gate 5 and Task 015 not started. No analytics, log, crash event, or counter for export.
+
+### Entry proof (commit 1, `61def3d`, the dependency alone)
+
+- `pnpm install` ok: `apps/mobile/package.json` gains `"expo-clipboard": "~58.0.4"` (installed 58.0.4, no runtime dependencies); the lockfile gains 16 lines.
+- `pnpm --filter @smartpantry/mobile build`: `mobile build gate passed: 2 source maps, no server-only modules, native config within allow-list` and `development-tooling exceptions: 7 enumerated` (the bundle-graph and introspected native-configuration gates, both API variants), exit 0.
+- `pnpm --filter @smartpantry/mobile test` with no test change: 34 suites, 544 tests passed (including `corrections.test.tsx`, which requires the real `App`; jest-expo handled the package without a lazy `require` or the shipped mocks, and the later `App.tsx` import of the native adapter kept the suite green).
+- Package inspection of `apps/mobile/node_modules/expo-clipboard` (58.0.4): no `app.plugin.js` and no plugin entry in `package.json`; `android/src/main/AndroidManifest.xml` has no `<uses-permission>`; exactly one `<provider android:name=".ClipboardFileProvider" android:exported="false" android:grantUriPermissions="true">` with one `<meta-data>` child; no `.plist` file or iOS usage-description key; `dependencies` is `{}`; `android/build.gradle` namespace `expo.modules.clipboard`, so the manifest merger resolves the provider to `expo.modules.clipboard.ClipboardFileProvider`.
+- Result: nothing beyond the one non-exported provider appeared and no gate failed, so T014-S5 produced no further stop. The merged-manifest check on a built APK stays **Not run** (no build exists); the exact resolved name that `aapt2` prints is Unverified until a build, and a mismatch then is a defect to fix, never a reason to widen the match.
+
+### Built (commits `61def3d` dependency, `f229210` allow-list entry and guard, `4ebe085` lint confinement, `1fa5774` ports and UI, `8b5f83c` tests; the PR comment records the final head)
+
+- Allow-list entry (commit 2): `apps/mobile/scripts/native-config-check.cjs` keeps the `.FileSystemFileProvider` suffix rule unchanged and adds `EXACT_MERGED_PROVIDERS = ["expo.modules.clipboard.ClipboardFileProvider"]` matched by equality (and still required `android:exported=false`); `ALLOWED_MERGED_PERMISSION_NAMES` and `ALLOWED_ANDROID_PERMISSIONS` are byte-unchanged. `apps/mobile/test/guards.test.ts` (existing cases unchanged) gains three cases on a sample `aapt2 dump xmltree` text built from the package's real manifest (authorities, `grantUriPermissions`, a `meta-data` child with its own `android:name`): accepts the exact provider when not exported next to the file provider; rejects it when exported or when the attribute is missing; rejects `com.example.ClipboardFileProvider`, the relative `.ClipboardFileProvider`, a name with a suffix, and another provider.
+- Lint confinement (commit 3): `packages/config/eslint.mjs` gains `{ name: "expo-clipboard", folder: "export" }` and a `files: ["apps/mobile/src/export/**/*.{ts,tsx}"]` override using `mobileImports("export")`; the config Node test proves the import fires in `src/features`, `src/cache`, `src/auth`, `src/api` and is clean in `src/export`, where the other bans still apply.
+- `src/export/ports.ts` (types, `unavailablePorts`, `localIsoDate`), `native-ports.ts` (the only file importing `expo-clipboard` and `Share`: `Share.share({ message })` with no second argument; `dismissedAction` to `cancelled`, other results to `closed`, a throw rejects; `setStringAsync` with a `false` result turned into a rejection), `ports-context.tsx`; `App.tsx` provides the native ports.
+- `features/shopping/ExportBlock.tsx`: the web panel's state machine and wording on the mobile pattern (immutable snapshot, derived staleness against the snapshot's `generatedOn` and the currently displayed `savedOn`, preview kept through a reload, closed and cleared on `none` without announcing `Preview closed.`, notice announced when it appears, `Message` status plus `announce(text, "polite")` for outcomes, selectable `Text` with `accessibilityLabel` and `accessibilityValue`, reasons visible and in the `accessibilityHint`, focus to the heading on open and to the control on close via `focusNode`, AC20 message). `ShoppingScreen.tsx` derives the `ExportSource` from the `useSavedResource` result; `ResourceView.tsx` gains the optional always-mounted `exportSlot`; `ui/components.tsx` `Button` gains optional `hint` and `ref`; `a11y/announce.ts` gains `focusNode`, `focusHeading` is now the same function.
+- Tests (not counted in the line budget): `test/export-block.test.tsx` (the mobile AC rows below), `test/export-ports.test.ts` (adapter, `localIsoDate` with explicit offsets, device-date equality, non-finite input), the three `guards.test.ts` cases, the `mobile-lint.test.mjs` case, and the `renderApp` `exportPorts` harness option (a named harness change, `test/support/harness.tsx`).
+
+### Measurement (Design section 10 rule)
+
+Command: `git diff --numstat origin/main...HEAD -- . ':(exclude)docs' ':(exclude)**/test/**' ':(exclude)pnpm-lock.yaml'`
+
+| File | Added | Plan |
+| --- | --- | --- |
+| `apps/mobile/src/features/shopping/ExportBlock.tsx` | 212 | about 200 |
+| `apps/mobile/src/export/ports.ts` | 23 | about 25 |
+| `apps/mobile/src/export/native-ports.ts` | 16 | about 30 |
+| `apps/mobile/src/export/ports-context.tsx` | 5 | about 15 |
+| `apps/mobile/src/features/shopping/ShoppingScreen.tsx` | 9 | about 30 |
+| `apps/mobile/src/features/ResourceView.tsx` | 4 | about 8 |
+| `apps/mobile/src/ui/components.tsx` | 6 | about 8 |
+| `apps/mobile/src/a11y/announce.ts` | 5 (2 removed) | about 4 |
+| `apps/mobile/App.tsx` | 5 (1 removed) | about 5 |
+| `packages/config/eslint.mjs` | 5 | about 8 |
+| `apps/mobile/scripts/native-config-check.cjs` | 6 (1 removed) | about 8 |
+| `apps/mobile/package.json` | 1 | 1 |
+| Total (12 files) | 297 | about 342 |
+
+297 lines is 13 percent under the plan, below the 376 tripwire, the 400-line checkpoint, and the 500-line stop; exactly the 12 planned files; no unlisted production file.
+
+### Existing tests and goldens
+
+No existing mobile test or golden changed: the Shopping parity golden and the Task 012/013 suites pass unchanged (the existing `a11y/announce` mocks export only `announce` and `focusHeading`; they stay valid because `ExportBlock` calls `focusNode` only after a user action, which no existing test performs). The only edit to a shared test file is the additive `exportPorts` option in `test/support/harness.tsx` (the default is the "unavailable" ports, so every existing test is unchanged), and the three additive cases in `test/guards.test.ts`. Mobile Jest: 36 suites, 580 tests.
+
+### Local gates
+
+`pnpm check` pass; `pnpm test` pass (domain 542, database 159, api 508, web 335, mobile 580); `pnpm build` pass with both mobile gates; `pnpm --filter @smartpantry/config test` 12 of 12; secret scan with the Design roots clean (186 files) and the default scan clean (145 files); `pnpm --filter @smartpantry/web e2e` 23 of 23 passed (the first local attempt could not start the web server because Next.js printed a security-advisory stop and exited; the same command passed on retry; no product change). Log and console review: the new paths contain no `console`, logger, analytics, or crash call (static guard in `export-block.test.tsx`); `captureSinks` saw no list content across open, Copy, and Share.
+
+### Draft traceability (slice C, component and unit evidence with fake ports and fake files; not device evidence)
+
+| AC | Evidence (`test/export-block.test.tsx` unless noted) |
+| --- | --- |
+| AC1 | Mobile golden `Shopping list, 2026-10-20 ...` on the shared fixtures equals the formatter output and the web golden |
+| AC3, AC9 | Scope, content, disclosure wording; reading order heading, scope, content, disclosure, Copy, Share, Close |
+| AC4 | `<script>` and control-character names render as `Text`; `accessibilityValue` equals the string |
+| AC6 | Ports, the injected cache service (`beginLoad`, `saveIfCurrent`, `purge`, `ensureLoaded`), the fake files' log, and `shopping.get` counts unchanged after open, close, reopen, Copy, Share; no Copy or Share while closed |
+| AC7 | Copy and Share receive the previewed text; `native-ports` calls `Share.share` with exactly `{ message }` and one argument (`export-ports.test.ts`) |
+| AC8 | `captureSinks` sees no list content; static guards (no `console`, analytics, `fetch`, `navigator`, `expo-clipboard`, `Share.share` outside the adapter; only `ageLabel` imported from `cache/`); secret scan |
+| AC10, AC11, AC12 | Empty versus only-checked (singular and plural), disabled reasons; loading, reload-with-preview, notice, Refresh preview, old-snapshot Copy and Share, identical-text and zero-item cases, midnight rollover; failed, cancelled, closed outcomes |
+| AC13 | Saved copy: age notice, `savedOn` line, Copy and Share offline, cache-service and file spies unchanged, none-source closes and clears, saved to live raises the notice |
+| AC14, AC15, AC20 | Null ports with visible reasons and hints, selectable text; sign-out clears the text; `now: () => NaN` message and enabled control |
+| AC16 | `focusNode` ref points at the heading on open and the control on close; `announce` calls; label, hint, value props. Visible focus is inspection evidence; VoiceOver and TalkBack Not run |
+| AC17 | `AllowedApi` untouched; existing suites unchanged; `pnpm check`, `pnpm test`, `pnpm build` |
+| AC19 | Every wording string asserted verbatim from a literal table in the test (the domain test holds the Specification literals) |
+
+### Assumptions and Not run
+
+- `ExportSource` carries `saved: { at, now } | null` for the list kind instead of Design's `savedAt: number | null; now: number`, because a live list has no meaningful `now`; the information is the same.
+- The saved notice's age is taken from the snapshot (`ageLabel(savedAt, now)` at open or refresh) and does not tick while the preview stays open; the text carries the absolute date, so nothing stale is exported.
+- `focusHeading` is now an alias of `focusNode` (same function), so the existing mocks that omit `focusNode` stay valid.
+- Not run, never a pass: the merged-manifest check on a built APK (and the real resolved provider name), a development-client rebuild and a signed-in device or simulator run, real clipboard and share-sheet behavior on iOS and Android, VoiceOver, TalkBack.
+
+### Slice C independent code review (2026-10-25)
+
+One fresh read-only reviewer subagent that did not write the code reviewed head `55c4f014281bbd6733951d8371b914ba1750f177` of draft PR #51 (entry proof, exact-match entry and guard cases, lint confinement, `ExportBlock` against the web panel and Design sections 4 to 8, mobile test seams by mutation-style reasoning, Task 012/013 unchanged, line budget, changed-file list; it ran the mobile suite, 580 tests, the config test, 12, and `pnpm check`). Verdict: **PASS**. No Critical, High, or Medium finding. Low: the static cache-import guard would miss a `require(` or `import(` form (fixed: the regex now matches `from`, `require(`, and `import(`); a Copy or Share result that settles after Close still announces its outcome, identical to the merged web panel and invisible while closed (accepted, no change). Info: the saved-notice age is frozen at open (documented); the resolved provider name and `aapt2` attribute order are Unverified until a build; the AC4 tests prove inert plain `Text` and the accessibility value, while neutralization is the domain formatter's behavior. Probes by reasoning that the tests catch: `endsWith` or `includes` instead of equality, dropping the exported requirement, reading the `meta-data` name, recomputing Copy text from live data, a Share title or second argument, a latched notice, a midnight false notice, a cache-module read, and `console` or `fetch` use. The one correction pass is test-only (no production line changed; the measured 297 lines are unchanged). The exact final head and CI run are in the PR #51 comment (a commit cannot record its own head).
+

@@ -58,6 +58,7 @@ const mobileFolderPackages = [
   { name: "@supabase/supabase-js", folder: "auth" },
   { name: "expo-secure-store", folder: "auth" },
   { name: "expo-file-system", folder: "cache" },
+  { name: "expo-clipboard", folder: "export" },
 ];
 
 const mobileImports = (folder, { nodeAllowed = false } = {}) => [
@@ -246,6 +247,10 @@ export default tseslint.config(
   {
     files: ["apps/mobile/src/auth/**/*.{ts,tsx}"],
     rules: { "@typescript-eslint/no-restricted-imports": mobileImports("auth") },
+  },
+  {
+    files: ["apps/mobile/src/export/**/*.{ts,tsx}"],
+    rules: { "@typescript-eslint/no-restricted-imports": mobileImports("export") },
   },
   {
     files: ["apps/mobile/src/ui/theme.ts"],

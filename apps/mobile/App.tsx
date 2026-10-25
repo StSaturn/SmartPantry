@@ -4,6 +4,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { wire, type Wiring } from "./src/app-wiring";
 import { nativeAppVersion } from "./src/auth/native-bindings";
 import { readConfig } from "./src/config/env";
+import { nativePorts } from "./src/export/native-ports";
+import { ExportPortsContext } from "./src/export/ports-context";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { SessionProvider } from "./src/navigation/session-context";
 import { ConfigMissingScreen, LaunchScreen, StartupFailedScreen } from "./src/screens/screens";
@@ -49,7 +51,9 @@ export default function App() {
             appVersion: nativeAppVersion(),
           }}
         >
-          <RootNavigator />
+          <ExportPortsContext.Provider value={nativePorts}>
+            <RootNavigator />
+          </ExportPortsContext.Provider>
         </SessionProvider>
       )}
       <StatusBar style="auto" />

@@ -7,6 +7,8 @@ import { cacheEnv, type CacheEnv } from "./cache-env";
 import { SessionController } from "../../src/auth/session-controller";
 import { RootNavigator } from "../../src/navigation/RootNavigator";
 import { SessionProvider } from "../../src/navigation/session-context";
+import { unavailablePorts, type ExportPorts } from "../../src/export/ports";
+import { ExportPortsContext } from "../../src/export/ports-context";
 import { pantryFixture, shoppingFixtures, suggestionsFixtures } from "../fixtures/parity";
 
 export function fakeAuth(over: Partial<AuthPort> = {}): AuthPort {
@@ -63,6 +65,8 @@ export async function renderApp(
     /** Pre-built saved-data stack; defaults to an empty one on fakes. */
     cache?: CacheEnv;
     appState?: AppStateLike;
+    /** Task 014: fake clipboard, share and clock for the export block; defaults to "unavailable". */
+    exportPorts?: ExportPorts;
   } = {},
 ) {
   const auth = fakeAuth(opts.auth);
@@ -93,7 +97,9 @@ export async function renderApp(
           ...(opts.appState ? { appState: opts.appState } : {}),
         }}
       >
-        <RootNavigator />
+        <ExportPortsContext.Provider value={opts.exportPorts ?? unavailablePorts}>
+          <RootNavigator />
+        </ExportPortsContext.Provider>
       </SessionProvider>
     </SafeAreaProvider>,
   );

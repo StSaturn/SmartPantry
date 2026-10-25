@@ -204,6 +204,8 @@ function checkMergedPermissions(text, packageName = EXPECTED.androidPackage) {
 
 /** Task 013: the only provider the saved-data cache's file library adds (not exported). */
 const ALLOWED_MERGED_PROVIDERS = [".FileSystemFileProvider"];
+/** Task 014 (T014-S5, founder option 1): the one provider expo-clipboard adds, matched by exact resolved name. */
+const EXACT_MERGED_PROVIDERS = ["expo.modules.clipboard.ClipboardFileProvider"];
 const ALLOWED_QUERY_ACTIONS = [
   "android.intent.action.OPEN_DOCUMENT_TREE",
   "android.intent.action.VIEW",
@@ -231,7 +233,10 @@ function checkMergedManifestEntries(text) {
       const e = /android:exported\([^)]*\)=\(type 0x12\)(0x[0-9a-f]+)/.exec(lines[j]);
       if (e) exported = e[1] !== "0x0";
     }
-    if (!ALLOWED_MERGED_PROVIDERS.some((a) => name.endsWith(a)))
+    if (
+      !ALLOWED_MERGED_PROVIDERS.some((a) => name.endsWith(a)) &&
+      !EXACT_MERGED_PROVIDERS.includes(name)
+    )
       problems.push(`merged manifest provider not allowed: ${name || "(unnamed)"}`);
     else if (exported !== false)
       problems.push(`merged manifest provider must set android:exported=false: ${name}`);
