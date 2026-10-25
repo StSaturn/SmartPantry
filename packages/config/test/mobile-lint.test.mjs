@@ -156,6 +156,20 @@ test("Task 013: expo-file-system only in src/cache/native-bindings.ts", async ()
   await clean("apps/mobile/src/cache/native-bindings.ts", code);
 });
 
+test("Task 014: expo-clipboard only under src/export/", async () => {
+  const code = 'import * as C from "expo-clipboard";\nexport const a = C.setStringAsync;';
+  await fires(SRC, code, IMPORT_RULE);
+  await fires("apps/mobile/src/cache/service.ts", code, IMPORT_RULE);
+  await fires("apps/mobile/src/auth/x.ts", code, IMPORT_RULE);
+  await fires("apps/mobile/src/api/x.ts", code, IMPORT_RULE);
+  await clean("apps/mobile/src/export/native-ports.ts", code);
+  await fires(
+    "apps/mobile/src/export/native-ports.ts",
+    'import x from "drizzle-orm";\nexport default x;',
+    IMPORT_RULE,
+  );
+});
+
 test("Task 013: Paths.document and Paths.bundle are banned in the app", async () => {
   await fires(
     SRC,
