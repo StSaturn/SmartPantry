@@ -536,7 +536,9 @@ describe("static guards (AC5-style, AC8, AC13)", () => {
   it("the export files read from the cache folder only the pure ageLabel and import no analytics or logging", () => {
     for (const f of [...features, "export/native-ports.ts"]) {
       const text = code(src(f));
-      const cacheImports = [...text.matchAll(/import[^;]*?from\s+"([^"]*\/cache\/[^"]*)"/g)];
+      const cacheImports = [
+        ...text.matchAll(/(?:from\s+|require\(\s*|import\(\s*)"([^"]*\/cache\/[^"]*)"/g),
+      ];
       for (const m of cacheImports) expect(m[1]).toMatch(/cache\/policy$/);
       expect(text).not.toMatch(/analytics|sentry|console\./i);
     }
