@@ -292,7 +292,7 @@ describe("household scope and authorization (AC7, AC9)", () => {
 });
 
 describe("input and privacy (AC8, AC14)", () => {
-  it("requires a UUID key and rejects extra fields, writing nothing", async () => {
+  it("requires a UUID key, writing nothing otherwise", async () => {
     const n = await recordCount();
     const call = (extra: object) =>
       as(a).shopping.addFromRecipe({
