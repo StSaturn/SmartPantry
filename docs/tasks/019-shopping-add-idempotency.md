@@ -1,6 +1,6 @@
 # Task 019: Shopping-list add idempotency
 
-- Status: Draft (Gate 1 Intake passed, merged PR #57 `d962c38`; Gate 2 Specification PASSED once merged, 2026-10-25)
+- Status: In progress (Gate 1 Intake passed, merged PR #57 `d962c38`; Gate 2 Specification PASSED, merged PR #58; Gate 3 Design PASSED once merged, 2026-10-26)
 - Owner: Delivery Lead (Intake)
 - Related decision/docs: `delivery/phase-2-plan.md` (Task 019), `tasks/007-shortfall-and-shopping-list.md` (follow-up 2), `tasks/008-confirmed-cooking-deductions.md` (T008-A3, AC13, section 5: the reusable pattern), `delivery/quality-strategy.md` ("Required boundary tests" item 5, "Known gaps"), `architecture/security-privacy.md`
 
@@ -123,12 +123,99 @@ Unit/domain: none needed unless the fingerprint canonicalizer is placed in `pack
 
 Development migration approval delegated to the Portfolio PM for additive, non-destructive migrations (Class A only).
 
+## Design/Architecture (Gate 3, 2026-10-25)
+
+Binding where it differs from earlier sections. Docs only: no code or migration file is created at this gate.
+
+### Decisions at this gate
+
+- A migration IS needed (confirmed). The only alternative, recording keys inside `shopping_list_items.sources`, loses the record when an item is removed, cleared, or fully merged away, so AC2 cannot hold. Rejected.
+- Classification: schema-spanning, Class A (one new table; no existing object changed). Migration number **0011 reserved**; single API contract owner **Task 019**; the schema-spanning slot (limit 1) is claimed. Locks are recorded in `status.md` in the same change.
+- No ADR: this reuses the Task 008 pattern and decides nothing durable beyond it. No founder trigger.
+- Refinement of the Specification's step order (observable behavior identical): the list row lock serializes every addFromRecipe in a household, so the key is not "claimed" before the work. Under the lock the key is re-read, the lines are applied, and the record is inserted once at the end with the final counts. The unique index is a backstop that cannot fire for a correct caller. This avoids any update grant on the new table.
+
+### Data model: migration 0011 `0011_shopping_add_requests`
+
+One transaction, strictly additive.
+
+```text
+public.shopping_add_requests
+  id                  uuid primary key default gen_random_uuid()
+  household_id        uuid not null references public.households (id) on delete cascade
+  idempotency_key     uuid not null
+  request_fingerprint text not null check (request_fingerprint ~ '^[0-9a-f]{64}$')
+  added               integer not null check (added between 0 and 60)
+  merged              integer not null check (merged between 0 and 60)
+  created_by          uuid not null references public.user_profiles (id)
+  created_at          timestamptz not null default now()
+  unique (household_id, idempotency_key)
+  check (added + merged <= 60)
+```
+
+Row-level security enabled. `revoke all` from `public`, `anon`, `authenticated`, then `grant select, insert` to `authenticated` only (no update, no delete: a record is history, and it goes with its household). Policies: select for `private.is_household_member(household_id)`; insert with check `is_household_member(household_id) and created_by = private.current_profile_id()`. Drizzle mirror `shoppingAddRequests` in `packages/database/src/schema.ts` (header comment updated to 0011). Rollback `0011_shopping_add_requests.down.sql`: `drop table public.shopping_add_requests` in one transaction; documented data loss: replay protection for past keys is lost, shopping lists are untouched.
+
+### API (contract owner: Task 019)
+
+`addFromRecipeInput` gains `idempotencyKey: idSchema` (the same UUID schema `cooking.confirm` uses); `servings` stays required. Output becomes `{ added, merged, replayed }`. In `packages/domain` one pure function `canonicalShoppingAddInput(recipeId, servings, positions)`: `recipeId|servings|sorted unique positions joined by commas`; the API hashes it with SHA-256 (`busy` is already exported from `cooking.ts`; this change also exports `sha256` and `setLockTimeout` from it, with no behavior change there). Flow inside the existing householdProcedure transaction, wrapped in `busy`, with `set local lock_timeout = '5s'`:
+
+1. Input validated by zod (key, recipe, servings, positions).
+2. Read the record for (household, key). Different fingerprint: `CONFLICT` `KEY_REUSED`. Same: return `{ added, merged, replayed: true }`, writing nothing and never calling `previewFor`.
+3. No record: `previewFor`, `NOT_OFFERED`, as today.
+4. `lockedList` (row lock). Lock order is the list row only; no other lock is taken, so there is no deadlock with different keys.
+5. Re-read the record under the lock (a same-key request that waited here replays the winner's result).
+6. Apply lines as today (list limit check, merges, inserts); insert the record with `added` and `merged`; update `shopping_lists.updated_at` as today. A failure anywhere rolls the whole transaction back, so the key is free.
+
+A unique-index hit at step 6 (SQLSTATE 23505) is unreachable for a correct caller under the list lock; it surfaces as an internal error and has no test.
+
+Authorization: unchanged `householdProcedure`; the new table is reachable only through the caller's household (RLS). Anonymous, expired, and unprovisioned callers are rejected before the procedure body, as for all procedures. Errors use existing codes; `KEY_REUSED` and `BUSY` are the only new message codes (`BUSY` already exists in `cooking.ts`); the web error mapping is in the Web client section.
+
+### Web client
+
+`shortfall-review.tsx` holds `attempt = useRef<{ signature, key } | null>`. On confirm: signature = recipe, servings, sorted positions; if it differs from the stored signature, a new `crypto.randomUUID()` key is stored. The preview `load()` resets the ref. The key is sent with the mutation; retry after error reuses it; success keeps the control disabled (existing `added` state); replayed responses render the same polite status text. No storage (T019-D7). A `const inFlight = useRef(false)` guard in `confirm()` ignores a second activation while a request is pending, in addition to the disabled control. After a success, a changed selection yields a new key (a new confirmation). Error mapping in `apps/web/lib/trpc-client.ts`: `KEY_REUSED` maps to `{ kind: "validation", message: "Could not save this. Reload the review and try again." }`; `toScreenError` gains an optional second argument `area`, and the shopping review passes `"shopping"`, which maps `BUSY` to a new `busy-list` kind rendered by `ErrorMessage` as "Another change is in progress. Wait a moment and try again." The existing cooking `busy` copy ("nothing was deducted") is unchanged. `BUSY` and `KEY_REUSED` keep the selection and the key, as in Task 008. Component tests cover both codes.
+
+### Mobile
+
+No change. `AllowedApi` exposes `shopping.get` only; the existing allowed-API tests are the regression evidence.
+
+### Failure modes and handling
+
+| Failure | Handling |
+| --- | --- |
+| Lost response, user retries | Same key, same request: replay, no double add |
+| Double click | Control disabled while saving; a duplicate request with the same key replays |
+| Same key, other payload | `CONFLICT KEY_REUSED`, nothing written; unreachable from the web client |
+| Lock timeout | `CONFLICT BUSY`, retryable, key not consumed |
+| First attempt fails | Transaction rolls back; key free |
+| Page reload after a lost response | New key; may add again (T019-D7, accepted) |
+| Key growth | Unbounded but tiny (a row per confirmed add), removed with the household; accepted residual risk |
+
+### Test seams and evidence (for QA testability)
+
+| AC | Layer and seam |
+| --- | --- |
+| AC6 | Plus a test that forces the final record insert to fail after the item writes and asserts zero item changes and zero records (a rollback after writes, not only early rejections) |
+| AC1, AC2, AC3, AC4, AC6, AC10, AC11 | `packages/api/test/shopping.test.ts` (PGlite): counts via `itemCounts`, list text via `describeShoppingQuantity`, replay after remove/check/edit/clear, replay after the pantry stops offering the lines, writes-nothing assertions by table counts and `shopping_lists.updated_at` |
+| AC5 | Locally: sequential same-key replay, different-key independence, a deterministic seam test that makes the key record appear between step 2 and the lock (so the step 5 re-read replays), and the `BUSY` mapping through an injected 55P03 as in `lock-timeout.test.ts`. PGlite has one connection, so the true-parallel race is Hosted-only evidence (AC17), recorded Not run if unavailable |
+| AC7, AC9 | `boundary.test.ts` entry with a key, plus two-household and anonymous/expired/unprovisioned cases |
+| AC8, AC14 | Validation cases; a log-capture assertion that neither contents nor keys are logged |
+| AC15 | `packages/database/test/shopping-add-requests.test.ts`: forward on a 0010 database, additive-only snapshot (as `catalog.test.ts`), RLS, grants, anon denial, a 64-character non-hex fingerprint refused, cascade, down migration; `rls.test.ts` anon list gains the table |
+| Domain | Unit tests for `canonicalShoppingAddInput` (order and duplicate independence) in `packages/domain` |
+| AC12, AC13 | `apps/web/test/shopping-ui.test.tsx` with a never-resolving mutation stub, reject/retry, toggle, offline, expired session, replay status, axe |
+| AC16 | Full suites; the mobile tests unchanged |
+| AC17 | Hosted script written by QA at Gate 5 |
+
+Migration delegation unchanged (T019-D6). The implementation is expected well under 500 changed lines excluding tests; at 500 the slice stops for review.
+
+### Ready check
+
+No open founder trigger. Design satisfies AC1 to AC17.
+
 ## Delivery record
 
-- Gate: 2 Specification PASSED with changes applied (Ready; Design not yet authorized by a recorded go). Gate 1 PASSED, PR #57 head `e6623672b3d9c27dd8261221f940e9820ec7bb80` run 40262498038 success, merged `d962c38`
+- Gate: 3 Design/Architecture PASSED with changes applied (In progress; QA testability review APPROVE WITH CHANGES, 1 medium 4 low 1 info, one correction pass). Gate 2 PASSED, PR #58 head `5a869a161bdf367b5dc35ddab7684c123342c726` run 40263339794 success, merged `3869ce7`; go recorded by the Delivery Lead 2026-10-26 under the founder's standing authority. Gate 1 PASSED, PR #57 head `e6623672b3d9c27dd8261221f940e9820ec7bb80` run 40262498038 success, merged `d962c38`
 - Roles held: Delivery Lead: this session. Technical Lead (Gate 1 approver): independent review subagent session. Other seats are assigned at their gates.
-- Locks: migration none yet (0011 free, decided at Design); API contract owner none yet
-- Migration class and delegation: expected Class A; delegation line is set at Specification
+- Locks: migration 0011 RESERVED (Task 019, from Design until Closure); API contract owner Task 019; schema-spanning slot claimed
+- Migration class and delegation: Class A; development migration approval delegated to the Portfolio PM for additive, non-destructive migrations (T019-D6); approval recorded in `status.md` before any hosted apply
 - Decisions: T019-D1 to D7 proposed (ordinary; no founder-only item)
 - Gate log: Gate 2 Specification, 2026-10-25, owner Delivery Lead (Product/UX seat), approver Technical Lead (independent subagent): APPROVE WITH CHANGES (3 medium, 3 low), applied in one pass; Gate 1 Intake, 2026-10-25, owner Delivery Lead, approver Technical Lead, PASS WITH CHANGES applied
 - Traceability: AC1 to AC17 defined; evidence mapping is added at Implementation and QA
