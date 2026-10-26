@@ -438,7 +438,28 @@ describe("ShortfallReview", () => {
       expect(screen.getByRole("checkbox", { name: "1 1/4 cups milk" })).toBeChecked();
     });
 
-    it("has no axe violations in the saving and error states", async () => {
+    it("has no axe violations in the saving, success, and replayed states", async () => {
+      const user = userEvent.setup();
+      let resolve: (v: unknown) => void = () => undefined;
+      api.shopping.addFromRecipe.mutate.mockReturnValueOnce(
+        new Promise((r) => {
+          resolve = r;
+        }),
+      );
+      const { container } = render(
+        <main>
+          <ShortfallReview recipeId="r1" />
+        </main>,
+      );
+      await user.click(await screen.findByRole("button", { name: /Add 2 selected/ }));
+      const opts = { rules: { "color-contrast": { enabled: false } } };
+      expect((await axe.run(container, opts)).violations).toEqual([]); // saving
+      resolve({ added: 2, merged: 0, replayed: true });
+      await screen.findByText("Added 2 items.");
+      expect((await axe.run(container, opts)).violations).toEqual([]); // success and replayed
+    });
+
+    it("has no axe violations in the error state", async () => {
       api.shopping.addFromRecipe.mutate.mockRejectedValueOnce(apiError("CONFLICT", "BUSY"));
       const user = userEvent.setup();
       const { container } = render(
