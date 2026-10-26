@@ -6,6 +6,7 @@ import {
   recipeIngredients,
   recipeVersions,
   recipes,
+  shoppingAddRequests,
   shoppingListItems,
   shoppingLists,
   type Db,
@@ -13,6 +14,7 @@ import {
 import {
   NO_QUANTITY,
   addSource,
+  canonicalShoppingAddInput,
   findMergeTarget,
   matchIngredient,
   mergeQuantities,
@@ -25,6 +27,7 @@ import {
   type ShoppingSource,
 } from "@smartpantry/domain";
 import { assertFound } from "./authz";
+import { busy, setLockTimeout, sha256 } from "./cooking";
 import { loadHouseholdContext, toMatchLines } from "./suggestions";
 import { householdProcedure, router } from "./trpc";
 import {
@@ -191,100 +194,140 @@ export const shoppingRouter = router({
     };
   }),
 
-  /** Adds exactly the confirmed lines, recomputed on the server, merging where D21 allows. */
-  addFromRecipe: householdProcedure.input(addFromRecipeInput).mutation(async ({ ctx, input }) => {
-    const r = await previewFor(ctx.tx, ctx.householdId, input.recipeId, input.servings);
-    const chosen = [...new Set(input.positions)];
-    const selected = chosen.map((position) =>
-      r.preview.offered.find((l) => l.position === position),
-    );
-    if (selected.some((l) => l === undefined)) throw fail("BAD_REQUEST", "NOT_OFFERED");
-
-    const list = await lockedList(ctx.tx, ctx);
-    const existing = await ctx.tx
-      .select()
-      .from(shoppingListItems)
-      .where(eq(shoppingListItems.listId, list.id))
-      .orderBy(asc(shoppingListItems.createdAt));
-    const working = existing.map((row) => ({
-      row,
-      id: row.id,
-      name: row.name,
-      ingredientId: row.ingredientId,
-      quantity: quantityOf(row),
-      checked: row.checked,
-    }));
-    if (working.length + selected.length > MAX_SHOPPING_ITEMS)
-      throw fail("BAD_REQUEST", "LIST_LIMIT_REACHED");
-
-    const source: ShoppingSource = {
-      recipeId: r.recipe.id,
-      title: r.version.title,
-      servings: r.servings,
-    };
-    let added = 0;
-    let merged = 0;
-    for (const line of selected) {
-      if (!line) continue;
-      const quantity: ShoppingQuantity = line.amount
-        ? quantityFromBase(line.amount, {
-            unitWord: line.unitWord,
-            approximate: line.kind === "approximate",
-          })
-        : { ...NO_QUANTITY, originalText: line.display };
-      const target = findMergeTarget(working, {
-        name: line.name,
-        ingredientId: line.ingredientId,
-        quantity,
-      });
-      if (target) {
-        const combined = mergeQuantities(target.quantity, quantity);
-        if (!combined) continue;
-        const sources = addSource(target.row.sources, source);
-        const [updated] = await ctx.tx
-          .update(shoppingListItems)
-          .set({ ...quantityColumns(combined), sources, updatedAt: new Date() })
+  /**
+   * Adds exactly the confirmed lines, recomputed on the server, merging where D21 allows.
+   * Once per idempotency key: a repeat returns the recorded counts and writes nothing.
+   */
+  addFromRecipe: householdProcedure.input(addFromRecipeInput).mutation(({ ctx, input }) =>
+    busy(async () => {
+      const tx = ctx.tx;
+      await setLockTimeout(tx);
+      const fingerprint = sha256(
+        canonicalShoppingAddInput(input.recipeId, input.servings, input.positions),
+      );
+      // A recorded key is answered from the record alone, before anything is recomputed.
+      const replay = async () => {
+        const [found] = await tx
+          .select()
+          .from(shoppingAddRequests)
           .where(
             and(
-              eq(shoppingListItems.id, target.id),
-              eq(shoppingListItems.householdId, ctx.householdId),
+              eq(shoppingAddRequests.householdId, ctx.householdId),
+              eq(shoppingAddRequests.idempotencyKey, input.idempotencyKey),
             ),
-          )
-          .returning();
-        target.quantity = combined;
-        target.row = assertFound(updated);
-        merged += 1;
-      } else {
-        const [row] = await ctx.tx
-          .insert(shoppingListItems)
-          .values({
-            householdId: ctx.householdId,
-            listId: list.id,
-            name: line.name,
-            ingredientId: line.ingredientId,
-            ...quantityColumns(quantity),
-            sources: [source],
-            createdBy: ctx.profileId,
-          })
-          .returning();
-        const created = assertFound(row);
-        working.push({
-          row: created,
-          id: created.id,
-          name: created.name,
-          ingredientId: created.ingredientId,
+          );
+        if (found === undefined) return null;
+        if (found.requestFingerprint !== fingerprint) throw fail("CONFLICT", "KEY_REUSED");
+        return { added: found.added, merged: found.merged, replayed: true };
+      };
+      const first = await replay();
+      if (first !== null) return first;
+
+      const r = await previewFor(tx, ctx.householdId, input.recipeId, input.servings);
+      const chosen = [...new Set(input.positions)];
+      const selected = chosen.map((position) =>
+        r.preview.offered.find((l) => l.position === position),
+      );
+      if (selected.some((l) => l === undefined)) throw fail("BAD_REQUEST", "NOT_OFFERED");
+
+      const list = await lockedList(tx, ctx);
+      // A same-key request that waited on the list lock finds the winner's record here.
+      const raced = await replay();
+      if (raced !== null) return raced;
+      const existing = await tx
+        .select()
+        .from(shoppingListItems)
+        .where(eq(shoppingListItems.listId, list.id))
+        .orderBy(asc(shoppingListItems.createdAt));
+      const working = existing.map((row) => ({
+        row,
+        id: row.id,
+        name: row.name,
+        ingredientId: row.ingredientId,
+        quantity: quantityOf(row),
+        checked: row.checked,
+      }));
+      if (working.length + selected.length > MAX_SHOPPING_ITEMS)
+        throw fail("BAD_REQUEST", "LIST_LIMIT_REACHED");
+
+      const source: ShoppingSource = {
+        recipeId: r.recipe.id,
+        title: r.version.title,
+        servings: r.servings,
+      };
+      let added = 0;
+      let merged = 0;
+      for (const line of selected) {
+        if (!line) continue;
+        const quantity: ShoppingQuantity = line.amount
+          ? quantityFromBase(line.amount, {
+              unitWord: line.unitWord,
+              approximate: line.kind === "approximate",
+            })
+          : { ...NO_QUANTITY, originalText: line.display };
+        const target = findMergeTarget(working, {
+          name: line.name,
+          ingredientId: line.ingredientId,
           quantity,
-          checked: false,
         });
-        added += 1;
+        if (target) {
+          const combined = mergeQuantities(target.quantity, quantity);
+          if (!combined) continue;
+          const sources = addSource(target.row.sources, source);
+          const [updated] = await tx
+            .update(shoppingListItems)
+            .set({ ...quantityColumns(combined), sources, updatedAt: new Date() })
+            .where(
+              and(
+                eq(shoppingListItems.id, target.id),
+                eq(shoppingListItems.householdId, ctx.householdId),
+              ),
+            )
+            .returning();
+          target.quantity = combined;
+          target.row = assertFound(updated);
+          merged += 1;
+        } else {
+          const [row] = await tx
+            .insert(shoppingListItems)
+            .values({
+              householdId: ctx.householdId,
+              listId: list.id,
+              name: line.name,
+              ingredientId: line.ingredientId,
+              ...quantityColumns(quantity),
+              sources: [source],
+              createdBy: ctx.profileId,
+            })
+            .returning();
+          const created = assertFound(row);
+          working.push({
+            row: created,
+            id: created.id,
+            name: created.name,
+            ingredientId: created.ingredientId,
+            quantity,
+            checked: false,
+          });
+          added += 1;
+        }
       }
-    }
-    await ctx.tx
-      .update(shoppingLists)
-      .set({ updatedAt: new Date() })
-      .where(eq(shoppingLists.id, list.id));
-    return { added, merged };
-  }),
+      await tx
+        .update(shoppingLists)
+        .set({ updatedAt: new Date() })
+        .where(eq(shoppingLists.id, list.id));
+
+      await tx.insert(shoppingAddRequests).values({
+        householdId: ctx.householdId,
+        idempotencyKey: input.idempotencyKey,
+        requestFingerprint: fingerprint,
+        added,
+        merged,
+        createdBy: ctx.profileId,
+      });
+      return { added, merged, replayed: false };
+    }),
+  ),
 
   /** A manual item is always its own line. */
   addManual: householdProcedure.input(addManualInput).mutation(async ({ ctx, input }) => {

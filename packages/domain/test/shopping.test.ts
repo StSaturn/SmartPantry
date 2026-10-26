@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addSource,
+  canonicalShoppingAddInput,
   describeShoppingQuantity,
   findMergeTarget,
   mergeQuantities,
@@ -276,5 +277,20 @@ describe("merging", () => {
     const s3 = addSource(s2, { recipeId: "r1", title: "Pancakes", servings: 6 });
     expect(s2).toHaveLength(1);
     expect(s3).toHaveLength(2);
+  });
+});
+
+describe("canonicalShoppingAddInput (task 019)", () => {
+  it("ignores position order and duplicates, and distinguishes recipe, servings, and positions", () => {
+    const base = canonicalShoppingAddInput("r1", 4, [1, 2, 3]);
+    expect(canonicalShoppingAddInput("r1", 4, [3, 1, 2, 2, 1])).toBe(base);
+    expect(canonicalShoppingAddInput("r1", 4, [1, 2])).not.toBe(base);
+    expect(canonicalShoppingAddInput("r1", 6, [1, 2, 3])).not.toBe(base);
+    expect(canonicalShoppingAddInput("r2", 4, [1, 2, 3])).not.toBe(base);
+    expect(base).toBe("r1|4|1,2,3");
+  });
+
+  it("sorts numerically, not as text", () => {
+    expect(canonicalShoppingAddInput("r", 1, [10, 9, 2])).toBe("r|1|2,9,10");
   });
 });

@@ -315,6 +315,7 @@ describe("ShortfallReview", () => {
     await user.click(screen.getByRole("checkbox", { name: "1 1/4 cups milk" })); // deselect
     await user.click(screen.getByRole("button", { name: "Add 2 selected items to shopping list" }));
     expect(api.shopping.addFromRecipe.mutate).toHaveBeenCalledWith({
+      idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
       recipeId: "r1",
       servings: 4,
       positions: [1, 3],
@@ -350,6 +351,106 @@ describe("ShortfallReview", () => {
     expect(
       screen.getByRole("button", { name: "Add 3 selected items to shopping list" }),
     ).toBeEnabled();
+  });
+
+  describe("idempotency key lifecycle (task 019, AC12 and AC13)", () => {
+    const keyOf = (n: number) => api.shopping.addFromRecipe.mutate.mock.calls[n]![0].idempotencyKey;
+
+    it("sends one request for two quick activations, and the same key on retry after an error", async () => {
+      const user = userEvent.setup();
+      let reject: (e: unknown) => void = () => undefined;
+      api.shopping.addFromRecipe.mutate.mockReturnValueOnce(
+        new Promise((_, r) => {
+          reject = r;
+        }),
+      );
+      render(<ShortfallReview recipeId="r1" />);
+      const button = await screen.findByRole("button", { name: /Add 2 selected/ });
+      fireEvent.click(button);
+      fireEvent.click(button);
+      expect(api.shopping.addFromRecipe.mutate).toHaveBeenCalledTimes(1);
+      reject(new TypeError("fetch failed"));
+      expect(await screen.findByRole("alert")).toHaveTextContent(/could not reach the server/i);
+      await user.click(screen.getByRole("button", { name: /Add 2 selected/ }));
+      expect(api.shopping.addFromRecipe.mutate).toHaveBeenCalledTimes(2);
+      expect(keyOf(1)).toBe(keyOf(0));
+      expect(screen.getByRole("checkbox", { name: "1 1/4 cups milk" })).toBeChecked();
+    });
+
+    it("uses a new key when the selection changes after a failure", async () => {
+      const user = userEvent.setup();
+      api.shopping.addFromRecipe.mutate.mockRejectedValueOnce(new TypeError("fetch failed"));
+      render(<ShortfallReview recipeId="r1" />);
+      await user.click(await screen.findByRole("button", { name: /Add 2 selected/ }));
+      await screen.findByRole("alert");
+      await user.click(screen.getByRole("checkbox", { name: "up to 1 cup rice" }));
+      await user.click(screen.getByRole("button", { name: /Add 3 selected/ }));
+      expect(keyOf(1)).not.toBe(keyOf(0));
+    });
+
+    it("uses a new key after the review reloads for other servings", async () => {
+      const user = userEvent.setup();
+      api.shopping.addFromRecipe.mutate.mockRejectedValueOnce(new TypeError("fetch failed"));
+      render(<ShortfallReview recipeId="r1" />);
+      await user.click(await screen.findByRole("button", { name: /Add 2 selected/ }));
+      await screen.findByRole("alert");
+      const input = screen.getByLabelText("Servings");
+      await user.clear(input);
+      await user.type(input, "8");
+      await waitFor(() =>
+        expect(api.shopping.preview.query).toHaveBeenLastCalledWith({
+          recipeId: "r1",
+          servings: 8,
+        }),
+      );
+      await user.click(await screen.findByRole("button", { name: /Add 2 selected/ }));
+      expect(keyOf(1)).not.toBe(keyOf(0));
+    });
+
+    it("shows the same status for a replayed response", async () => {
+      const user = userEvent.setup();
+      api.shopping.addFromRecipe.mutate.mockResolvedValue({ added: 2, merged: 0, replayed: true });
+      render(<ShortfallReview recipeId="r1" />);
+      await user.click(await screen.findByRole("button", { name: /Add 2 selected/ }));
+      expect(await screen.findByText("Added 2 items.")).toHaveAttribute("role", "status");
+    });
+
+    it("explains KEY_REUSED, BUSY, and an expired session, keeping the selection and the key", async () => {
+      const user = userEvent.setup();
+      api.shopping.addFromRecipe.mutate
+        .mockRejectedValueOnce(apiError("CONFLICT", "KEY_REUSED"))
+        .mockRejectedValueOnce(apiError("CONFLICT", "BUSY"))
+        .mockRejectedValueOnce(apiError("UNAUTHORIZED", "SESSION_EXPIRED"));
+      render(<ShortfallReview recipeId="r1" />);
+      const click = async () =>
+        user.click(await screen.findByRole("button", { name: /Add 2 selected/ }));
+      await click();
+      expect(await screen.findByRole("alert")).toHaveTextContent(/Reload the review and try again/);
+      await click();
+      await waitFor(() =>
+        expect(screen.getByRole("alert")).toHaveTextContent(/Another change is in progress/),
+      );
+      expect(screen.getByRole("alert")).not.toHaveTextContent(/deducted/);
+      await click();
+      await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/sign/i));
+      expect(keyOf(1)).toBe(keyOf(0));
+      expect(keyOf(2)).toBe(keyOf(0));
+      expect(screen.getByRole("checkbox", { name: "1 1/4 cups milk" })).toBeChecked();
+    });
+
+    it("has no axe violations in the saving and error states", async () => {
+      api.shopping.addFromRecipe.mutate.mockRejectedValueOnce(apiError("CONFLICT", "BUSY"));
+      const user = userEvent.setup();
+      const { container } = render(
+        <main>
+          <ShortfallReview recipeId="r1" />
+        </main>,
+      );
+      await user.click(await screen.findByRole("button", { name: /Add 2 selected/ }));
+      await screen.findByRole("alert");
+      const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+      expect(results.violations).toEqual([]);
+    });
   });
 
   it("recomputes for new servings and rejects invalid entries with an announced message", async () => {

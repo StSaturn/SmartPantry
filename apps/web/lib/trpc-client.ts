@@ -21,6 +21,7 @@ export type ScreenError =
   | { kind: "not-adjustable" }
   | { kind: "cook-changed" }
   | { kind: "busy" }
+  | { kind: "busy-list" }
   | { kind: "offline" }
   | { kind: "unknown" };
 
@@ -42,7 +43,7 @@ const PACKAGE_MESSAGES: Readonly<Record<string, string>> = {
 };
 
 /** Maps API failures to user-facing states. Never shows raw server messages. */
-export function toScreenError(error: unknown): ScreenError {
+export function toScreenError(error: unknown, area?: "shopping"): ScreenError {
   if (error instanceof TRPCClientError) {
     const code = (error.data as { code?: string } | undefined)?.code;
     if (code === "UNAUTHORIZED") {
@@ -52,7 +53,12 @@ export function toScreenError(error: unknown): ScreenError {
     if (code === "NOT_FOUND") return { kind: "not-found" };
     if (error.message === "EXCEEDS_QUANTITY" || error.message === "NOT_DEDUCTIBLE")
       return { kind: "cook-changed" };
-    if (error.message === "BUSY") return { kind: "busy" };
+    if (error.message === "BUSY") return { kind: area === "shopping" ? "busy-list" : "busy" };
+    if (error.message === "KEY_REUSED")
+      return {
+        kind: "validation",
+        message: "Could not save this. Reload the review and try again.",
+      };
     if (error.message === "AMOUNT_TOO_PRECISE")
       return {
         kind: "validation",

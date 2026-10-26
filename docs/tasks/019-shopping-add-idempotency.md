@@ -210,9 +210,58 @@ Migration delegation unchanged (T019-D6). The implementation is expected well un
 
 No open founder trigger. Design satisfies AC1 to AC17.
 
+## Implementation (Gate 4, 2026-10-26)
+
+Branch `claude/task-019-impl`. Implementation commit and the review-correction commit are in the Delivery record gate log.
+
+### What changed
+
+| Area | Files |
+| --- | --- |
+| Migration 0011 (forward and down) | `packages/database/migrations/0011_shopping_add_requests.sql`, `.down.sql` |
+| Drizzle mirror | `packages/database/src/schema.ts` (`shoppingAddRequests`) |
+| Domain | `packages/domain/src/shopping.ts`, `index.ts` (`canonicalShoppingAddInput`) |
+| API | `packages/api/src/shopping.ts` (replay, lock, record), `validation.ts` (`idempotencyKey`), `cooking.ts` (exports `sha256`, `setLockTimeout` only) |
+| Web | `apps/web/components/shortfall-review.tsx` (key ref, in-flight guard), `lib/trpc-client.ts` (`KEY_REUSED`, `area`), `components/error-message.tsx` (`busy-list`) |
+| Tests | `packages/api/test/shopping-idempotency.test.ts` (new, 16), `packages/database/test/shopping-add-requests.test.ts` (new), `rls.test.ts` (anon list), `shopping.test.ts` and `boundary.test.ts` (call sites gain a key; four exact-shape assertions gain `replayed: false`), `apps/web/test/shopping-ui.test.tsx` (key lifecycle, error states, axe), `packages/domain/test/shopping.test.ts` |
+
+Production size by the Task 013 rule (added lines, excluding docs and test files): 234 added lines, under the 500-line stop. Mobile files: none changed. No dependency or native change.
+
+### Checks at the implementation head (local)
+
+`pnpm check` pass; `pnpm test`: domain 544, database 166, api 524 passed and 1 skipped (the existing golden-capture skip), web 341, mobile 580, all pass; `pnpm build` pass; `pnpm --filter @smartpantry/web e2e` 23 passed. The first e2e attempt right after `pnpm build` failed to start its web server and the immediate rerun passed 23 of 23 (a port collision with the build, not a product failure).
+
+### Draft traceability (AC to evidence, local)
+
+| AC | Evidence |
+| --- | --- |
+| AC1, AC2, AC10, AC11 | `shopping-idempotency.test.ts` "replay": returns original counts and changes nothing; holds after remove, check, clear; succeeds when the pantry no longer offers the lines; keeps exact decimals |
+| AC3, AC4 | "key reuse and new keys"; "treats position order and duplicates as the same request"; domain `canonicalShoppingAddInput` tests |
+| AC5 | Seam test "replays from the re-read under the list lock"; "BUSY on a lock timeout"; different keys apply independently. True-parallel same-key and different-key races: hosted only (AC17), Not run until Gate 6 |
+| AC6 | "failure frees the key": NOT_OFFERED; forced failure of the final record insert rolls back item writes and `updated_at` |
+| AC7, AC9 | "household scope and authorization"; boundary suite entry with a key; anonymous and expired denial writes no record |
+| AC8, AC14 | "input and privacy": key required, UUID, no record written; column list; log capture contains no key or list text |
+| AC12, AC13 | `shopping-ui.test.tsx` "idempotency key lifecycle": one request for two activations, same key on retry, new key on selection or servings change, replay status, KEY_REUSED, BUSY, expired session, axe on error state |
+| AC15 | `shopping-add-requests.test.ts` (file shape, additive snapshot diff with down and up twice, RLS, grants, constraints, cascade) and `rls.test.ts` anon denial |
+| AC16 | Full suites above; mobile untouched |
+| AC17 | Gate 6 (Not run yet) |
+
+### Assumptions
+
+The list row lock serializes same-household `addFromRecipe` calls (verified in `lockedList`); default READ COMMITTED isolation applies (no override in the code). `crypto.randomUUID` is available on the hosted HTTPS origin and on localhost.
+
+### Review findings and dispositions (Technical Lead code review by an independent session: APPROVE WITH CHANGES)
+
+| ID | Severity | Finding | Disposition |
+| --- | --- | --- | --- |
+| G4-1 | Low-medium | `inFlight` and saving could stick if `crypto.randomUUID()` threw outside the `try` | Fixed: key creation moved inside the `try`, reset in `finally` |
+| G4-2 | Low | The "different keys" test cannot prove concurrency on one PGlite connection | Fixed: renamed, comment points to AC17 |
+| G4-3 | Low | The seam test relies on a before-insert trigger firing | Fixed: comment states it fires on any insert attempt, including DO NOTHING |
+| G4-4 | Low | Gate 4 evidence missing from the task file | Fixed: this section |
+
 ## Delivery record
 
-- Gate: 3 Design/Architecture PASSED with changes applied (In progress; QA testability review APPROVE WITH CHANGES, 1 medium 4 low 1 info, one correction pass). Gate 2 PASSED, PR #58 head `5a869a161bdf367b5dc35ddab7684c123342c726` run 40263339794 success, merged `3869ce7`; go recorded by the Delivery Lead 2026-10-26 under the founder's standing authority. Gate 1 PASSED, PR #57 head `e6623672b3d9c27dd8261221f940e9820ec7bb80` run 40262498038 success, merged `d962c38`
+- Gate: 4 Implementation in review (In progress). Gate 3 PASSED with changes applied ( QA testability review APPROVE WITH CHANGES, 1 medium 4 low 1 info, one correction pass). Gate 2 PASSED, PR #58 head `5a869a161bdf367b5dc35ddab7684c123342c726` run 40263339794 success, merged `3869ce7`; go recorded by the Delivery Lead 2026-10-26 under the founder's standing authority. Gate 1 PASSED, PR #57 head `e6623672b3d9c27dd8261221f940e9820ec7bb80` run 40262498038 success, merged `d962c38`
 - Roles held: Delivery Lead: this session. Technical Lead (Gate 1 approver): independent review subagent session. Other seats are assigned at their gates.
 - Locks: migration 0011 RESERVED (Task 019, from Design until Closure); API contract owner Task 019; schema-spanning slot claimed
 - Migration class and delegation: Class A; development migration approval delegated to the Portfolio PM for additive, non-destructive migrations (T019-D6); approval recorded in `status.md` before any hosted apply

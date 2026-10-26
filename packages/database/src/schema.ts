@@ -12,7 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-// Mirrors migrations/0001–0010. The SQL migration is authoritative;
+// Mirrors migrations/0001–0011. The SQL migration is authoritative;
 // this file gives the API layer typed queries. `numeric` is always a string.
 
 export const userProfiles = pgTable("user_profiles", {
@@ -283,6 +283,19 @@ export const shoppingListItems = pgTable("shopping_list_items", {
   createdBy: uuid("created_by").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ---- Shopping add requests (migration 0011) ---------------------------------
+
+export const shoppingAddRequests = pgTable("shopping_add_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  householdId: uuid("household_id").notNull(),
+  idempotencyKey: uuid("idempotency_key").notNull(),
+  requestFingerprint: text("request_fingerprint").notNull(),
+  added: integer("added").notNull(),
+  merged: integer("merged").notNull(),
+  createdBy: uuid("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 // ---- Cooking records (migration 0007) -----------------------------------
