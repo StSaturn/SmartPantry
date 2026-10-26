@@ -74,7 +74,7 @@ Binding where it differs from the Intake record. Docs only: no code, schema, or 
 - AC5 (concurrency). Given two requests with the same key and request sent at the same time (true parallel connections), then exactly one applies, the other returns the original result with `replayed: true`, neither returns an internal error, and exactly one record exists. Two requests with different keys on one household sent in parallel both apply, with no deadlock.
 - AC6 (failure frees the key). Given a first request that fails (`NOT_OFFERED`, `LIST_LIMIT_REACHED`, recipe not found or not readable, any validation failure), then zero key records and zero list changes remain, and the same key sent again with a valid request succeeds and applies once.
 - AC7 (household scope). Given the same key used in two households, then each applies independently and neither sees the other's record; a household member cannot replay, read, or collide with another household's key.
-- AC8 (key required). Given a request with no key, a non-UUID key, or any extra or malformed field, then it fails validation with `BAD_REQUEST` and writes nothing. All existing validation of recipe, servings, and positions is unchanged.
+- AC8 (key required). Given a request with no key, or a non-UUID key, then it fails validation with `BAD_REQUEST` and writes nothing. Unknown extra fields are ignored, as on every other procedure (amended at Gate 5, finding F7: the original wording "any extra field" contradicted the repository's schema convention and no other procedure rejects extras). All existing validation of recipe, servings, and positions is unchanged.
 - AC9 (authorization). Given an anonymous caller, an expired session, an unprovisioned user, or a member of another household requesting a recipe private to a different household, then the call is denied exactly as for every other shopping procedure, with no data returned and no key record written. The boundary suite lists `shopping.addFromRecipe` with a key.
 - AC10 (confirmation preserved). `shopping.preview` stays read-only and needs no key. `addFromRecipe` still adds only the lines the caller names by position that the server's own recomputation offers. A replay never recomputes or mutates anything and succeeds even when the pantry no longer offers the lines.
 - AC11 (exact quantities). Given the Task 007 merge cases (including decimal amounts such as 0.1 plus 0.2 and unit conversions), then the stored quantities after one add are identical to before this task, and a replay leaves them unchanged. No floating-point arithmetic is introduced.
@@ -229,7 +229,7 @@ Production size by the Task 013 rule (added lines, excluding docs and test files
 
 ### Checks at the implementation head (local)
 
-`pnpm check` pass; `pnpm test`: domain 544, database 166, api 524 passed and 1 skipped (the existing golden-capture skip), web 341, mobile 580, all pass; `pnpm build` pass; `pnpm --filter @smartpantry/web e2e` 23 passed. The first e2e attempt right after `pnpm build` failed to start its web server and the immediate rerun passed 23 of 23 (a port collision with the build, not a product failure).
+`pnpm check` pass; `pnpm test`: domain 544, database 166, api 524 passed and 1 skipped (the existing golden-capture skip), web 341, mobile 580, all pass; `pnpm build` pass; `pnpm --filter @smartpantry/web e2e` 23 passed. The first e2e attempt right after `pnpm build` failed to start its web server (the Next.js security-advisory check, project risk F9, per QA finding F1; initially mis-recorded here as a port collision) and the immediate rerun passed 23 of 23.
 
 ### Draft traceability (AC to evidence, local)
 
@@ -259,9 +259,18 @@ The list row lock serializes same-household `addFromRecipe` calls (verified in `
 | G4-3 | Low | The seam test relies on a before-insert trigger firing | Fixed: comment states it fires on any insert attempt, including DO NOTHING |
 | G4-4 | Low | Gate 4 evidence missing from the task file | Fixed: this section |
 
+## Independent QA (Gate 5, 2026-10-26)
+
+Full record: `019-independent-qa-record.md` (fresh checks, 26 QA-authored probes, findings F1 to F7, AC1 to AC17 matrix). Hosted script: `019-hosted-verification-script.md`.
+
+- Result: PASSED. No Critical, High, or Medium finding open. F7 (Medium, AC8 extra-field wording) closed by a recorded amendment accepted as ordinary by the approver; F1 and F2 (Low) fixed; F3 to F6 Info accepted.
+- Owner: Independent QA Engineer session. Approver: a separate Technical Lead / second-reviewer session that neither implemented nor authored the QA evidence: APPROVE WITH CHANGES, applied. QA-authored tests (`qa-shopping-idempotency.test.ts`, 21 tests; `qa-shopping-add-requests.test.ts`, 5 tests) reviewed and accepted as evidence.
+- Not run (never passes): AC5 true-parallel race and AC17 hosted checks; mutation testing (F6); real signed-in browser and device runs.
+- Release Manager completeness check (matrix covers every criterion, findings have dispositions, approver and commit SHA recorded, QA-authored tests reviewed, scripts and cleanup plan exist): recorded in `delivery/status.md`.
+
 ## Delivery record
 
-- Gate: 4 Implementation in review (In progress). Gate 3 PASSED with changes applied ( QA testability review APPROVE WITH CHANGES, 1 medium 4 low 1 info, one correction pass). Gate 2 PASSED, PR #58 head `5a869a161bdf367b5dc35ddab7684c123342c726` run 40263339794 success, merged `3869ce7`; go recorded by the Delivery Lead 2026-10-26 under the founder's standing authority. Gate 1 PASSED, PR #57 head `e6623672b3d9c27dd8261221f940e9820ec7bb80` run 40262498038 success, merged `d962c38`
+- Gate: 5 Independent QA PASSED; Gate 6 Hosted Verification next, blocked (see status.md). Gate 4 PASSED. Gate 3 PASSED with changes applied ( QA testability review APPROVE WITH CHANGES, 1 medium 4 low 1 info, one correction pass). Gate 2 PASSED, PR #58 head `5a869a161bdf367b5dc35ddab7684c123342c726` run 40263339794 success, merged `3869ce7`; go recorded by the Delivery Lead 2026-10-26 under the founder's standing authority. Gate 1 PASSED, PR #57 head `e6623672b3d9c27dd8261221f940e9820ec7bb80` run 40262498038 success, merged `d962c38`
 - Roles held: Delivery Lead: this session. Technical Lead (Gate 1 approver): independent review subagent session. Other seats are assigned at their gates.
 - Locks: migration 0011 RESERVED (Task 019, from Design until Closure); API contract owner Task 019; schema-spanning slot claimed
 - Migration class and delegation: Class A; development migration approval delegated to the Portfolio PM for additive, non-destructive migrations (T019-D6); approval recorded in `status.md` before any hosted apply
