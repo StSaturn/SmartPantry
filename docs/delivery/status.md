@@ -7,6 +7,8 @@ bug.
 
 Last updated: 2026-10-25 (Task 014 Gate 7 Closure PASSED and Task 014 DONE: Closure PR #55 merged as `24ddb70bcb4978647b4fe05889a4b17c24f903fc` at reviewed head `1d231bfac648506ca56593560077c11f99dd6a62` (PR run 40247090698 success), merge-commit `main` run 40247820429 success; `../tasks/014-closure-package.md`; Gate 5 Independent QA PASS merged as PR #54 (`fc7978e3725f47d77814c2cca5f9a19f16d9ce3e`); Gate 6 Hosted Verification N/A (no database or API change; Technical Lead-seat approval and QA-seat concurrence recorded in the closure package); Task 014 is Done (non-schema slot released); Task 015 not started; no release, migration, or PR #31 change. Per-slice and per-gate history: the task file and the Gate log below)
 
+Task 019 Design/Architecture (2026-10-26, Gate 3): section "Design/Architecture (Gate 3)" of `../tasks/019-shopping-add-idempotency.md`. Migration needed (confirmed): one table `shopping_add_requests`, migration 0011 RESERVED, Class A, API contract owner Task 019, schema-spanning slot claimed. Gate 2 PASSED and merged (PR #58 `3869ce7`, run 40263339794 success). QA testability review APPROVE WITH CHANGES (applied). Gate 3 PASSED once merged; Implementation then authorized under the founder's standing authority.
+
 Task 019 Specification (2026-10-25, Gate 2): section "Specification (Gate 2)" of `../tasks/019-shopping-add-idempotency.md` (AC1 to AC17, T019-D1 to D7, migration delegation line: delegated to the Portfolio PM for additive Class A). Gate 1 PASSED and merged (PR #57 `d962c38`, head run 40262498038 success). Technical Lead review APPROVE WITH CHANGES applied; Ready. Delivery Lead go for Design recorded 2026-10-25 under the founder's standing authority once this merges; Implementation is not authorized.
 
 Task 019 Intake (2026-10-25, Gate 1): `../tasks/019-shopping-add-idempotency.md`. Outcome: repeating a confirmed `shopping.addFromRecipe` request never adds amounts twice. Scope: that procedure, its web client, storage, tests, records. Classification: schema-spanning LIKELY (decided at Design; a per-household key record, migration 0011 if confirmed, Class A expected); no external provider; no founder trigger at Intake; mobile does not call the procedure. Authority: founder standing authority of 2026-10-25 plus the standing direction of 2026-10-18. Base: `main` `da60afae1617d73c392b373ebc51cb8bc8139910` (run 40250022455 success). Gate 1 Technical Lead review: APPROVE WITH CHANGES, applied; Gate 1 PASSED once merged. Specification, Design, and Implementation are not authorized. `PROJECT_INSTRUCTIONS.md` and `PROJECT_PM.md` do not exist in the repository; repository records are authoritative. No release, migration apply, or PR #31 change.
@@ -48,7 +50,7 @@ Gate 3 update (2026-10-16, Task 012 Design/Architecture): completed. ADR 0004 AC
 
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
-| Schema-spanning (limit 1) | None | | |
+| Schema-spanning (limit 1) | Task 019 (shopping-list add idempotency) | 3 Design/Architecture | Delivery Lead |
 | Non-schema (limit 1) | None (Task 013 Done 2026-10-20; slot released) | | |
 | Docs-only (no limit) | None (Task 014 Done) | | |
 | Non-schema (limit 1) | None (Task 014 slices merged; slot RELEASED at Closure 2026-10-25) | | |
@@ -61,7 +63,8 @@ Gate 3 update (2026-10-16, Task 012 Design/Architecture): completed. ADR 0004 AC
 | Migration 0008 | RELEASED at Closure (2026-10-14) | |
 | Migration 0009 | RELEASED at Closure (2026-10-14) | |
 | Migration 0010 | RELEASED at Closure (2026-10-15); applied once to hosted development 2026-10-15 17:24 UTC | |
-| API contract owner | RELEASED at Closure (2026-10-15; Task 011, `catalog.lookup`); none held. Next free migration number: 0011 (not reserved) | |
+| Migration 0011 | Task 019 (reserved at Design 2026-10-26; released at Closure) | 2026-10-26 |
+| API contract owner | Task 019 (`shopping.addFromRecipe`) from 2026-10-26; previously RELEASED at Closure (2026-10-15; Task 011, `catalog.lookup`); none held. Next free migration number: 0011 (not reserved) | |
 
 The Technical Lead reserves a migration number and names the contract owner at
 Design/Architecture. Released at Closure.
