@@ -57,16 +57,36 @@ describe("the review step is read-only and requires confirmation", () => {
   it("refuses to add without a confirmed selection, or lines that are not offered", async () => {
     const id = await curatedId(a, "Fluffy Pancakes");
     await expect(
-      as(a).shopping.addFromRecipe({ recipeId: id, servings: 4, positions: [] }),
+      as(a).shopping.addFromRecipe({
+        idempotencyKey: crypto.randomUUID(),
+        recipeId: id,
+        servings: 4,
+        positions: [],
+      }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     await expect(
-      as(a).shopping.addFromRecipe({ recipeId: id, servings: 4, positions: [59] }),
+      as(a).shopping.addFromRecipe({
+        idempotencyKey: crypto.randomUUID(),
+        recipeId: id,
+        servings: 4,
+        positions: [59],
+      }),
     ).rejects.toMatchObject({ message: "NOT_OFFERED" });
     await expect(
-      as(a).shopping.addFromRecipe({ recipeId: id, servings: 0, positions: [1] }),
+      as(a).shopping.addFromRecipe({
+        idempotencyKey: crypto.randomUUID(),
+        recipeId: id,
+        servings: 0,
+        positions: [1],
+      }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     await expect(
-      as(a).shopping.addFromRecipe({ recipeId: id, servings: 2.5, positions: [1] }),
+      as(a).shopping.addFromRecipe({
+        idempotencyKey: crypto.randomUUID(),
+        recipeId: id,
+        servings: 2.5,
+        positions: [1],
+      }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect((await as(a).shopping.get()).items).toEqual([]);
   });
@@ -92,8 +112,13 @@ describe("adding only the confirmed shortfall", () => {
       .filter((l) => ["all-purpose flour", "milk"].includes(l.name))
       .map((l) => l.position);
     expect(
-      await as(a).shopping.addFromRecipe({ recipeId: id, servings: 4, positions: pick }),
-    ).toEqual({ added: 2, merged: 0 });
+      await as(a).shopping.addFromRecipe({
+        idempotencyKey: crypto.randomUUID(),
+        recipeId: id,
+        servings: 4,
+        positions: pick,
+      }),
+    ).toEqual({ added: 2, merged: 0, replayed: false });
     const items = await text(a);
     expect(items.map((i) => i.name).sort()).toEqual(["all-purpose flour", "milk"]);
     const flour = items.find((i) => i.name === "all-purpose flour")!;
@@ -109,17 +134,23 @@ describe("adding only the confirmed shortfall", () => {
     const milk = p.offered.find((l) => l.name === "milk")!;
     expect(milk.display).toBe("1 1/2 cups");
     const r = await as(a).shopping.addFromRecipe({
+      idempotencyKey: crypto.randomUUID(),
       recipeId: oats,
       servings: 6,
       positions: [milk.position],
     });
-    expect(r).toEqual({ added: 0, merged: 1 });
+    expect(r).toEqual({ added: 0, merged: 1, replayed: false });
     const merged = await find(a, "milk");
     expect(merged.text).toBe("2 3/4 cups"); // 1 1/4 + 1 1/2
     expect(merged.sources.map((s) => s.title)).toEqual(["Fluffy Pancakes", "Baked Apple Oatmeal"]);
     expect((await text(a)).filter((i) => i.name === "milk")).toHaveLength(1);
     // Adding the same selection again is safe for sources (not duplicated) and adds the amount again.
-    await as(a).shopping.addFromRecipe({ recipeId: oats, servings: 6, positions: [milk.position] });
+    await as(a).shopping.addFromRecipe({
+      idempotencyKey: crypto.randomUUID(),
+      recipeId: oats,
+      servings: 6,
+      positions: [milk.position],
+    });
     expect((await find(a, "milk")).sources).toHaveLength(2);
   });
 
@@ -136,10 +167,20 @@ describe("adding only the confirmed shortfall", () => {
       ingredients: [{ amount: "1 lb", name: "rice" }],
       steps: ["Cook {i1}."],
     });
-    await as(a).shopping.addFromRecipe({ recipeId: r1.id, servings: 2, positions: [1] });
+    await as(a).shopping.addFromRecipe({
+      idempotencyKey: crypto.randomUUID(),
+      recipeId: r1.id,
+      servings: 2,
+      positions: [1],
+    });
     expect(
-      await as(a).shopping.addFromRecipe({ recipeId: r2.id, servings: 2, positions: [1] }),
-    ).toEqual({ added: 1, merged: 0 });
+      await as(a).shopping.addFromRecipe({
+        idempotencyKey: crypto.randomUUID(),
+        recipeId: r2.id,
+        servings: 2,
+        positions: [1],
+      }),
+    ).toEqual({ added: 1, merged: 0, replayed: false });
     const rice = (await text(a)).filter((i) => i.name === "rice");
     expect(rice.map((i) => i.text).sort()).toEqual(["1 cup", "1 lb"]);
   });
@@ -151,8 +192,13 @@ describe("adding only the confirmed shortfall", () => {
     const p = await as(a).shopping.preview({ recipeId: id });
     const pos = p.offered.find((l) => l.name === "all-purpose flour")!.position;
     expect(
-      await as(a).shopping.addFromRecipe({ recipeId: id, servings: 4, positions: [pos] }),
-    ).toEqual({ added: 1, merged: 0 });
+      await as(a).shopping.addFromRecipe({
+        idempotencyKey: crypto.randomUUID(),
+        recipeId: id,
+        servings: 4,
+        positions: [pos],
+      }),
+    ).toEqual({ added: 1, merged: 0, replayed: false });
     const bought = await find(a, "all-purpose flour", true);
     expect(bought).toMatchObject({ id: flour.id, text: "1 1/2 cups" });
     expect(await find(a, "all-purpose flour", false)).toMatchObject({ text: "1 1/2 cups" });
@@ -172,7 +218,12 @@ describe("adding only the confirmed shortfall", () => {
       display: "up to 1 1/4 cups",
     });
     expect(milk.note).toMatch(/may not need all of this/i);
-    await as(u).shopping.addFromRecipe({ recipeId: id, servings: 4, positions: [milk.position] });
+    await as(u).shopping.addFromRecipe({
+      idempotencyKey: crypto.randomUUID(),
+      recipeId: id,
+      servings: 4,
+      positions: [milk.position],
+    });
     const item = await find(u, "milk");
     expect(item.quantity.approximate).toBe(true);
     expect(item.text).toBe("about 1 1/4 cups");
@@ -191,7 +242,12 @@ describe("adding only the confirmed shortfall", () => {
     for (const o of p.offered) if (o.amount) expect(o.amount.value.startsWith("-")).toBe(false);
     const covered = p.covered.find((c) => c.name === "milk")!;
     await expect(
-      as(u).shopping.addFromRecipe({ recipeId: id, servings: 4, positions: [covered.position] }),
+      as(u).shopping.addFromRecipe({
+        idempotencyKey: crypto.randomUUID(),
+        recipeId: id,
+        servings: 4,
+        positions: [covered.position],
+      }),
     ).rejects.toMatchObject({ message: "NOT_OFFERED" });
   });
 });
@@ -238,7 +294,12 @@ describe("editing the list", () => {
     const pos = (await as(a).shopping.preview({ recipeId: oats })).offered.find(
       (l) => l.name === "milk",
     )!.position;
-    await as(a).shopping.addFromRecipe({ recipeId: oats, servings: 6, positions: [pos] });
+    await as(a).shopping.addFromRecipe({
+      idempotencyKey: crypto.randomUUID(),
+      recipeId: oats,
+      servings: 6,
+      positions: [pos],
+    });
     const after = await find(a, "milk");
     expect(after.edited).toBe(true);
     expect(after.quantity.value).toBe("4140.29413875"); // 1 gallon + 1 1/2 cups, exact
@@ -323,7 +384,12 @@ describe("limits and isolation", () => {
       code: "NOT_FOUND",
     });
     await expect(
-      as(b).shopping.addFromRecipe({ recipeId: private1.id, servings: 1, positions: [1] }),
+      as(b).shopping.addFromRecipe({
+        idempotencyKey: crypto.randomUUID(),
+        recipeId: private1.id,
+        servings: 1,
+        positions: [1],
+      }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(mineA).toBeTruthy();
     const asRole = (id: string, q: string) =>

@@ -102,6 +102,12 @@ export function ErrorMessage({ error }: { error: ScreenError }) {
           Your pantry is being updated. Wait a moment and try again; nothing was deducted.
         </p>
       );
+    case "busy-list":
+      return (
+        <p role="alert" className="error">
+          Another change is in progress. Wait a moment and try again.
+        </p>
+      );
     default:
       return (
         <p role="alert" className="error">

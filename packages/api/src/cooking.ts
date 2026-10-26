@@ -122,7 +122,7 @@ export async function busy<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-const setLockTimeout = (tx: Db) => tx.execute(sql`set local lock_timeout = '5s'`);
+export const setLockTimeout = (tx: Db) => tx.execute(sql`set local lock_timeout = '5s'`);
 
 // ---- Reading --------------------------------------------------------------------
 
@@ -291,7 +291,7 @@ async function toRecordDTO(tx: Db, householdId: string, cook: CookRow): Promise<
 
 // ---- Router ---------------------------------------------------------------------
 
-const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+export const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
 export const cookingRouter = router({
   /** The review step. Read-only: nothing is saved until `confirm` is called. */

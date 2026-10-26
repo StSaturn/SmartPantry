@@ -66,6 +66,9 @@ export function ShortfallReview({
   const [status, setStatus] = useState("");
   const [added, setAdded] = useState(false);
   const request = useRef(0);
+  // One key per confirmation: reused when the same request is retried, new when it changes (task 019).
+  const attempt = useRef<{ signature: string; key: string } | null>(null);
+  const inFlight = useRef(false);
 
   const load = useCallback(async () => {
     const mine = ++request.current;
@@ -76,6 +79,7 @@ export function ShortfallReview({
         ...(servings === undefined ? {} : { servings }),
       });
       if (mine !== request.current) return;
+      attempt.current = null;
       setPreview(p);
       // Only confirmed shortfalls start selected; approximate and text lines are the user's call.
       setSelected(new Set(p.offered.filter((l) => l.preselected).map((l) => l.position)));
@@ -110,23 +114,30 @@ export function ShortfallReview({
   }
 
   async function confirm() {
-    if (!preview || selected.size === 0) return;
+    if (!preview || selected.size === 0 || inFlight.current) return;
+    inFlight.current = true;
     setSaving(true);
     setSaveError(null);
+    const positions = [...selected].sort((a, b) => a - b);
+    const signature = `${recipeId}|${preview.servings}|${positions.join(",")}`;
+    if (attempt.current?.signature !== signature)
+      attempt.current = { signature, key: crypto.randomUUID() };
     try {
       const r = await api.shopping.addFromRecipe.mutate({
+        idempotencyKey: attempt.current.key,
         recipeId,
         servings: preview.servings,
-        positions: [...selected].sort((a, b) => a - b),
+        positions,
       });
       setStatus(
         `Added ${r.added} ${r.added === 1 ? "item" : "items"}${r.merged > 0 ? ` and merged ${r.merged} into existing items` : ""}.`,
       );
       setAdded(true);
     } catch (e) {
-      // The selection stays as it was so the user can try again.
-      setSaveError(toScreenError(e));
+      // The selection and the key stay as they were so the user can try again.
+      setSaveError(toScreenError(e, "shopping"));
     }
+    inFlight.current = false;
     setSaving(false);
   }
 

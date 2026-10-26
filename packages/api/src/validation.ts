@@ -261,6 +261,8 @@ export const shoppingPreviewInput = z.object({
 });
 
 export const addFromRecipeInput = z.object({
+  /** Client-generated per confirmation; a repeat with the same key adds nothing (task 019). */
+  idempotencyKey: idSchema,
   recipeId: idSchema,
   servings: servingsField,
   /** The ingredient lines the user confirmed; nothing is added without them. */

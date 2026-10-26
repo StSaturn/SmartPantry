@@ -137,7 +137,12 @@ const calls: Record<string, Call> = {
   "shopping.get": (c) => c.shopping.get(),
   "shopping.preview": (c, i) => c.shopping.preview({ recipeId: i.recipeB }),
   "shopping.addFromRecipe": (c, i) =>
-    c.shopping.addFromRecipe({ recipeId: i.recipeB, servings: 4, positions: [1] }),
+    c.shopping.addFromRecipe({
+      idempotencyKey: crypto.randomUUID(),
+      recipeId: i.recipeB,
+      servings: 4,
+      positions: [1],
+    }),
   "shopping.addManual": (c) => c.shopping.addManual({ name: "x" }),
   "shopping.updateItem": (c, i) => c.shopping.updateItem({ id: i.shopB, name: "hacked" }),
   "shopping.setChecked": (c, i) => c.shopping.setChecked({ id: i.shopB, checked: true }),

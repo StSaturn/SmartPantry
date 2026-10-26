@@ -161,6 +161,7 @@ export {
 export {
   NO_QUANTITY,
   addSource,
+  canonicalShoppingAddInput,
   describeShoppingQuantity,
   findMergeTarget,
   mergeQuantities,

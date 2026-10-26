@@ -287,3 +287,16 @@ export function addSource(
   }
   return [...sources, source];
 }
+
+/**
+ * The canonical add-from-recipe request: recipe, servings as sent, and the sorted unique positions.
+ * Order and duplicates in the positions never make a request different.
+ */
+export function canonicalShoppingAddInput(
+  recipeId: string,
+  servings: number,
+  positions: readonly number[],
+): string {
+  const sorted = [...new Set(positions)].sort((a, b) => a - b);
+  return `${recipeId}|${servings}|${sorted.join(",")}`;
+}
