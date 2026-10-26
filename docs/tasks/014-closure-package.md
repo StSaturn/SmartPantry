@@ -1,11 +1,11 @@
 # Task 014 Closure package (Gate 7, PREPARED, not passed until merged with a green merge-commit CI)
 
-- Status: **Closure prepared 2026-10-25 under the founder's standing authority update of 2026-10-25.** Task 014 becomes Done when this package merges at an exact head with green PR CI and the merge-commit `main` CI is green; the merge commit and that CI run are recorded in the minimal follow-up that this section 8 names (a commit cannot record its own SHA). **US-2.8 is implemented on web and mobile with component evidence and is NOT end-to-end complete; Phase 2 journey step 6 is NOT satisfied end to end.** No release.
+- Status: **Closure PASSED 2026-10-25; Task 014 is Done** (PR #55 merged as `24ddb70bcb4978647b4fe05889a4b17c24f903fc` at reviewed head `1d231bfac648506ca56593560077c11f99dd6a62` (PR run 40247090698 success), merge-commit `main` run 40247820429 success; recorded in the minimal Done follow-up) under the founder's standing authority update of 2026-10-25. **US-2.8 is implemented on web and mobile with component evidence and is NOT end-to-end complete; Phase 2 journey step 6 is NOT satisfied end to end.** No release.
 - Authoritative task file: `014-generic-shopping-list-export.md`. Evidence record: `014-independent-qa-record.md`.
 
 ## 1. Gate reached
 
-Gate 7 Closure, prepared. Gates 1 to 5 passed (Intake PR #42; Specification PR #44; Design/Architecture PR #45; Implementation in three slices, PRs #47, #49, #51; Independent QA PASS, PR #54). **Gate 6 Hosted Verification is N/A** (section 7). Closure is not passed until the conditions in section 12 are met.
+Gate 7 Closure, prepared. Gates 1 to 5 passed (Intake PR #42; Specification PR #44; Design/Architecture PR #45; Implementation in three slices, PRs #47, #49, #51; Independent QA PASS, PR #54). **Gate 6 Hosted Verification is N/A** (section 7). Closure passed on the merge of PR #55 with a green merge-commit `main` CI (section 8).
 
 ## 2. Work completed
 
@@ -81,7 +81,7 @@ Gate 5 verdict **PASS** (no Critical, High, or Medium finding), reviewed once by
 | PR #53 Gate 4 complete, Gate 5 go | head `400bb789d9`; merged `5e38dd796477e556ab2cc8e2aedb39ae3c29e610` | PR 40242184906 success; `main` 40243341811 success |
 | PR #54 Gate 5 QA record | head `392a1e5f91`; merged `fc7978e3725f47d77814c2cca5f9a19f16d9ce3e` | PR 40245374875 success; `main` 40245974271 success |
 | `main` tip `fc7978e3725f47d77814c2cca5f9a19f16d9ce3e` | merge of PR #54 | `main` 40245974271 success (verified green on the current tip before this PR) |
-| This closure PR | head and PR run: in the PR comment (a commit cannot record its own head); merge commit and its `main` run: recorded in the minimal follow-up after merge | |
+| PR #55 this closure | reviewed head `1d231bfac648506ca56593560077c11f99dd6a62`; merged `24ddb70bcb4978647b4fe05889a4b17c24f903fc` | PR 40247090698 success; `main` 40247820429 success |
 | PR #42 Intake | reviewed package head `4eeb63b3bf2281eb13044f41a344c62c37cb2ed0` (run 39398218712 success); corrected final head `f4d611bc8537e0c65f611904e1e8c2c54138d2f1`; merged `0452005c2c2fb943897a1d6eb5fe8c6abbc85c9b` | PR 39399991696 success; `main` 39402101380 success |
 | PR #43 Gate 1 record | merged `fe704421f9d8af09c12efcce5e115c003dfd9c00` | `main` 39404491854 success |
 | PR #44 Specification | reviewed head `87667542634332099c8ed95957d9dd304bc07007`; merged `4183305f385e90b9ea835693fbdc9429d358311e` | PR 39863435636 success; `main` 39865401851 success |
