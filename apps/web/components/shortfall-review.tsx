@@ -115,14 +115,14 @@ export function ShortfallReview({
 
   async function confirm() {
     if (!preview || selected.size === 0 || inFlight.current) return;
+    const positions = [...selected].sort((a, b) => a - b);
+    const signature = `${recipeId}|${preview.servings}|${positions.join(",")}`;
     inFlight.current = true;
     setSaving(true);
     setSaveError(null);
-    const positions = [...selected].sort((a, b) => a - b);
-    const signature = `${recipeId}|${preview.servings}|${positions.join(",")}`;
-    if (attempt.current?.signature !== signature)
-      attempt.current = { signature, key: crypto.randomUUID() };
     try {
+      if (attempt.current?.signature !== signature)
+        attempt.current = { signature, key: crypto.randomUUID() };
       const r = await api.shopping.addFromRecipe.mutate({
         idempotencyKey: attempt.current.key,
         recipeId,
@@ -136,9 +136,10 @@ export function ShortfallReview({
     } catch (e) {
       // The selection and the key stay as they were so the user can try again.
       setSaveError(toScreenError(e, "shopping"));
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
     }
-    inFlight.current = false;
-    setSaving(false);
   }
 
   if (error) {

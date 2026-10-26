@@ -181,6 +181,7 @@ describe("the race seam (AC5)", () => {
       end $$;
       create trigger t019_winner before insert on public.shopping_lists for each row execute function public.t019_winner();
     `);
+    // The trigger fires on any insert attempt, even when the list row already exists (DO NOTHING).
     const before = await listState();
     expect(await add(a, k, [position], servings)).toEqual({ added: 7, merged: 2, replayed: true });
     expect(await listState()).toEqual(before);
@@ -189,7 +190,8 @@ describe("the race seam (AC5)", () => {
     );
   });
 
-  it("two different keys in one household both apply", async () => {
+  // One PGlite connection serializes these; the true-parallel proof is hosted (AC17).
+  it("different keys in one household apply independently", async () => {
     const preview = await as(a).shopping.preview({ recipeId: pancakes });
     const [p1, p2] = [preview.offered[0]!.position, preview.offered[1]!.position];
     const [x, y] = await Promise.all([add(a, key(), [p1]), add(a, key(), [p2])]);
