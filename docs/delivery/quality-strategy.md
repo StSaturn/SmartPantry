@@ -196,8 +196,8 @@ Cleanup is part of the evidence, not an afterthought.
   uninvestigated. If it recurs, capture the server log for the failing
   procedure before retrying.
 - No idempotency key on "add to shopping list". Not resolved by Task 008. It is
-  tracked as separate Task 019 and is resolved only when that endpoint has its own
-  idempotency behavior and regression evidence. The deduction endpoint likewise
+  tracked as separate Task 019 and is RESOLVED by Task 019 (Done 2026-11-02:
+  `shopping.addFromRecipe` has its own idempotency behavior and regression evidence). The deduction endpoint likewise
   needs its own evidence under Task 008.
 
 ## Regression policy

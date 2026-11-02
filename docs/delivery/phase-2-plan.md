@@ -57,7 +57,7 @@ changes an API contract or client, so the work-in-progress limit applies.
 | 015 | AI-guided suggestions | US-2.6 | Decide | External provider, cost, privacy, safety |
 | 016 | Permitted recipe import | US-2.7 | Decide | External source, legal, attribution |
 | 018 | Phase 2 closure and beta-readiness review | Exit | No | Open questions 1, 3-7 |
-| 019 | Shopping-list add idempotency (follow-up) | Task 007 follow-up | Decide | Migration decided at Design (likely one additive table). Intake started 2026-10-25: `../tasks/019-shopping-add-idempotency.md` |
+| 019 | Shopping-list add idempotency (follow-up) | Task 007 follow-up | Decide | DONE 2026-11-02 (migration 0011 applied on hosted development; `../tasks/019-closure-package.md`). Intake started 2026-10-25: `../tasks/019-shopping-add-idempotency.md` |
 
 ### 008 Confirmed post-cooking pantry deductions
 
