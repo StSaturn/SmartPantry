@@ -1,6 +1,6 @@
 # Task 020: F9 dependency-security triage and routine remediation
 
-- Status: In progress (patch remediation built; independent review and CI pending)
+- Status: Done 2026-11-02 (PR #66 merged as `56b6cb02aa085b12019cc5dd3e4c4c3bc682a832`, `main` run 41512606768 success)
 - Owner: Technical Lead and Delivery Lead (F9 owners)
 - Related decision/docs: `delivery/status.md` (Blockers, risk F9), `delivery/phase-2-plan.md`, `tasks/014-closure-package.md` (where F9 was recorded)
 
@@ -54,7 +54,7 @@ No data collected or changed. No secrets involved.
 ## Delivery record
 
 ```text
-- Gate: Implementation built; independent review next
+- Gate: Closed (Done)
 - Roles held: Technical Lead, Delivery Lead (one session); reviewer must be a separate fresh session
 - Locks (migration number, API contract owner): none; 0011 is applied by Task 019 and no new migration is used
 - Migration class (A or B) and delegation: not applicable, no migration
@@ -96,4 +96,8 @@ Gate results are in the Delivery log below.
 - `pnpm build`: pass, including the mobile two-platform export with the bundle-graph and native-configuration gates.
 - `pnpm --filter @smartpantry/web e2e`: pass, 23 of 23.
 - Independent review (fresh read-only reviewer, not the implementer): PASS WITH CHANGES. Confirmed diff scope (two files plus this record, lockfile limited to `next`, `@next/env`, eight `@next/swc-*`), peer ranges satisfied (react and react-dom 19.3.0, @playwright/test 1.64.0, babel-plugin-react-compiler 1.0.0), audit 17 advisories with no `next` entry, and no other workspace depends on `next`. Two documentary fixes (node-forge severity split, lockfile line count) applied. The reviewer did not re-run build or e2e; those were run by the implementer (above). Note: `^16.4.1` also admits 16.4.1 to 16.4.3 on a fresh resolve, acceptable because the lockfile pins 16.4.4.
-- CI and merge: pending.
+- CI and merge: PR #66 head `ef6fc362aa5bb281a83861acb931e986b5d0fa0b`, check `verify` success; merged with the head pinned (no drift) as `56b6cb02aa085b12019cc5dd3e4c4c3bc682a832`; `main` run 41512606768 success.
+
+### Closure
+
+All AC1 to AC5 met. F9's Next.js part is closed. Residual: the Expo CLI-tree advisories (17 in the audit: 7 high, 6 moderate, 4 low; none critical) stay open and are the next genuine dependency-scope decision for the founder (Expo SDK upgrade or overrides). No release, migration, hosted change, PR #31, Task 015, or Task 016 was touched or started.
