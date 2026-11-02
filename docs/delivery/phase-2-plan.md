@@ -195,6 +195,11 @@ changes an API contract or client, so the work-in-progress limit applies.
 - The Task 007 gap is marked resolved only when this task closes.
 - Depends on: 007, 008 (the reusable pattern).
 
+### 020 F9 dependency-security triage
+
+- Outcome: remove the critical Next.js advisories from the production dependency graph without a major bump.
+- Status: **In progress** (`../tasks/020-f9-dependency-security-triage.md`). Next.js 16.4.0 to 16.4.4 (patch); the Expo CLI-tree advisories remain open and need a founder decision. No migration, API change, or release.
+
 ### 018 Phase 2 closure and beta-readiness review
 
 - Outcome: the private-beta checklist from `open-questions.md` answered
