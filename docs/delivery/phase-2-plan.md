@@ -198,7 +198,7 @@ changes an API contract or client, so the work-in-progress limit applies.
 ### 020 F9 dependency-security triage
 
 - Outcome: remove the critical Next.js advisories from the production dependency graph without a major bump.
-- Status: **In progress** (`../tasks/020-f9-dependency-security-triage.md`). Next.js 16.4.0 to 16.4.4 (patch); the Expo CLI-tree advisories remain open and need a founder decision. No migration, API change, or release.
+- Status: **Done 2026-11-02** (PR #66 `56b6cb02aa085b12019cc5dd3e4c4c3bc682a832`, `main` run 41512606768 success; `../tasks/020-f9-dependency-security-triage.md`). Next.js 16.4.0 to 16.4.4 (patch); the Expo CLI-tree advisories remain open and need a founder decision. No migration, API change, or release.
 
 ### 018 Phase 2 closure and beta-readiness review
 
