@@ -1,6 +1,6 @@
 # Task 019: Shopping-list add idempotency
 
-- Status: Gate 6 Hosted Verification PASSED 2026-11-02 (migration 0011 applied on hosted development; sections 2 to 10 passed); Gates 1 to 5 PASSED (Gate 1 Intake passed, merged PR #57 `d962c38`; Gate 2 Specification PASSED, merged PR #58; Gate 3 Design PASSED once merged, 2026-10-26)
+- Status: Done 2026-11-02 (Gate 7 Closure: `019-closure-package.md`); Gate 6 Hosted Verification PASSED 2026-11-02 (migration 0011 applied on hosted development; sections 2 to 10 passed); Gates 1 to 5 PASSED (Gate 1 Intake passed, merged PR #57 `d962c38`; Gate 2 Specification PASSED, merged PR #58; Gate 3 Design PASSED once merged, 2026-10-26)
 - Owner: Delivery Lead (Intake)
 - Related decision/docs: `delivery/phase-2-plan.md` (Task 019), `tasks/007-shortfall-and-shopping-list.md` (follow-up 2), `tasks/008-confirmed-cooking-deductions.md` (T008-A3, AC13, section 5: the reusable pattern), `delivery/quality-strategy.md` ("Required boundary tests" item 5, "Known gaps"), `architecture/security-privacy.md`
 
