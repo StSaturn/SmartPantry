@@ -4,7 +4,7 @@ Written by the Independent QA Engineer (Gate 5 owner) for the Release Manager. I
 
 Nothing in this document contains a credential, token, link, or session value, and none may be added. Do not print, log, screenshot, or persist any value read from the environment secret store.
 
-Status: **Hosted, partially run (2026-11-02).** Sections 1 to 3 executed and passed (0011 applied once); sections 4 to 10 are Not run (the hosted Auth API rejects the provided `SUPABASE_SECRET_KEY`, so Q-TESTACCT identities cannot be created). Details in `019-shopping-add-idempotency.md`, Delivery record.
+Status: **Hosted, run (2026-11-02).** Sections 1 to 10 executed and passed (0011 applied once; sections 4 to 10 ran after the environment refresh, 0 failures, cleanup counts equal BEFORE). Manual screen-reader check not run. Details in `019-shopping-add-idempotency.md`, Delivery record.
 
 ## 0. Rules for every step
 
