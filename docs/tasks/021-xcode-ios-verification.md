@@ -1,6 +1,6 @@
 # Task 021: Xcode-backed iOS verification path
 
-- Status: In progress (built and verified; independent review and CI pending)
+- Status: Done 2026-11-10
 - Owner: Client Engineer and Delivery Lead (one session); reviewer must be a separate fresh session
 - Related decision/docs: `tasks/012-device-verification-record.md` (earlier manual simulator run), `apps/mobile/README.md`, `delivery/phase-2-plan.md`
 
@@ -108,4 +108,6 @@ See the Delivery log.
 - `pnpm check`: pass. `pnpm test`: pass (domain 544, database 171, api 545 with 1 skipped, web 342, mobile 580). `pnpm build`: pass after removing the generated `ios/` (F3).
 - Re-runs: run 2 (incremental) failed the plist check (F4); run 3 after the clean-build change passed all 11 steps and left no `ios/` behind. `pnpm build` pass and `pnpm --filter @smartpantry/web e2e` 23 of 23 pass on the final tree.
 - Independent review (fresh read-only reviewer): PASS WITH CHANGES. Scope clean (no dependency, lockfile, gate or allow-list change). Corrected in one pass: exit code was 0 after a failed plist check (now 1); `ios/` was not removed on uncaught errors or Ctrl-C (now an exit handler); shell-string quoting replaced by argument-array spawn; option parsing validated; `--debug` no longer fails the usage-description check; screenshot content is inspected by eye, not by the script (AC5 was verified by eye); CLAUDE.md header note. Reviewer did not re-run the Xcode build; the corrected script was re-run once: all 11 steps Pass, exit 0, no `ios/` left behind.
-- `pnpm check`, mobile build gates and secret scan re-run on the final tree: pass. Pending: CI and merge.
+- `pnpm check`, mobile build gates and secret scan re-run on the final tree: pass.
+- CI and merge: PR #68 head `ca34dc63f10d55c5ab19fd124b33179409789803`, check `verify` success (run 42826190892); merged with the head pinned (no drift) as `9b7eed3c9069ea432abbb397ffe83e187a62173b`; `main` run 42830768160 success.
+- Closure: AC1 to AC7 met within the stated limits. Residual, accepted and not passes: Xcode MCP tool calls beyond the handshake, VoiceOver, signed-in screens, real device and signing, largest-text and dark-mode re-runs, and the 290 distinct build warnings are Not run or untriaged. Follow-up candidates (no gate): call the Xcode MCP tools in a session that has them loaded and record the result; root-cause F4.
