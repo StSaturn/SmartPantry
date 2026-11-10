@@ -59,6 +59,7 @@ changes an API contract or client, so the work-in-progress limit applies.
 | 018 | Phase 2 closure and beta-readiness review | Exit | No | Open questions 1, 3-7 |
 | 019 | Shopping-list add idempotency (follow-up) | Task 007 follow-up | Decide | DONE 2026-11-02 (migration 0011 applied on hosted development; `../tasks/019-closure-package.md`). Intake started 2026-10-25: `../tasks/019-shopping-add-idempotency.md` |
 | 021 | Xcode-backed iOS verification path (tooling, no feature) | Quality (mobile) | No | None (no dependency, signing or account change); simulator-only evidence; screen-reader, signed-in and real-device checks stay Not run. `../tasks/021-xcode-ios-verification.md` |
+| 022 | Xcode MCP tool-call evidence (evidence only, no feature) | Quality (mobile) | No | None; simulator-only evidence; `../tasks/022-xcode-mcp-tool-evidence.md` |
 
 ### 008 Confirmed post-cooking pantry deductions
 
