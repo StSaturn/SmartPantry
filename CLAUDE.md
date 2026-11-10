@@ -47,7 +47,7 @@ before changing schemas, APIs, authentication, integrations, or AI behavior.
 ## Commands
 
 Requires Node 22+ and pnpm 10 (the `packageManager` field pins the version).
-Run from the repository root; each was run and passes as of task 012 (the tooling is Expo SDK 58 for `apps/mobile`).
+Run from the repository root; each was run and passes as of task 012 (the iOS script: Task 021) (the tooling is Expo SDK 58 for `apps/mobile`).
 
 - `pnpm install`: install dependencies
 - `pnpm check`: lint (ESLint), typecheck (tsc via Turborepo), and format check (Prettier)
@@ -60,6 +60,7 @@ Run from the repository root; each was run and passes as of task 012 (the toolin
 - `pnpm --filter @smartpantry/mobile test`: mobile Jest suites (jest-expo, no device needed); `pnpm build` also runs the mobile two-platform export with the bundle-graph and native-configuration gates
 - `pnpm --filter @smartpantry/config test`: Node test proving the mobile ESLint guards fire
 - `node apps/mobile/scripts/secret-scan.mjs [paths]`: the repeatable secret scan (default roots: the mobile app and the web bearer files; pass `docs packages .github .env.example` to scan more)
+- `node apps/mobile/scripts/ios-verify.mjs`: macOS only; Xcode Release build for the iOS Simulator from a disposable generated `ios/` (deleted on exit), install, launch, screenshot, Info.plist check (Task 021)
 - `UPDATE_PARITY=1 pnpm --filter @smartpantry/web exec vitest run test/mobile-parity.test.tsx`: regenerate the web-to-mobile parity goldens (a test fails if they drift)
 
 Add new commands here only after they exist and pass. Do not guess others.
