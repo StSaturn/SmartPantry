@@ -44,6 +44,20 @@ Copy the three `EXPO_PUBLIC_*` names from `.env.example` into a local, git-ignor
 The app refuses to send a token to an `http` address that is not the developer machine itself; a real person's
 sign-in must never cross a LAN in cleartext.
 
+## Xcode-backed iOS verification (Task 021)
+
+`node apps/mobile/scripts/ios-verify.mjs [--device "<name or UDID>"] [--out <dir>] [--debug] [--keep]` (macOS only) runs
+`expo prebuild`, `pod install`, an ad-hoc signed Xcode Release build for the iOS Simulator (derived data and logs under
+the OS temp directory), install, launch, a screenshot, and a check of the built `Info.plist`. It needs Xcode, an iOS
+Simulator runtime, CocoaPods and an available simulator (default name `sp-iphone`); a missing prerequisite exits 2 as
+"Not run", a failed step exits 1. `ios/` is git-ignored, regenerated each run and deleted on exit (`--keep` retains it; a leftover `ios/` makes
+`pnpm build`'s native-configuration gate fail). It uses placeholder
+public configuration only; no account, signing identity or secret is involved. It does not replace the manual
+VoiceOver, signed-in and real-device checks, which stay Not run until performed.
+
+Claude Code can drive Xcode through its bridge: `claude mcp add --scope local xcode -- xcrun mcpbridge` (needs Xcode's
+Settings > Intelligence > external agents to allow Xcode tools). Not applicable here: SwiftUI Previews (no SwiftUI).
+
 ## Running on a simulator or emulator
 
 Needs the iOS Simulator runtime or the Android SDK (neither is installed by this repository), then a development build
