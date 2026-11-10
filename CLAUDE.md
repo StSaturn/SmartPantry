@@ -47,7 +47,7 @@ before changing schemas, APIs, authentication, integrations, or AI behavior.
 ## Commands
 
 Requires Node 22+ and pnpm 10 (the `packageManager` field pins the version).
-Run from the repository root; each was run and passes as of task 012 (the tooling is Expo SDK 58 for `apps/mobile`).
+Run from the repository root; each was run and passes as of task 012 (the iOS script: Task 021) (the tooling is Expo SDK 58 for `apps/mobile`).
 
 - `pnpm install`: install dependencies
 - `pnpm check`: lint (ESLint), typecheck (tsc via Turborepo), and format check (Prettier)

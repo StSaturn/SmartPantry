@@ -4,10 +4,13 @@
 //
 //   node apps/mobile/scripts/ios-verify.mjs [--device "<simulator name or UDID>"] [--out <dir>] [--debug] [--keep]
 //
+// --debug skips the "no usage descriptions" expectation (the Debug dev launcher adds one). The screenshot is evidence
+// for a person to inspect; the script does not read it.
+//
 // Public placeholder configuration only; no secret is read, written or printed. The build is ad-hoc signed
 // (`CODE_SIGN_IDENTITY=-`, no team, no Apple account), which the simulator accepts and which gives the app a real Keychain.
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,7 +18,15 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = join(root, "..", "..");
 const args = process.argv.slice(2);
-const opt = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
+const opt = (name, fallback) => {
+  if (!args.includes(name)) return fallback;
+  const value = args[args.indexOf(name) + 1];
+  if (value === undefined || value.startsWith("--")) {
+    console.error(`${name} needs a value`);
+    process.exit(2);
+  }
+  return value;
+};
 const deviceName = opt("--device", "sp-iphone");
 const out = opt("--out", join(tmpdir(), "smartpantry-ios-verify"));
 const configuration = args.includes("--debug") ? "Debug" : "Release";
@@ -42,24 +53,30 @@ const record = (step, status, note = "") => {
 const capture = (cmd, a, cwd = root) =>
   execFileSync(cmd, a, { cwd, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim();
 const stream = (cmd, a, cwd, log) => {
-  const r = spawnSync(
-    `${cmd} ${a.map((x) => JSON.stringify(x)).join(" ")} > ${JSON.stringify(log)} 2>&1`,
-    {
-      cwd,
-      env,
-      shell: true,
-    },
-  );
-  return r.status === 0;
+  const fd = openSync(log, "w");
+  try {
+    return spawnSync(cmd, a, { cwd, env, stdio: ["ignore", fd, fd] }).status === 0;
+  } finally {
+    closeSync(fd);
+  }
 };
 // A leftover ios/ changes what `expo config` introspects, so `pnpm build`'s native-config gate would fail on it:
 // the generated project is removed on every exit unless --keep is passed.
 const keep = args.includes("--keep");
-const finish = (code) => {
+const cleanup = () => {
   if (!keep) rmSync(join(root, "ios"), { recursive: true, force: true });
+};
+// Runs on every exit, including an uncaught throw (below) and Ctrl-C during the long build.
+process.on("exit", cleanup);
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(130));
+process.on("uncaughtException", (error) => {
+  record("script", "Fail", String(error.message).split("\n")[0]);
+  process.exit(1);
+});
+const finish = (code) => {
   console.log(`\nEvidence directory: ${out}`);
   console.log(JSON.stringify(results, null, 2));
-  process.exit(code);
+  process.exit(code === 0 && results.some((r) => r.status === "Fail") ? 1 : code);
 };
 
 if (process.platform !== "darwin") {
@@ -183,7 +200,11 @@ record("simctl launch", "Pass", launch);
 execFileSync("sleep", ["6"]);
 const shot = join(out, "launch.png");
 capture("xcrun", ["simctl", "io", device.udid, "screenshot", shot]);
-record("screenshot", "Pass", shot);
+record(
+  "screenshot",
+  "Pass",
+  `${shot} (written; content is not checked by the script, inspect it by eye)`,
+);
 
 // 4. Built-artifact identifiers (AC30 of Task 012).
 const plist = JSON.parse(
@@ -193,7 +214,9 @@ const schemes = (plist.CFBundleURLTypes ?? []).flatMap((t) => t.CFBundleURLSchem
 const usage = Object.keys(plist).filter((k) => k.endsWith("UsageDescription"));
 record(
   "built Info.plist",
-  plist.CFBundleIdentifier === bundleId && usage.length === 0 ? "Pass" : "Fail",
+  plist.CFBundleIdentifier === bundleId && (configuration === "Debug" || usage.length === 0)
+    ? "Pass"
+    : "Fail",
   `id=${plist.CFBundleIdentifier} name=${plist.CFBundleDisplayName} schemes=${schemes.join(",")} usageDescriptions=${usage.length}`,
 );
 finish(0);

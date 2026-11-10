@@ -28,7 +28,7 @@ Committing a generated `ios/` tree; any dependency, native module or Expo SDK ch
 - AC3: `ios/` and `android/` are git-ignored; nothing generated is committed; no dependency or lockfile change.
 - AC4: A Release build for the iOS Simulator succeeds under Xcode, ad-hoc signed, with derived data outside the repository.
 - AC5: The app installs and launches; a screenshot shows the sign-in screen.
-- AC6: The script reproduces AC4 and AC5 from a clean checkout and exits non-zero with a reason when a prerequisite is missing or a step fails.
+- AC6: The script reproduces AC4 and AC5 from a clean checkout and exits 2 (Not run) when a prerequisite is missing and 1 on any failed step or uncaught error, and removes `ios/` on every exit including signals.
 - AC7: Existing checks pass; every device or accessibility check not run is stated as Not run.
 
 ## Data and API impact
@@ -107,4 +107,5 @@ See the Delivery log.
 - Script run (`node apps/mobile/scripts/ios-verify.mjs`, from a shut-down simulator, `ios/` deleted first): all 11 steps Pass (Release build, 290 distinct warning lines; install; launch; screenshot; Info.plist identifiers). Exit 0.
 - `pnpm check`: pass. `pnpm test`: pass (domain 544, database 171, api 545 with 1 skipped, web 342, mobile 580). `pnpm build`: pass after removing the generated `ios/` (F3).
 - Re-runs: run 2 (incremental) failed the plist check (F4); run 3 after the clean-build change passed all 11 steps and left no `ios/` behind. `pnpm build` pass and `pnpm --filter @smartpantry/web e2e` 23 of 23 pass on the final tree.
-- Pending: independent review, CI.
+- Independent review (fresh read-only reviewer): PASS WITH CHANGES. Scope clean (no dependency, lockfile, gate or allow-list change). Corrected in one pass: exit code was 0 after a failed plist check (now 1); `ios/` was not removed on uncaught errors or Ctrl-C (now an exit handler); shell-string quoting replaced by argument-array spawn; option parsing validated; `--debug` no longer fails the usage-description check; screenshot content is inspected by eye, not by the script (AC5 was verified by eye); CLAUDE.md header note. Reviewer did not re-run the Xcode build; the corrected script is re-run once below.
+- Pending: corrected-script re-run, CI.
