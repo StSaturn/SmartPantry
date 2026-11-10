@@ -1,6 +1,6 @@
 # Task 022: Xcode MCP tool-call evidence
 
-- Status: In progress (evidence gathered and reviewed; CI and merge pending)
+- Status: Done 2026-11-10
 - Owner: Client Engineer and Delivery Lead (one session); reviewer must be a separate fresh session
 - Related decision/docs: `tasks/021-xcode-ios-verification.md`, `apps/mobile/README.md`, `delivery/phase-2-plan.md`
 
@@ -113,3 +113,4 @@ Consequence: the Xcode MCP path shows the Debug development build, not the signe
 - Gates on the final tree: `pnpm check` pass; `pnpm test` pass (mobile 580); `pnpm build` pass after `apps/mobile/ios/` was removed (Task 021 F3); secret scan clean on 172 files (code only).
 - Independent review (fresh read-only reviewer): PASS WITH CHANGES, all documentary: scan coverage wording, an explicit screenshot row, the re-run baseline commit, and status wording. Corrected in one pass. Scope clean (no dependency, lockfile, native, allow-list or code change).
 - This task closes the Task 021 follow-up "Xcode MCP tool calls beyond the handshake".
+- CI: PR #70 head `dbb86726cee37e56a38a624334a5864a84dcf6fe` run 42885384013 success; merged as `13e1884`.
