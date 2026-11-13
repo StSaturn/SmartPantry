@@ -172,7 +172,8 @@ changes an API contract or client, so the work-in-progress limit applies.
   inventory, no safety or allergen claims, evaluation metadata without prompt
   contents, rate limits.
 - Depends on: 008-010 (validation needs deductions, uncertainty, and equipment
-  checks); ADR 0003 Accepted.
+  checks); ADR 0003 Accepted for slice E at Gate 3 and fully by a Gate 3 addendum after a recorded evaluation pass.
+- Status: Intake and Specification drafted 2026-11-13 (`../tasks/015-ai-guided-suggestions.md`; ADR 0003 Proposed). Q-AI answered by the founder's packet of 2026-11-13: local Ollama only, `qwen2.5-coder:14b` as the evaluation candidate, $0, minimum packet, no retention or training, proposal-only, evaluation before integration, local development only. Mobile surface deferred (T015-D6).
 
 ### 016 Permitted recipe import
 
@@ -350,7 +351,7 @@ reviews the record), and is the Task 018 exit evidence.
    reflected in the next suggestion.
 9. On the phone, the user signs in, sees the pantry and list with the network
    off, with a stale/offline message and writes disabled.
-10. If approved: the user requests AI suggestions and sees proposals labeled as
+10. (Task 015 is web only; the mobile surface is deferred, T015-D6, so this step stays web-only until approved.) If approved: the user requests AI suggestions and sees proposals labeled as
     such, filtered by exclusions and equipment, none altering the pantry. If
     approved: the user imports a recipe from a permitted source and sees its
     attribution.
