@@ -1,6 +1,6 @@
 # Task 023: Expo CLI-tree dependency security remediation (zero cost)
 
-- Status: In progress (delivery PR open; Closure pending)
+- Status: Done 2026-11-13 (PR #72 merged as `eed1a7004568a264fd2a4204a93c6d14f9b8e71c` at reviewed head `7d975e63c3a4fba8adecca0f82b493a5c2763e91`, PR check `verify` success, `main` run 43443913000 success)
 - Owner: Technical Lead and Delivery Lead (one session); reviewer must be a separate fresh session
 - Related decision/docs: `tasks/020-f9-dependency-security-triage.md`, `tasks/021-xcode-ios-verification.md`, `tasks/022-xcode-mcp-tool-evidence.md`, `delivery/status.md` (risk F9)
 
@@ -67,7 +67,7 @@ Not run: real device, signed-in flows, Android build, Release via Xcode MCP (scr
 ## Delivery record
 
 ```text
-- Gate: In progress
+- Gate: Closed (Done)
 - Roles held: Technical Lead, Delivery Lead (one session)
 - Locks: none; migration none
 - Decisions: T023-D1, T023-D2
@@ -75,3 +75,7 @@ Not run: real device, signed-in flows, Android build, Release via Xcode MCP (scr
 ```
 
 - Independent review (fresh read-only reviewer): PASS WITH CHANGES. Confirmed scope (four files), no overrides, `expo install --check` pass, audit of 2 moderate. It did not re-run check, test, build, e2e, secret scan or iOS verification (run by the implementer). Four documentary corrections applied in one pass: transitive additions and the `xcode` major bump, `minimatch` unchanged, `--check` re-run, and the status Blockers cell.
+
+### Closure
+
+AC1 to AC5 met. Residual: glob and minimatch advisories (2 moderate, build-time tooling under `@expo/cli`), awaiting an upstream `@expo/cli` release; no founder decision needed. No release, migration, hosted change, PR #31, Task 015, 016 or 018 touched.
