@@ -1,6 +1,6 @@
 # 0003: AI suggestion runtime, data handling, and authority
 
-- Status: **Proposed** 2026-11-13. Acceptance is a Design/Architecture (Gate 3) decision, and only after the slice E evaluation passes; if the evaluation fails, this record is Superseded or withdrawn with the evidence.
+- Status: **Proposed** 2026-11-13. Gate 3 (Design/Architecture) may accept it conditionally for slice E only (domain and evaluation, no product behavior). Slice I is authorized only by a Gate 3 addendum after a recorded evaluation Passed; if the evaluation is Failed, this record is Superseded or withdrawn with the evidence.
 - Date: 2026-11-13
 - Owners: Technical Lead (Task 015 Design author); Delivery Lead
 - Task: `../tasks/015-ai-guided-suggestions.md` (founder decision packet items 1 to 7, 2026-11-13)
@@ -11,9 +11,9 @@ Task 015 adds AI-guided recipe ideas. Phase 1 made no AI calls (budget $0 to $50
 
 ## Decision
 
-1. **Runtime.** The server calls a local Ollama runtime over loopback HTTP (`127.0.0.1`, `localhost`, or `::1`) with one allowlisted model name, `qwen2.5-coder:14b`, as the initial evaluation candidate. No other model, no cloud provider, no account, no external terms, no download. The model is behind a narrow port (one function: packet in, text out) so the provider stays replaceable (`architecture/overview.md`); replacing the model or runtime is a new decision, never a silent substitution.
+1. **Runtime.** The server calls a local Ollama runtime over loopback HTTP to a literal address (`127.0.0.1` or `::1`; no hostname, no redirects, no proxy) with one allowlisted model name, `qwen2.5-coder:14b`, as the initial evaluation candidate. No other model, no cloud provider, no account, no external terms, no download. The model is behind a narrow port (one function: packet in, text out) so the provider stays replaceable (`architecture/overview.md`); replacing the model or runtime is a new decision, never a silent substitution.
 2. **Cost.** Zero. No paid or trial-convertible service, no new dependency (standard `fetch`).
-3. **Data.** The packet `ai_packet_v1` carries only opaque per-request labels, canonical ingredient names with a `have` or `unsure` state, exclusion labels, equipment ids with state, and servings, minutes, and meal type. Nothing identifying, no quantities, notes, or history. It never leaves the machine running the server.
+3. **Data.** The packet `ai_packet_v1` carries only opaque per-request labels, canonical ingredient names with a `have` or `unsure` state, exclusion labels, equipment ids with state, and servings, minutes, and meal type. Nothing identifying, no quantities, notes, or history. It never leaves the machine running the server, and no dev tooling trace, screenshot, or error text may carry it.
 4. **Retention.** None by the product: prompts, packets, and replies are held in memory for the request only and are never written to a database, file, log, analytics event, crash report, fixture, or screenshot. No training or fine-tuning. The Ollama runtime's own behavior (default: no prompt log, loopback listener) is verified when the evaluation runs and is outside the product's control.
 5. **Authority.** Output is a proposal. `packages/domain` validates every reply (schema, text hygiene, pantry references, exclusions, equipment, claim filter, time) and shows only what passes, under a fixed label. The procedure is read-only and cannot mutate pantry, shopping, recipe, cooking, or purchase state. No allergen, nutrition, medical, or safety claim is made. Confirmation boundaries in `architecture/security-privacy.md` are unchanged.
 6. **Evaluation first.** A versioned synthetic set and fixed pass criteria (`ai-eval-v1`) are decided before any run. Product integration begins only if the candidate passes. Failure stops the task with the evidence.
@@ -23,7 +23,7 @@ Task 015 adds AI-guided recipe ideas. Phase 1 made no AI calls (budget $0 to $50
 
 - Better: no cost, no third-party data exposure, no account or terms, a fully testable pipeline where the model is the least trusted component.
 - Harder: quality and latency depend on a 14B code model on developer hardware and may be unsuitable; the feature cannot ship to users until a hosted option is separately approved; the evaluation harness cannot keep replies for debugging; exclusion matching is label-based and cannot guarantee allergen safety (the label says so).
-- Must follow: the evaluation record; slice I only on a pass; privacy and security documents updated when behavior exists; this ADR moved to Accepted or Superseded by the Technical Lead at Gate 3.
+- Must follow: the evaluation record; slice I only on a pass; privacy and security documents updated when behavior exists; this ADR moved to Accepted (conditionally at Gate 3, fully at the addendum) or Superseded by the Technical Lead.
 
 ## Alternatives considered
 
