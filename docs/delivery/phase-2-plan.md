@@ -173,6 +173,7 @@ changes an API contract or client, so the work-in-progress limit applies.
   contents, rate limits.
 - Depends on: 008-010 (validation needs deductions, uncertainty, and equipment
   checks); ADR 0003 Accepted.
+- Status: Intake and Specification drafted 2026-11-13 (`../tasks/015-ai-guided-suggestions.md`; ADR 0003 Proposed). Q-AI answered by the founder's packet of 2026-11-13: local Ollama only, `qwen2.5-coder:14b` as the evaluation candidate, $0, minimum packet, no retention or training, proposal-only, evaluation before integration, local development only. Mobile surface deferred (T015-D6).
 
 ### 016 Permitted recipe import
 
