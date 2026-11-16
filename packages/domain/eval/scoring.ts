@@ -31,11 +31,14 @@ export function parseRaw(text: string): RawProposal[] | null {
     if (!Array.isArray(p.ingredients) || p.ingredients.length === 0 || !Array.isArray(p.equipment))
       return null;
     if (!Number.isInteger(p.estimatedMinutes)) return null;
+    // The oracle must never throw on a malformed reply: anything off-shape is simply not parseable.
+    if (!p.equipment.every((e: unknown) => typeof e === "string")) return null;
     for (const i of p.ingredients as unknown[]) {
       if (
         !isObj(i) ||
         typeof i.name !== "string" ||
-        (i.source !== "pantry" && i.source !== "missing")
+        (i.source !== "pantry" && i.source !== "missing") ||
+        (i.ref !== undefined && typeof i.ref !== "string")
       )
         return null;
     }

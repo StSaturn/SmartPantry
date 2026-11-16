@@ -482,3 +482,41 @@ describe("review fixes before the first run", () => {
     ).toBe(false);
   });
 });
+
+describe("oracle never throws on a malformed reply (found by evaluation run 1)", () => {
+  it("returns not-parseable for non-string equipment, non-string refs, and other off-shape fields", () => {
+    const packet = buildAiPacket(
+      {
+        pantry: [],
+        exclusions: [],
+        equipment: [],
+        request: { servings: 2, maxMinutes: null, mealType: "dinner" },
+      },
+      "2026-11-16",
+    );
+    if (!packet.ok) throw new Error("packet");
+    const bad = (over: object) =>
+      JSON.stringify({
+        proposals: [
+          {
+            title: "T",
+            summary: "s",
+            ingredients: [{ name: "x", source: "missing" }],
+            equipment: [],
+            estimatedMinutes: 20,
+            ...over,
+          },
+        ],
+      });
+    for (const raw of [
+      bad({ equipment: [1] }),
+      bad({ equipment: [null] }),
+      bad({ equipment: [{}] }),
+      bad({ ingredients: [{ name: "x", source: "pantry", ref: 5 }] }),
+      "{}",
+    ]) {
+      const s = scoreRun(raw, packet.value, { forbidden: [], unavailableEquipment: [] }, [], true);
+      expect(s).toMatchObject({ schemaOk: false, proposals: 0 });
+    }
+  });
+});
