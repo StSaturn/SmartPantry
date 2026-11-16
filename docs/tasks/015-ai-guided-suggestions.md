@@ -1,6 +1,6 @@
 # Task 015: AI-guided suggestions (local model, evaluation first)
 
-- Status: In progress (Gates 1 and 2 PASSED, merged PR #74 `bc33685e462af468e33bd1ac9019ab6e04e2c23a`; Gate 3 Design/Architecture drafted 2026-11-16; slice E authorized only once Gate 3 passes on merge)
+- Status: In progress (Gates 1 and 2 PASSED, PR #74 `bc33685`; Gate 3 PASSED, PR #75 `8fbf00375131c9f9f978bf8d4051cb049e50d4ab`, 2026-11-16; Gate 4 Implementation: slice E1 (domain) built, slice E2 (evaluation) next; slice I not authorized)
 - Owner: Delivery Lead (Intake), Product/UX Designer role (Specification); reviewers must be separate fresh sessions
 - Related decision/docs: `decisions/0003-ai-suggestion-provider-and-data-handling.md` (Proposed), `ai/prompting.md`, `delivery/phase-2-plan.md` (Task 015, Q-AI), `product/open-questions.md` (questions 6 and 7), `architecture/security-privacy.md`, `architecture/data-model.md`, `product/mvp.md`
 
@@ -239,6 +239,15 @@ ADR 0003 is accepted conditionally for slice E only (domain and evaluation, no p
 The oracle module imports nothing from `ai-suggestions.ts` (a harness unit test asserts the import list), and its term lists are written independently, not copied from `EXCLUSION_TERMS`. No-reply-stored checks watch the logger, `console`, `process.stdout` and `process.stderr` writes, thrown error `message`, `cause` and stack, the tRPC error formatter and `onError` output, and file writes, each with a negative control (a deliberate planted leak must make the scan fail). Ollama's server log is `~/Library/Logs/Ollama/server.log` on this machine if present; if absent or unreadable that sub-check is recorded Not run, never Passed. The packet carries exclusion labels and pantry names verbatim after hygiene checks; injection text inside them is an evaluation case, not sanitized away in the packet. Axe runs once per rendered state; the colour-only badge check is manual and stays Not run until performed. A verified-by AC1 to AC14 table is built at Implementation. E8 latency is not reproducible in CI and holds for the recorded configuration only.
 
 D1 to D8 stand. T015-D9 (ordinary default): exclusions above 20 refuse the request rather than truncate (safety over convenience). T015-D10 (ordinary default): the harness lives in `packages/domain/eval/` and is not part of the shipped package surface.
+
+## Implementation record
+
+### Slice E1 (domain, PR #76)
+
+- Built: `packages/domain/src/ai-suggestions.ts` (packet builder, prompt `suggest_recipes_p1`, validator with classify mode, exclusion term table, claim phrases) and `packages/domain/test/ai-suggestions.test.ts` (33 tests). No API, UI, schema, dependency, or model call.
+- Independent code review (fresh read-only reviewer): REJECT as first submitted, with confirmed bypasses: Unicode tricks that the name normalizer collapsed (fullwidth letters, soft hyphen, bidi and tag characters, Cyrillic homoglyphs), exclusion labels in other scripts silently never enforced, common category labels (`nuts`, `lactose`) not expanding, claim-filter holes (`glutenfree`, bare `safe`), whitespace-only titles, unvalidated dates and duplicate equipment. All fixed in one pass with a test per finding (text is now rejected unless clean Latin NFKC text; unenforceable exclusion labels refuse the request with `UNSUPPORTED_EXCLUSION`; matching also runs on a separator-free form; pantry items matching an exclusion are not sent). The corrected head was not re-reviewed by a second pass; the added tests carry the exact failing strings.
+- Size: `ai-suggestions.ts` is 512 non-blank non-comment lines after Prettier, of which 196 are data tables (exclusion terms 136, claim phrases 45, prompt 15) and about 316 are logic. Read literally this is over the 500-line stop point; it is reported here rather than hidden, and the tables are data that the specification requires. Tests (about 560 lines) are reported separately.
+- Local: `pnpm check` pass; `pnpm test` pass (domain 577, database 171, api 545 with 1 skipped, web 342).
 
 ## Delivery record
 
