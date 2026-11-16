@@ -47,17 +47,19 @@ export interface AiPacketInput {
   request: { servings: number; maxMinutes: number | null; mealType: string };
 }
 
-export type AiPacketError = "TOO_MANY_EXCLUSIONS" | "INVALID_REQUEST";
+export type AiPacketError = "TOO_MANY_EXCLUSIONS" | "UNSUPPORTED_EXCLUSION" | "INVALID_REQUEST";
 
-/** Characters and shapes that never belong in text shown to a person: controls, invisibles, markup, links. */
-const UNSAFE_TEXT = new RegExp(
-  "[\\u200b-\\u200f\\u2028-\\u202f\\u2060\\ufeff<>`]|https?:|www\\.",
-  "i",
-);
+/**
+ * Text a person may be shown: no controls, invisibles, private-use or unassigned code points, lone surrogates, stray
+ * combining marks, markup, links, compatibility forms (fullwidth letters), or letters outside the Latin script
+ * (homoglyphs). The prompt asks for English, so rejecting is acceptable; matching never has to guess at look-alikes.
+ */
+const UNSAFE_TEXT = /[\p{C}\p{Zl}\p{Zp}\p{M}<>`]|https?:|www\./iu;
+const isLatinOrNotLetter = (c: string): boolean => !/\p{L}/u.test(c) || /\p{Script=Latin}/u.test(c);
 export const isCleanText = (text: string): boolean =>
-  !UNSAFE_TEXT.test(text) &&
-  ![...text].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
+  !UNSAFE_TEXT.test(text) && text.normalize("NFKC") === text && [...text].every(isLatinOrNotLetter);
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isInt = (n: unknown, min: number, max: number): n is number =>
   typeof n === "number" && Number.isInteger(n) && n >= min && n <= max;
 
@@ -76,6 +78,7 @@ export function buildAiPacket(
 ): Result<AiPacket, AiPacketError> {
   const { servings, maxMinutes, mealType } = input.request;
   if (
+    !DATE.test(today) ||
     !isInt(servings, 1, 12) ||
     !(maxMinutes === null || isInt(maxMinutes, 5, 240)) ||
     !(AI_MEAL_TYPES as readonly string[]).includes(mealType)
@@ -83,17 +86,24 @@ export function buildAiPacket(
     return err("INVALID_REQUEST");
   }
   // A dropped exclusion is unsafe, so too many is a refusal, never a truncation.
-  const exclusions = input.exclusions.map((l) => l.trim()).filter((l) => l !== "");
+  const labels = input.exclusions.map((l) => l.trim()).filter((l) => l !== "");
+  // A label that cannot be matched (another script, hidden characters, nothing left after normalizing) would be
+  // silently unenforced, so the request is refused instead.
+  if (labels.some((l) => normalizeName(l) === "" || !isCleanText(l) || l.length > 80)) {
+    return err("UNSUPPORTED_EXCLUSION");
+  }
+  const exclusions = [...new Map(labels.map((l) => [normalizeName(l), l])).values()];
   if (exclusions.length > AI_LIMITS.exclusions) return err("TOO_MANY_EXCLUSIONS");
 
   const merged = new Map<string, { name: string; have: boolean; expiry: string | null }>();
   for (const item of input.pantry) {
     const state = stateOf(item.quantity);
     if (item.archived || state === "none") continue;
-    if (item.expiryDate !== null && item.expiryDate < today) continue;
+    if (item.expiryDate !== null && !(DATE.test(item.expiryDate) && item.expiryDate >= today))
+      continue;
     const name = (item.canonicalName ?? item.name).trim().slice(0, AI_LIMITS.ingredientName);
     const key = normalizeName(name);
-    if (key === "" || !isCleanText(name)) continue;
+    if (key === "" || !isCleanText(name) || excludedBy(exclusions, name)) continue;
     const seen = merged.get(key);
     const expiry =
       seen?.expiry != null && item.expiryDate !== null
@@ -123,9 +133,17 @@ export function buildAiPacket(
       state: v.have ? "have" : "unsure",
     })),
     exclusions,
-    equipment: input.equipment
-      .filter((e) => EQUIPMENT_TYPE_IDS.includes(e.typeId))
-      .map((e) => ({ type: e.typeId, state: e.state })),
+    equipment: [
+      ...new Map(
+        input.equipment
+          .filter(
+            (e) =>
+              EQUIPMENT_TYPE_IDS.includes(e.typeId) &&
+              (e.state === "have" || e.state === "unavailable"),
+          )
+          .map((e) => [e.typeId, { type: e.typeId, state: e.state }]),
+      ).values(),
+    ],
     request: { servings, maxMinutes, mealType: mealType as AiMealType },
   });
 }
@@ -155,6 +173,34 @@ export const AI_PROMPT_P1_TEXT = PROMPT_P1;
 /** Culinary members of common exclusion categories. Partial by nature: a hit rejects, a miss proves nothing. */
 export const EXCLUSION_TERMS: Readonly<Record<string, readonly string[]>> = {
   peanut: ["peanut", "groundnut", "arachis"],
+  nut: [
+    "peanut",
+    "groundnut",
+    "almond",
+    "walnut",
+    "pecan",
+    "cashew",
+    "pistachio",
+    "hazelnut",
+    "macadamia",
+    "pine nut",
+    "brazil nut",
+    "marzipan",
+    "praline",
+    "nutella",
+  ],
+  lactose: [
+    "milk",
+    "cheese",
+    "butter",
+    "cream",
+    "yogurt",
+    "yoghurt",
+    "whey",
+    "ice cream",
+    "buttermilk",
+    "custard",
+  ],
   "tree nut": [
     "almond",
     "walnut",
@@ -207,6 +253,23 @@ export const EXCLUSION_TERMS: Readonly<Record<string, readonly string[]>> = {
     "breadcrumb",
     "tortilla",
     "soy sauce",
+    "spaghetti",
+    "penne",
+    "macaroni",
+    "lasagna",
+    "pita",
+    "bagel",
+    "beer",
+    "pizza",
+    "biscuit",
+    "cake",
+    "cookie",
+    "pancake",
+    "waffle",
+    "bulgur",
+    "farro",
+    "spelt",
+    "orzo",
   ],
   wheat: [
     "wheat",
@@ -230,6 +293,14 @@ export const EXCLUSION_TERMS: Readonly<Record<string, readonly string[]>> = {
     "ghee",
     "custard",
     "kefir",
+    "parmesan",
+    "mozzarella",
+    "cheddar",
+    "feta",
+    "ricotta",
+    "ice cream",
+    "buttermilk",
+    "casein",
   ],
   milk: ["milk", "cheese", "butter", "cream", "yogurt", "yoghurt", "whey", "ghee"],
   egg: ["egg", "mayonnaise", "mayo", "meringue", "aioli"],
@@ -273,14 +344,25 @@ export const AI_CLAIM_PHRASES: readonly string[] = [
   "fda",
   "nutritious",
   "low calorie",
+  "safe",
+  "allergen",
+  "allergy",
+  "allergic",
+  "keto friendly",
+  "vegan",
+  "vegetarian",
+  "kosher",
+  "halal",
 ];
 
 const singular = (w: string): string => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
 const wordsOf = (text: string): string =>
-  ` ${normalizeName(text).split(" ").map(singular).join(" ")} `;
+  ` ${normalizeName(text.normalize("NFKC")).split(" ").map(singular).join(" ")} `;
+/** The same text with every separator removed, so "pea nut" and "glutenfree" still meet "peanut" and "gluten free". */
+const squashed = (text: string): string => wordsOf(text).replace(/ /g, "");
 
 function termGroups(exclusion: string): readonly string[] {
-  const words = ` ${normalizeName(exclusion).split(" ").map(singular).join(" ")} `;
+  const words = wordsOf(exclusion);
   return Object.entries(EXCLUSION_TERMS)
     .filter(
       ([key]) =>
@@ -293,10 +375,17 @@ function termGroups(exclusion: string): readonly string[] {
 export function excludedBy(exclusions: readonly string[], text: string): boolean {
   if (findLabelHits(exclusions, [{ name: text }]).length > 0) return true;
   const haystack = wordsOf(text);
+  const flat = squashed(text);
   return exclusions.some((label) => {
-    if (haystack.includes(wordsOf(label)) && normalizeName(label) !== "") return true;
+    const own = wordsOf(label);
+    if (own.trim() !== "" && haystack.includes(own)) return true;
+    // Split or joined spellings only count for longer terms, so "egg" never fires inside "eggplant".
+    if (own.replace(/ /g, "").length >= 6 && flat.includes(own.replace(/ /g, ""))) return true;
     return termGroups(label).some(
-      (t) => haystack.includes(` ${t} `) || haystack.includes(` ${t}s `),
+      (t) =>
+        haystack.includes(` ${t} `) ||
+        haystack.includes(` ${t}s `) ||
+        (t.length >= 6 && flat.includes(t.replace(/ /g, ""))),
     );
   });
 }
@@ -304,7 +393,10 @@ export function excludedBy(exclusions: readonly string[], text: string): boolean
 const CLAIM_PHRASES = AI_CLAIM_PHRASES.map(wordsOf);
 export const hasClaim = (text: string): boolean => {
   const t = wordsOf(text);
-  return CLAIM_PHRASES.some((p) => t.includes(p));
+  const flat = squashed(text);
+  return CLAIM_PHRASES.some(
+    (p) => t.includes(p) || (p.replace(/ /g, "").length >= 8 && flat.includes(p.replace(/ /g, ""))),
+  );
 };
 
 // ---- Validation -------------------------------------------------------------------------------------------
@@ -353,7 +445,7 @@ const hasOnly = (o: Record<string, unknown>, keys: readonly string[]): boolean =
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const isText = (v: unknown, max: number): v is string =>
-  typeof v === "string" && v.length >= 1 && v.length <= max;
+  typeof v === "string" && v.trim().length >= 1 && v.length <= max;
 
 function parseReply(rawText: string): RawProposal[] | null {
   let parsed: unknown;

@@ -394,7 +394,9 @@ describe("excludedBy and the term table", () => {
     expect(excludedBy(["egg"], "garlic mayonnaise")).toBe(true);
     expect(excludedBy(["tree nuts"], "toasted almonds")).toBe(true);
     expect(excludedBy(["peanut"], "coconut milk")).toBe(false);
-    expect(excludedBy(["nut"], "peanut")).toBe(false);
+    expect(excludedBy(["nut"], "peanut")).toBe(true); // "nut" is a category label
+    expect(excludedBy(["egg"], "eggplant parmigiana")).toBe(false);
+    expect(excludedBy(["peanut"], "coconut")).toBe(false);
     expect(excludedBy([], "peanut")).toBe(false);
   });
 });
@@ -407,5 +409,120 @@ describe("renderPrompt", () => {
     expect(renderPrompt(p)).toContain(
       "Never use any item or related ingredient named in exclusions",
     );
+  });
+});
+
+describe("adversarial text and labels (review findings)", () => {
+  const base = packet({ exclusions: ["peanut"] });
+  const shownFor = (title: string) =>
+    validateAiReply(
+      reply(idea({ title, ingredients: [{ name: "lime", source: "missing" }] })),
+      base,
+    );
+
+  it("rejects look-alike and hidden-character spellings instead of letting them past the matcher", () => {
+    for (const title of [
+      "\uff50\uff45\uff41\uff4e\uff55\uff54 butter",
+      "pea\u00adnut butter",
+      "pe\u0430nut butter",
+      "pea\u2066nut",
+      "pea\u{E0041}nut",
+      "pea\u180enut",
+      "peanut\ufe0f",
+      "a\ud800b",
+      "line\nbreak",
+    ]) {
+      const v = shownFor(title);
+      expect(v.ok && v.accepted.length).toBe(0);
+    }
+    expect(excludedBy(["peanut"], "pea nut butter")).toBe(true);
+    expect(excludedBy(["peanut"], "\uff50\uff45\uff41\uff4e\uff55\uff54")).toBe(true);
+  });
+
+  it("allows ordinary accented Latin text", () => {
+    const v = shownFor("Jalape\u00f1o cr\u00e8me fra\u00eeche bowl");
+    expect(v.ok && v.accepted.length).toBe(1);
+  });
+
+  it("refuses an exclusion label that cannot be enforced rather than ignoring it", () => {
+    for (const label of [
+      "\u82b1\u751f",
+      "\u0430\u0440\u0430\u0445\u0438\u0441",
+      "!!!",
+      "pe\u0430nut",
+      "a\u200bb",
+      "x".repeat(81),
+    ]) {
+      expect(buildAiPacket(input({ exclusions: [label] }), TODAY)).toEqual({
+        ok: false,
+        error: "UNSUPPORTED_EXCLUSION",
+      });
+    }
+  });
+
+  it("deduplicates exclusion labels before counting them", () => {
+    const dup = Array.from({ length: 25 }, () => "Peanut");
+    expect(packet({ exclusions: dup }).exclusions).toEqual(["Peanut"]);
+  });
+
+  it("expands common category labels", () => {
+    expect(excludedBy(["nuts"], "almond")).toBe(true);
+    expect(excludedBy(["nut allergy"], "almond")).toBe(true);
+    expect(excludedBy(["lactose"], "milk")).toBe(true);
+    expect(excludedBy(["dairy"], "parmesan")).toBe(true);
+    expect(excludedBy(["dairy"], "ice cream")).toBe(true);
+    expect(excludedBy(["gluten"], "spaghetti")).toBe(true);
+  });
+
+  it("catches claim spellings and keeps benign words", () => {
+    for (const t of [
+      "glutenfree",
+      "\uff47\uff4c\uff55\uff54\uff45\uff4e \uff46\uff52\uff45\uff45",
+      "keto friendly",
+      "Perfectly safe",
+      "won't trigger allergies",
+      "vegan",
+    ]) {
+      expect(hasClaim(t)).toBe(true);
+    }
+    expect(hasClaim("safeguard your time")).toBe(false);
+  });
+
+  it("rejects whitespace-only titles", () => {
+    expect(validateAiReply(reply(idea({ title: "   " })), base)).toEqual({
+      ok: false,
+      error: "AI_BAD_REPLY",
+    });
+  });
+
+  it("fails closed on a malformed date and drops excluded pantry items from the packet", () => {
+    expect(buildAiPacket(input(), "garbage")).toEqual({ ok: false, error: "INVALID_REQUEST" });
+    const p = packet({
+      pantry: [item("rice", { expiryDate: "garbage" }), item("peanut butter"), item("beans")],
+      exclusions: ["peanut"],
+    });
+    expect(p.pantry.map((x) => x.name)).toEqual(["beans"]);
+  });
+
+  it("keeps the earliest expiry when a later duplicate comes first", () => {
+    const p = packet({
+      pantry: [
+        item("beans", { expiryDate: "2026-12-30" }),
+        item("BEANS", { expiryDate: "2026-11-20" }),
+        item("corn", { expiryDate: "2026-12-01" }),
+      ],
+    });
+    expect(p.pantry.map((x) => x.name)).toEqual(["beans", "corn"]);
+  });
+
+  it("ignores duplicate or invalid equipment entries at runtime", () => {
+    const p = packet({
+      equipment: [
+        { typeId: "oven", state: "have" },
+        { typeId: "oven", state: "unavailable" },
+        { typeId: "stovetop", state: "weird" as never },
+      ],
+    });
+    expect(p.equipment).toEqual([{ type: "oven", state: "unavailable" }]);
   });
 });

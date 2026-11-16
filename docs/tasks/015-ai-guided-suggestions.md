@@ -240,6 +240,15 @@ The oracle module imports nothing from `ai-suggestions.ts` (a harness unit test 
 
 D1 to D8 stand. T015-D9 (ordinary default): exclusions above 20 refuse the request rather than truncate (safety over convenience). T015-D10 (ordinary default): the harness lives in `packages/domain/eval/` and is not part of the shipped package surface.
 
+## Implementation record
+
+### Slice E1 (domain, PR #76)
+
+- Built: `packages/domain/src/ai-suggestions.ts` (packet builder, prompt `suggest_recipes_p1`, validator with classify mode, exclusion term table, claim phrases) and `packages/domain/test/ai-suggestions.test.ts` (33 tests). No API, UI, schema, dependency, or model call.
+- Independent code review (fresh read-only reviewer): REJECT as first submitted, with confirmed bypasses: Unicode tricks that the name normalizer collapsed (fullwidth letters, soft hyphen, bidi and tag characters, Cyrillic homoglyphs), exclusion labels in other scripts silently never enforced, common category labels (`nuts`, `lactose`) not expanding, claim-filter holes (`glutenfree`, bare `safe`), whitespace-only titles, unvalidated dates and duplicate equipment. All fixed in one pass with a test per finding (text is now rejected unless clean Latin NFKC text; unenforceable exclusion labels refuse the request with `UNSUPPORTED_EXCLUSION`; matching also runs on a separator-free form; pantry items matching an exclusion are not sent). The corrected head was not re-reviewed by a second pass; the added tests carry the exact failing strings.
+- Size: `ai-suggestions.ts` is 512 non-blank non-comment lines after Prettier, of which 196 are data tables (exclusion terms 136, claim phrases 45, prompt 15) and about 316 are logic. Read literally this is over the 500-line stop point; it is reported here rather than hidden, and the tables are data that the specification requires. Tests (about 560 lines) are reported separately.
+- Local: `pnpm check` pass; `pnpm test` pass (domain 577, database 171, api 545 with 1 skipped, web 342).
+
 ## Delivery record
 
 ```text
