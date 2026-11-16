@@ -17,6 +17,13 @@ export function parseLoopback(addr: string): Loopback | null {
   return port >= 1 && port <= 65535 ? { host: m[1] as Loopback["host"], port } : null;
 }
 
+/** A fixed reason code only; never request or reply text. */
+export class EvalTransportError extends Error {
+  constructor(readonly code: "http-status" | "malformed") {
+    super(code);
+  }
+}
+
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
 export interface OllamaTransport {
@@ -37,8 +44,10 @@ export function createOllamaTransport(
   const call = async (path: string, init: RequestInit): Promise<unknown> => {
     destinations.set(`${lb.host}:${lb.port}`, (destinations.get(`${lb.host}:${lb.port}`) ?? 0) + 1);
     const res = await fetchImpl(`${origin}${path}`, { ...init, redirect: "error" });
-    if (!res.ok) throw new Error(`ollama status ${res.status}`);
-    return res.json();
+    if (!res.ok) throw new EvalTransportError("http-status");
+    return res.json().catch(() => {
+      throw new EvalTransportError("malformed");
+    });
   };
   return {
     destinations,
@@ -57,7 +66,7 @@ export function createOllamaTransport(
         body: JSON.stringify(body),
         signal,
       })) as { response?: unknown };
-      if (typeof out.response !== "string") throw new Error("ollama malformed response");
+      if (typeof out.response !== "string") throw new EvalTransportError("malformed");
       return out.response;
     },
   };

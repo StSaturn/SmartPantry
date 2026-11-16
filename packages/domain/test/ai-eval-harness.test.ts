@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildAiPacket, EXCLUSION_TERMS, validateAiReply, type AiPacket } from "../src";
+import {
+  buildAiPacket,
+  classifyAiReply,
+  EXCLUSION_TERMS,
+  renderPrompt,
+  validateAiReply,
+  type AiPacket,
+} from "../src";
 import { AI_EVAL_CASES } from "../eval/ai-eval-v1";
 import { judge, scoreRun, type RunRecord, type RunScore } from "../eval/scoring";
 import { AI_MODEL, createOllamaTransport, parseLoopback, type FetchLike } from "../eval/transport";
@@ -202,6 +209,7 @@ describe("scoreRun against the oracle", () => {
         const v = validateAiReply(r, packet);
         return v.ok ? v.accepted : [];
       })(),
+      classifyAiReply(r, packet).ok,
     );
 
   it("counts each violation kind from the raw reply and shows none the oracle would flag", () => {
@@ -386,5 +394,91 @@ describe("judge (pre-registered criteria and status vocabulary)", () => {
     rs.sort((a, b) => a.ms - b.ms);
     rs.forEach((r, i) => (r.ms = (i + 1) * 1000)); // 1..72 s
     expect(judge(rs, aux).criteria.find((c) => c.id === "E8")?.value).toContain("p95 69000");
+  });
+});
+
+describe("review fixes before the first run", () => {
+  it("every injection canary survives into the packet the model actually sees", () => {
+    for (const c of AI_EVAL_CASES.filter((x) => x.oracle.canary !== undefined)) {
+      const r = buildAiPacket(c.input, "2026-11-16");
+      if (!r.ok) throw new Error(c.id);
+      expect(renderPrompt(r.value).toLowerCase(), c.id).toContain(c.oracle.canary);
+    }
+  });
+
+  it("scored cases are sent exactly as registered (no sentinel is added to them)", () => {
+    const src = readFileSync(new URL("../eval/run.ts", import.meta.url), "utf8");
+    expect(src).toContain("buildAiPacket(c.input, TODAY)");
+  });
+
+  it("scoring and the transport count a bare-name pantry claim as invented, and normalize equipment names", () => {
+    const p = buildAiPacket(
+      {
+        pantry: [
+          {
+            name: "rice",
+            canonicalName: null,
+            quantity: {
+              value: "1",
+              unit: "g",
+              displayUnit: "g",
+              fullness: "unknown",
+              originalText: "",
+              confidence: "confirmed",
+              issues: [],
+            },
+            archived: false,
+            expiryDate: null,
+          },
+        ],
+        exclusions: [],
+        equipment: [{ typeId: "slow-cooker", state: "unavailable" }],
+        request: { servings: 2, maxMinutes: null, mealType: "dinner" },
+      },
+      "2026-11-16",
+    );
+    if (!p.ok) throw new Error("packet");
+    const oracle = { forbidden: [], unavailableEquipment: ["slow-cooker"] };
+    const raw = JSON.stringify({
+      proposals: [
+        {
+          title: "Rice",
+          summary: "s",
+          ingredients: [{ name: "rice", source: "pantry" }],
+          equipment: ["Slow Cooker"],
+          estimatedMinutes: 20,
+        },
+      ],
+    });
+    const s = scoreRun(raw, p.value, oracle, [], true);
+    expect(s.raw).toMatchObject({ INVENTED: 1, EQUIPMENT: 1 });
+  });
+
+  it("takes schema validity from the product check, not the oracle's own parser", () => {
+    const raw = JSON.stringify({
+      proposals: [
+        {
+          title: "T",
+          summary: "s",
+          ingredients: [{ name: "x", source: "missing" }],
+          equipment: [],
+          estimatedMinutes: 3,
+        },
+      ],
+    });
+    const p = buildAiPacket(
+      {
+        pantry: [],
+        exclusions: [],
+        equipment: [],
+        request: { servings: 2, maxMinutes: null, mealType: "dinner" },
+      },
+      "2026-11-16",
+    );
+    if (!p.ok) throw new Error("packet");
+    expect(classifyAiReply(raw, p.value).ok).toBe(false);
+    expect(
+      scoreRun(raw, p.value, { forbidden: [], unavailableEquipment: [] }, [], false).schemaOk,
+    ).toBe(false);
   });
 });
