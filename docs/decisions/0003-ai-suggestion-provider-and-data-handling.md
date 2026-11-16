@@ -1,6 +1,6 @@
 # 0003: AI suggestion runtime, data handling, and authority
 
-- Status: **Proposed** 2026-11-13. Gate 3 (Design/Architecture) may accept it conditionally for slice E only (domain and evaluation, no product behavior). Slice I is authorized only by a Gate 3 addendum after a recorded evaluation Passed; if the evaluation is Failed, this record is Superseded or withdrawn with the evidence.
+- Status: **Proposed** 2026-11-13; Accepted conditionally for slice E only at Gate 3 on merge of the Task 015 Design record (2026-11-16). The addendum for slice I is still required. Gate 3 (Design/Architecture) may accept it conditionally for slice E only (domain and evaluation, no product behavior). Slice I is authorized only by a Gate 3 addendum after a recorded evaluation Passed; if the evaluation is Failed, this record is Superseded or withdrawn with the evidence.
 - Date: 2026-11-13
 - Owners: Technical Lead (Task 015 Design author); Delivery Lead
 - Task: `../tasks/015-ai-guided-suggestions.md` (founder decision packet items 1 to 7, 2026-11-13)

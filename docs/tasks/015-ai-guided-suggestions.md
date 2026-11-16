@@ -1,6 +1,6 @@
 # Task 015: AI-guided suggestions (local model, evaluation first)
 
-- Status: In progress (Gates 1 Intake and 2 Specification drafted 2026-11-13; Implementation not authorized until both gates pass on merge)
+- Status: In progress (Gates 1 and 2 PASSED, merged PR #74 `bc33685e462af468e33bd1ac9019ab6e04e2c23a`; Gate 3 Design/Architecture drafted 2026-11-16; slice E authorized only once Gate 3 passes on merge)
 - Owner: Delivery Lead (Intake), Product/UX Designer role (Specification); reviewers must be separate fresh sessions
 - Related decision/docs: `decisions/0003-ai-suggestion-provider-and-data-handling.md` (Proposed), `ai/prompting.md`, `delivery/phase-2-plan.md` (Task 015, Q-AI), `product/open-questions.md` (questions 6 and 7), `architecture/security-privacy.md`, `architecture/data-model.md`, `product/mvp.md`
 
@@ -174,6 +174,69 @@ Each slice stays under 500 added production lines (stop point); tests and fixtur
 - Evaluation (local, manual, recorded): slice E2 harness, 72 runs, criteria E1 to E8, H1 to H3, status vocabulary above (AC11). An evaluation not run is Not run, never a pass. Not part of CI because it needs Ollama; CI runs the deterministic suite and the harness's own unit tests with a fake transport.
 - End-to-end: Playwright with a fake local transport (states, label, keyboard, axe light and dark, phone width).
 - Not run and stated: real signed-in browser with the real model beyond the evaluation, device runs, VoiceOver, hosted anything.
+
+## Design/Architecture (Gate 3, 2026-11-16)
+
+Binding where it differs from earlier sections. Docs only. Base: `main` `bc33685e462af468e33bd1ac9019ab6e04e2c23a` (run 43476234724 success).
+
+### Locks and baseline
+
+- Migration: none. 0012 stays free and is not reserved. No schema change (AC10).
+- API contract owner: Task 015 claims `suggestions.aiIdeas` (new procedure only; no existing contract changes). Held until Closure.
+- Slot: non-schema, held by Task 015.
+- Dependency baseline for AC9: `pnpm audit --prod` on `bc33685` reports 2 vulnerabilities, both moderate (glob, minimatch under `@expo/cli`, Task 023). Slice results must show the same or lower.
+- Draft PR #31 and Tasks 016 and 018 are untouched.
+
+### Domain (`packages/domain/src/ai-suggestions.ts`, pure, no I/O, no clock except an injected `today`)
+
+- `buildAiPacket(input, today): AiPacket`. Input is the already-loaded household context: pantry rows, canonical ingredient names, exclusion labels, equipment states, request. Pantry state rule: omit archived items, items whose `quantityValue` is `0` or whose fullness is `empty`, and items whose `expiryDate` is before `today`; `have` when `quantityValue` is positive; `unsure` otherwise (band-only, unknown amount). Selection above 40: `have` before `unsure`, each ordered by earliest expiry (none last) then normalized name, then truncate; a household with more than 20 exclusions is refused with `TOO_MANY_EXCLUSIONS` and never truncated, because dropping an exclusion is unsafe (this supersedes the AC1 truncation wording for exclusions: pantry entries truncate, exclusions refuse). Refs `p1..pN` follow the final order. Returns a plain object containing only the AC1 fields.
+- `AI_PROMPT_P1`: the versioned prompt text and `AI_PROMPT_P1_ID = "suggest_recipes_p1"`; `renderPrompt(packet): string` is the only place the packet is serialized.
+- `validateAiReply(rawText, packet, today?, opts): AiValidation`. Steps 1 to 8 of the pipeline. Output `{ accepted: AcceptedProposal[], notShownCount: number }`; classify mode `classifyAiReply` returns per proposal every violated reason code from the closed set `SCHEMA | HYGIENE | PANTRY_REF | PANTRY_NAME | EXCLUSION | EQUIPMENT_UNAVAILABLE | CLAIM | TIME`, for the harness only.
+- `EXCLUSION_TERMS`: the exclusion term table (a typed constant). `AI_CLAIM_PHRASES`: the claim phrase list. Both are versioned with the prompt and frozen before the first evaluation run. Matching uses `normalizeName` and the existing `findLabelHits` plus the table; no new matcher semantics.
+- Types: `AiPacket`, `AiProposal`, `AcceptedProposal` (with derived badges `pantryHave`, `pantryCheck`, `missing`, `equipmentNotGiven`), reason codes. Zod schemas are NOT in the domain (the domain has no Zod); the API layer wraps them and the domain validates structure by hand against the constants, so there is one rule set.
+
+### API (`packages/api`, slice I1 only)
+
+- `suggestions.aiIdeas`: a tRPC mutation with input `{ servings 1..12, maxMinutes null | 5..240, mealType enum }` and output `{ proposals, notShownCount, promptId }`. Declared as a mutation solely so clients never cache, retry, refetch, or dedupe it; it has no write path.
+- Flow: (1) the procedure uses the narrowed no-database context (as `catalog.lookup`): active session required, then `scoped` opens one row-security transaction to resolve the household, read pantry, exclusions, equipment, and the canonical ingredient names, and closes it; (2) the feature switch and loopback address are checked (`AI_SUGGESTIONS_ENABLED=1`, `AI_SUGGESTIONS_OLLAMA_ADDR` a literal `127.0.0.1` or `::1` with a port); otherwise `AI_NOT_AVAILABLE` before any read of household data beyond the session; (3) the domain builds the packet; (4) the rate limiter admits or refuses; (5) the transport calls `POST /api/generate` (non-streaming, `format: "json"`, fixed model `qwen2.5-coder:14b`, `redirect: "error"`, no proxy, 120 s `AbortSignal`); (6) the domain validates; (7) only validated output is returned. The transaction is never open during the model call (D8).
+- Transport port: `AiTransport = (packet-rendered prompt, signal) => Promise<string>`, injected in tests. The default implementation lives in one file and is the only code that opens a socket for this feature; a test asserts it (as the catalog test does for `unscopedProcedure`). The existing test "uses unscopedProcedure exactly once, in the catalog router" in `packages/api/test/catalog.test.ts` is amended to the new exact set (the catalog router and the AI router) in slice I1.
+- Errors (closed set, no echo of input or reply): `AI_NOT_AVAILABLE`, `AI_BUSY` (rate limit), `AI_UNREACHABLE`, `AI_TIMEOUT`, `AI_BAD_REPLY` (reply failed step 1), `TOO_MANY_EXCLUSIONS`, plus the usual `UNAUTHORIZED`, `NO_HOUSEHOLD`. Logging: a fixed event name `ai_ideas`, duration, and error code only.
+- Rate limiter: in-process map keyed by household id held only in memory; one in flight, six admissions per rolling minute; single instance, local development only (R-015-7).
+- Authorization model: active session and household membership are checked before the switch result is revealed (an anonymous caller learns nothing about the feature); no table is added; the packet is built only from rows the caller's row-security scope returns; there is no input id.
+
+### Web (slice I2)
+
+A client component on the existing suggestions page: three controls, one submit button, a status region (`role="status"`, polite), a result list where each item carries the fixed label, title, summary, ingredient list with badges (text badges), equipment note, and time; the neutral not-shown count; the states of AC6. The component calls the shared client only, owns no rule, and has no link to shopping, cooking, or recipe creation. Form values are kept in component state across a session-expiry sign-in prompt. Playwright runs it with an injected fake transport (a test-only server flag under `NODE_ENV=test`), with traces, videos, and screenshots off for these tests.
+
+### Failure modes
+
+| Failure | Behavior |
+| --- | --- |
+| Switch off, address not a loopback literal, wrong model name | `AI_NOT_AVAILABLE`, no household read, no call |
+| Ollama down, refused connection | `AI_UNREACHABLE`; no retry |
+| Slow model | abort at 120 s, `AI_TIMEOUT` |
+| Invalid JSON or schema | `AI_BAD_REPLY`; whole reply discarded, nothing shown |
+| Some proposals fail rules | dropped silently into the neutral count |
+| All fail | empty state "No ideas passed the checks" |
+| Rate limit | `AI_BUSY`, distinct message; window tested with a fake clock |
+| Exclusions over 20 | `TOO_MANY_EXCLUSIONS`; no call (never truncate an exclusion) |
+| Household with no pantry items | still callable; empty pantry is a defined evaluation case |
+
+### Test seams and evidence
+
+Domain: pure functions, property tests, adversarial reply suite, claim and term table tests, deterministic ordering. API: injected transport and clock, fake-fetch tests on the default transport (host, port, path, model, `redirect: "error"`, no proxy variable honored, abort), PGlite row-count comparison, logger and console sentinels, anonymous, expired-session, no-household, cross-household, rate limit. Evaluation: harness unit tests with a fake transport (loopback assertion, redirect refusal, sentinel scan, oracle scoring, status vocabulary) and the local run. Web: component tests, Playwright with fake transport, axe light and dark, desktop and phone width, keyboard path, text test for forbidden words. Evidence types follow `quality-strategy.md`; hosted evidence is N/A.
+
+### Evaluation location and size
+
+`packages/domain/src/ai-suggestions.ts` and `packages/domain/test/ai-*.test.ts` (slice E1). The set, oracles, and harness live in `packages/domain/eval/` (`ai-eval-v1.ts`, `run.ts`, `scoring.ts`), outside the package `main` export and outside CI's `pnpm test` except the harness's own fake-transport unit tests. The harness is run by `pnpm --filter @smartpantry/domain exec tsx eval/run.ts`; if `tsx` is not already a dependency, the harness is run with Node's built-in TypeScript type stripping (Node 22.18 and later) and no dependency is added (AC9). The command is added to `CLAUDE.md` only after it exists and passes.
+
+### Gate 3 decision on ADR 0003
+
+ADR 0003 is accepted conditionally for slice E only (domain and evaluation, no product behavior). Slice I1 and I2 need a Gate 3 addendum recording a Passed evaluation. This is within the founder's packet (item 6) and requires no new founder decision.
+
+### Design obligations carried to Implementation
+
+D1 to D8 stand. T015-D9 (ordinary default): exclusions above 20 refuse the request rather than truncate (safety over convenience). T015-D10 (ordinary default): the harness lives in `packages/domain/eval/` and is not part of the shipped package surface.
 
 ## Delivery record
 
