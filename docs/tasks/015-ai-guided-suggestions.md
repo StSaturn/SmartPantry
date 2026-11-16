@@ -1,6 +1,6 @@
 # Task 015: AI-guided suggestions (local model, evaluation first)
 
-- Status: In progress (Gates 1 and 2 PASSED, merged PR #74 `bc33685e462af468e33bd1ac9019ab6e04e2c23a`; Gate 3 Design/Architecture drafted 2026-11-16; slice E authorized only once Gate 3 passes on merge)
+- Status: In progress (Gates 1 and 2 PASSED, PR #74 `bc33685`; Gate 3 PASSED, PR #75 `8fbf00375131c9f9f978bf8d4051cb049e50d4ab`, 2026-11-16; Gate 4 Implementation: slice E1 (domain) built, slice E2 (evaluation) next; slice I not authorized)
 - Owner: Delivery Lead (Intake), Product/UX Designer role (Specification); reviewers must be separate fresh sessions
 - Related decision/docs: `decisions/0003-ai-suggestion-provider-and-data-handling.md` (Proposed), `ai/prompting.md`, `delivery/phase-2-plan.md` (Task 015, Q-AI), `product/open-questions.md` (questions 6 and 7), `architecture/security-privacy.md`, `architecture/data-model.md`, `product/mvp.md`
 
