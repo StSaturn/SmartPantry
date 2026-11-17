@@ -173,7 +173,7 @@ changes an API contract or client, so the work-in-progress limit applies.
   contents, rate limits.
 - Depends on: 008-010 (validation needs deductions, uncertainty, and equipment
   checks); ADR 0003 Accepted for slice E at Gate 3 and fully by a Gate 3 addendum after a recorded evaluation pass.
-- Status: Intake and Specification drafted 2026-11-13 (`../tasks/015-ai-guided-suggestions.md`; ADR 0003 Proposed). Q-AI answered by the founder's packet of 2026-11-13: local Ollama only, `qwen2.5-coder:14b` as the evaluation candidate, $0, minimum packet, no retention or training, proposal-only, evaluation before integration, local development only. Mobile surface deferred (T015-D6).
+- Status: Intake and Specification drafted 2026-11-13 (`../tasks/015-ai-guided-suggestions.md`; ADR 0003 Proposed). Q-AI answered by the founder's packet of 2026-11-13: local Ollama only, `qwen2.5-coder:14b` as the evaluation candidate, $0, minimum packet, no retention or training, proposal-only, evaluation before integration, local development only. Mobile surface deferred (T015-D6). CLOSED 2026-11-16 as evaluated-unsuitable by the founder's decision: the evaluation of that candidate Failed (E1, E7), so no API or UI was built; the domain validator and the evaluation harness stay on `main` as unused tested code; ADR 0003 is Superseded (withdrawn). Journey step 10, first half, stays open.
 
 ### 016 Permitted recipe import
 
