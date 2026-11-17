@@ -49,8 +49,8 @@ implementation if user research or technical constraints reveal a better path.
 4. Which social action matters first: household sharing, link sharing, following,
    posting, commenting, or saving?
 5. What content and moderation work can the founder sustain?
-6. What data may be used for personalization or model improvement, if any? (For Task 015 only: none; no retention, training, or fine-tuning; local minimum packet. Founder packet 2026-11-13. Broader use stays open.)
-7. What budget limits apply to model calls, product data, hosting, and storage? (For Task 015 only: $0 hard cap, local model only. Founder packet 2026-11-13. Other budgets stay open.)
+6. What data may be used for personalization or model improvement, if any? (For Task 015 only: none; no retention, training, or fine-tuning; local minimum packet. Founder packet 2026-11-13. Broader use stays open. Task 015 closed 2026-11-16 as evaluated-unsuitable; nothing from the packet is in force for a feature.)
+7. What budget limits apply to model calls, product data, hosting, and storage? (For Task 015 only: $0 hard cap, local model only. Founder packet 2026-11-13. Other budgets stay open. Task 015 closed 2026-11-16.)
 
 ## Needed before public launch
 

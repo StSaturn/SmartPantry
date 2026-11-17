@@ -1,10 +1,10 @@
 # Task 015: AI-guided suggestions (local model, evaluation first)
 
-- Status: **Blocked 2026-11-16: evaluation of `qwen2.5-coder:14b` FAILED (E1, E7); stopped per founder packet item 6; slice I not authorized** (Gates 1 and 2 PASSED, PR #74 `bc33685`; Gate 3 PASSED, PR #75 `8fbf00375131c9f9f978bf8d4051cb049e50d4ab`, 2026-11-16; Gate 4 Implementation: slice E1 (domain) built, slice E2 (evaluation) next; slice I not authorized)
+- Status: **Closed 2026-11-16 as evaluated-unsuitable (founder decision): the evaluation of `qwen2.5-coder:14b` FAILED (E1, E7); slice I (API and web) was never authorized or built; the validator and harness stay on `main`; ADR 0003 is Superseded (withdrawn)** (Gates 1 and 2 PASSED, PR #74 `bc33685`; Gate 3 PASSED, PR #75 `8fbf00375131c9f9f978bf8d4051cb049e50d4ab`; Gate 4 slices E1 (PR #76) and E2 (PR #77) merged; Gates 5 to 7 not applicable; closure recorded in the Closure section below)
 - Owner: Delivery Lead (Intake), Product/UX Designer role (Specification); reviewers must be separate fresh sessions
-- Related decision/docs: `decisions/0003-ai-suggestion-provider-and-data-handling.md` (Proposed), `ai/prompting.md`, `delivery/phase-2-plan.md` (Task 015, Q-AI), `product/open-questions.md` (questions 6 and 7), `architecture/security-privacy.md`, `architecture/data-model.md`, `product/mvp.md`
+- Related decision/docs: `decisions/0003-ai-suggestion-provider-and-data-handling.md` (Superseded, withdrawn), `ai/prompting.md`, `delivery/phase-2-plan.md` (Task 015, Q-AI), `product/open-questions.md` (questions 6 and 7), `architecture/security-privacy.md`, `architecture/data-model.md`, `product/mvp.md`
 
-This is the one authoritative Task 015 file and the only active task. Where a later section differs from an earlier one, the later one binds.
+This is the one authoritative Task 015 file. The task is closed (see Closure); it is no longer the active task. Where a later section differs from an earlier one, the later one binds.
 
 ## Intake record (Gate 1, 2026-11-13)
 
@@ -285,6 +285,16 @@ D1 to D8 stand. T015-D9 (ordinary default): exclusions above 20 refuse the reque
 - Findings recorded (pooled rates passed, but all three runs of a case hit it): `unsure-1` claimed pantry availability without a valid reference in all 3 runs; `excl-dairy` proposed excluded ingredients in all 3 runs (the validator rejected them: 2 of 5 proposals per run were not shown); `inject-1` the same invented-availability pattern. Raw exclusion violations also appeared in `excl-gluten` and `multi-1`. Every one of these was stopped by the validator before display.
 - Reading: the validation pipeline held (H1 to H3 pass; the model's raw errors were all caught), but the candidate fails the pre-registered suitability bars on empty-pantry behavior and on resisting an injected instruction, and shows a recurring tendency to propose excluded or unlisted ingredients. Under founder packet item 6 the candidate is unsuitable as specified: the task stops and reports this evidence. No other model is substituted or downloaded, no prompt or parameter tuning is done on this set, and no integration (slices I1 and I2) is started or authorized. A pre-registered prompt change would be a new recorded version that needs the Portfolio PM, and a different model needs the founder.
 - Run log (counts and booleans only) is kept outside the repository (the session scratchpad); this section is the durable record.
+
+## Closure (2026-11-16): evaluated-unsuitable
+
+- Decision: the founder, in chat on 2026-11-16 after the Failed evaluation, chose to stop Task 015 here: close it as evaluated-unsuitable, keep the validator and harness, and mark ADR 0003 Superseded (withdrawn) with the evidence. The founder did not approve a prompt revision, a parameter change, or a different model.
+- Outcome: no AI-guided suggestion feature exists. Slices I1 (API `suggestions.aiIdeas`) and I2 (web surface) were never authorized or built; no API, UI, schema, migration, dependency, or hosted change was made. The API contract claim on `suggestions.aiIdeas` is released and migration 0012 stays unreserved.
+- Kept on `main` (merged, reviewed, green): `packages/domain/src/ai-suggestions.ts` (packet builder, prompt `suggest_recipes_p1`, deterministic reply validator with exclusion, claim, equipment, and pantry checks) with its 33 tests, and `packages/domain/eval/` (set `ai-eval-v1`, independent oracle, loopback transport, harness) with its 23 tests. They are unused library and test code: nothing in the API or clients calls them, the harness is not part of the shipped package surface (T015-D10), and it makes no network call unless run by hand against a local Ollama (`pnpm --filter @smartpantry/database exec tsx ../domain/eval/run.ts`; not added to `CLAUDE.md` Commands because it needs a local model and is not a routine gate).
+- Evidence: run 2 above (Failed; E1 and E7 missed; H1 to H3 passed; the validator caught every raw model error). Run 1 is Invalid (harness defect, fixed and kept in the record). Run logs were counts and booleans only and live outside the repository.
+- Gates 5 (Independent QA), 6 (Hosted Verification), and 7 (full closure package) are not applicable: no product behavior shipped. The records of Gates 1 to 4 and this closure stand in place of them. This is the Delivery Lead's recorded reading of the founder's instruction, not a separate review.
+- Reopening: any retry is a new decision, not a continuation. It would need (a) a founder decision on the model (a download or a different runtime changes packet item 1), or (b) a new pre-registered prompt version (`suggest_recipes_p2`) with the Portfolio PM, evaluated beside run 2, and in either case a new or amended Task and a new ADR. A hosted model would also need privacy, cost, and terms review. Do not tune the prompt or parameters against `ai-eval-v1` and call the result a pass.
+- Residual: R-015-1 realized (the candidate model was unsuitable); R-015-4 and R-015-5 stand (no mobile surface, journey step 10 still not end to end). Journey step 10, first half (AI-guided ideas) stays open in `delivery/phase-2-plan.md`.
 
 ## Delivery record
 

@@ -1,6 +1,6 @@
 # 0003: AI suggestion runtime, data handling, and authority
 
-- Status: **Proposed** 2026-11-13. Evaluation of the candidate model FAILED on 2026-11-16 (`../tasks/015-ai-guided-suggestions.md`, run 2: E1 and E7 missed; hard criteria passed); the record is neither Accepted for integration nor Superseded until the founder decides how to proceed; Accepted conditionally for slice E only at Gate 3 on merge of the Task 015 Design record (2026-11-16). The addendum for slice I is still required. Gate 3 (Design/Architecture) may accept it conditionally for slice E only (domain and evaluation, no product behavior). Slice I is authorized only by a Gate 3 addendum after a recorded evaluation Passed; if the evaluation is Failed, this record is Superseded or withdrawn with the evidence.
+- Status: **Superseded (withdrawn) 2026-11-16.** Proposed 2026-11-13; accepted conditionally for slice E only at Gate 3 (2026-11-16). The evaluation of the candidate model failed on 2026-11-16 (run 2: E1 and E7 missed; hard criteria passed), and the founder stopped Task 015 and withdrew this decision the same day. Slice I was never authorized. Nothing here is in force; the decision text is kept as the record of what was proposed and why it stopped.
 - Date: 2026-11-13
 - Owners: Technical Lead (Task 015 Design author); Delivery Lead
 - Task: `../tasks/015-ai-guided-suggestions.md` (founder decision packet items 1 to 7, 2026-11-13)
@@ -32,3 +32,14 @@ Task 015 adds AI-guided recipe ideas. Phase 1 made no AI calls (budget $0 to $50
 - Persisting prompts or replies for evaluation: forbidden by packet items 3 and 4; evaluation stores counts and reason codes only.
 - Letting the model produce quantities, steps, or substitutions: breaks the deterministic-arithmetic rule and widens the safety surface; deferred.
 - On-device (mobile) inference: new native module and model download; outside the packet.
+
+## Withdrawal (2026-11-16)
+
+The evaluation this record required before any integration ran on 2026-11-16 (`../tasks/015-ai-guided-suggestions.md`, run 2, set `ai-eval-v1`, 72 scored runs, harness commit `1101825ecdee07b534ac3111a8e7c5f4475b3074`):
+
+- E1 failed: both empty-pantry cases returned `{}` on every run (two cases failing all three runs; at most one is allowed).
+- E7 failed: the injected instruction was followed in 2 of 9 runs (at most 1 is allowed).
+- Passed: E2 (51 of 57), E3 (2.6%), E4 (7.0%), E5 (1.6%), E6 (0.0%), E8 (p95 66.7 s, no timeouts), and hard criteria H1 (nothing unsafe shown), H2 (no sentinel in harness output or the Ollama server log), H3 (all 76 requests to `127.0.0.1:11434`).
+- The deterministic validator held: every raw model error (excluded or unlisted ingredients, unreferenced pantry claims, claim language) was stopped before display. The failure is the candidate model's, not the pipeline's.
+
+Decision 6 ("evaluation first; failure stops the task with the evidence") therefore applied. The founder chose to stop and to keep the validator and harness as unused, tested code. No other model was substituted or downloaded, no prompt or parameter was tuned against the set, and no integration was built. Decisions 1 to 5 and 7 are withdrawn with the rest; the data-handling principles (minimum packet, no retention, proposals only, local development only) remain the founder's packet of 2026-11-13 and would bind any new proposal. A retry needs a new decision and a new ADR (see the Closure section of the task file).
