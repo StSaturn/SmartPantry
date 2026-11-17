@@ -315,7 +315,7 @@ are recorded in its task file with task-scoped IDs. Decision IDs are task-scoped
 | Q-OFFLINE | Offline writes in Phase 2 or later | 013 | 013 Specification | Read-only in Phase 2 |
 | Q-EXPORT | Export formats and what is included | 014 | 014 Specification | Plain text, copy and share |
 | Q-AI | Provider, cost cap, data allowed, retention (ADR 0003) | 015 | 015 Specification | No go until all four answered |
-| Q-IMPORT | Permitted sources, attribution, legal posture | 016 | 016 Specification | No import until decided |
+| Q-IMPORT | Answered 2026-11-17 (founder packet; ADR 0006): user-pasted, attested Schema.org JSON-LD only, attribution locked, $0, no fetch | 016 | 016 Specification | Decided |
 | Q-BOUGHT | Add Task 017 (backlog) to a phase | 017 | after beta evidence | Defer pending beta evidence |
 | Q-BETA | Answers to open questions 1 and 3-7 | 018 | 018 Specification | Gather from beta use |
 

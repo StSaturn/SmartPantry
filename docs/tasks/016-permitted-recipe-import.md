@@ -1,7 +1,7 @@
 # Task 016: Permitted recipe import (pasted structured data, attested, preview first)
 
-- Status: In progress (Gates 1 Intake and 2 Specification drafted 2026-11-17; reviews pending)
-- Owner: Delivery Lead (Intake), Product/UX Designer role (Specification); reviewers must be separate fresh sessions
+- Status: In progress (Gates 1 Intake and 2 Specification drafted 2026-11-17 and corrected after three independent reviews; merge of the corrected record passes Gate 2)
+- Owner: Delivery Lead (Intake), Product/UX Designer role (Specification); reviewers are separate fresh sessions
 - Related decision/docs: `decisions/0006-permitted-recipe-import-policy.md` (Accepted, policy), `delivery/phase-2-plan.md` (Task 016, Q-IMPORT), `product/mvp.md`, `product/open-questions.md`, `architecture/integrations.md`, `architecture/security-privacy.md`, `architecture/data-model.md`, `tasks/005-recipes-and-servings.md`, `product/roadmap.md` D6
 
 This is the one authoritative Task 016 file. Where a later section differs from an earlier one, the later one binds.
@@ -31,168 +31,216 @@ Stop conditions (founder, same packet): failed gate or CI; head drift; unbounded
 
 | Question | Answer | Basis |
 | --- | --- | --- |
-| Schema-spanning | NO (Design confirms) | Provenance goes in the existing `source_label` (120) and `source_attribution` (300) columns of `recipe_versions`. No migration; 0012 is not reserved. If Design finds the existing columns cannot carry the required attribution, that is a stop (hosted migration), not a silent change |
-| API contract owner | Task 016, claimed at Design | Additive procedures in the `recipes` router: `importPreview` and `importConfirm`. No existing contract changes |
+| Schema-spanning | NO (Design confirms) | Provenance goes in the existing `source_label` (120) and `source_attribution` (300) columns of `recipe_versions`. No migration; 0012 is not reserved. If Design finds the columns cannot carry the required attribution, that is a stop (hosted migration), not a silent change |
+| API contract owner | Task 016, claimed at Design | Additive procedures in the `recipes` router: `importPreview` and `importConfirm`, plus one additive guard in `recipes.update` (attribution lock, below). No existing input or output shape changes |
 | External provider | NO | The product fetches nothing and calls nothing; the user supplies the text |
 | Founder triggers | Resolved by the packet | Source, legal posture, cost, privacy, and attribution are decided above. Any change is a new founder decision |
 | Safety | Present, bounded | Imported steps may be unsafe or wrong. Control: preview, no safety or allergen claim, dietary tags never imported, existing validation |
-| Rights | Present, bounded by attestation | The product cannot verify the attestation (R-016-1). Control: user-attested, attribution kept, content boundary, private only, stop rule |
-| Hosted Verification | Expected required (touches the API and writes recipes); read-only plus temporary-household workflow, no migration | Per `phase-gates.md` rule 6 it is not N/A for a task that touches the API |
+| Rights | Present, bounded by attestation | The product cannot verify the attestation (R-016-1). Control: user-attested, attribution locked, content boundary, private only, stop rule |
+| Hosted Verification | Required (touches the API and writes recipes), no migration | `phase-gates.md` rule 6. Writes only synthetic fixtures into a temporary hosted-development household with exact cleanup counts (AC17) |
 | Work-in-progress slot | Non-schema slot | Free |
 
 ### Intake verdict
 
-Bounded: one pure domain parser, two additive procedures, one web surface. Mobile surface deferred (T016-D6). Serves the approved roadmap. Gate 1 passes on merge of the review-corrected record.
+Bounded: one pure domain parser, two additive procedures plus one guard, one web surface. Mobile surface deferred (T016-D6). Serves the approved roadmap. Gate 1 passes on merge of the review-corrected record.
 
-## Specification (Gate 2, 2026-11-17)
+## Specification (Gate 2, 2026-11-17, corrected after review)
 
 Docs only at this gate: no code, schema, or migration is created.
 
 ### Behavior
 
-On the recipes page the member chooses "Import a recipe". A page explains, in plain words, what may be pasted (JSON data of one recipe, not a web page), that nothing is fetched, and that the user is responsible for having the right to store it. The user pastes text, chooses "This is my own recipe" or "I have permission to import and store this", and for permission fills in the source title and a permission or licence note (the original URL and author are prefilled from the data when present and editable). "Preview" parses the text on the server and shows: the parsed title, servings, times, every ingredient line, every step, the attribution as it will be saved, a count of fields not imported, and any problems. The member may correct servings and the title. "Save recipe" is a separate, explicit confirmation; it creates a private recipe through the same write path as manual creation. Closing the page discards everything.
+On the recipes page the member chooses "Import a recipe". A page explains, in plain words, what may be pasted (JSON data of one recipe, not a web page), that nothing is fetched, and that the member is responsible for having the right to store it. The member pastes text, chooses "This is my own recipe" or "I have permission to import and store this", and for permission fills in the source title and a permission or licence note (author and original URL are prefilled from the data when present and are editable). "Preview" sends the text to the server, which parses it and shows: the parsed title, servings, times, every ingredient line, every step, the attribution exactly as it will be saved, which categories of data were not imported, and any problems. The member may correct the title and servings only; ingredient lines and steps are fixed in the preview, and lines whose amount could not be read are marked "amount not read; fix after saving in Edit". "Save recipe" is a separate, explicit confirmation. Closing the page discards everything.
 
 ### In scope
 
-- Pure parser and attribution composer in `packages/domain` (`recipe-import.ts`), deterministic, no I/O.
-- `recipes.importPreview` and `recipes.importConfirm` on the shared typed API, web surface (slice W), shared types for mobile.
-- Records: this file, ADR 0006, status, and later `integrations.md` and `security-privacy.md` updates when behavior exists.
+- Pure functions in `packages/domain` (`recipe-import.ts`): hygiene and normalizer, ingredient-line splitter, JSON-LD parser, attribution composer. Deterministic, no I/O.
+- `recipes.importPreview`, `recipes.importConfirm`, and the attribution lock in `recipes.update`, on the shared typed API; web surface; shared types for mobile.
+- Records: this file, ADR 0006, status, `open-questions.md`, and later `integrations.md` and `security-privacy.md` updates when behavior exists.
 
 ### Out of scope
 
-URL entry or fetch; HTML pages, `<script>` extraction, or DOM parsing; microdata, RDFa, or Markdown input; file upload; clipboard monitoring or auto-paste; photos, video, and any image handling; descriptions and headnotes; nutrition, diet, allergen, or medical fields; ratings, reviews, comments; equipment inference; bulk or multiple-recipe import; AI assistance or repair; unit-aware rewriting of imported text; sharing, publishing, or community use of imported recipes; a mobile screen (T016-D6); a product-authored JSON template (T016-D1); recipe export; any migration; Task 018; PR #31; release.
+URL entry or fetch; HTML pages, `<script>` extraction, or DOM parsing; microdata, RDFa, or Markdown input; file upload; clipboard monitoring or auto-paste; photos, video, and any image handling; descriptions and headnotes; nutrition, diet, allergen, or medical fields; ratings, reviews, comments; equipment inference; bulk or multiple-recipe import; AI assistance or repair; editing ingredient lines or steps inside the preview; sharing, publishing, or community use of imported recipes; a mobile screen (T016-D6); a product-authored JSON template (T016-D1); recipe or account export (follow-up F-016-1); any migration; Task 018; PR #31; release.
 
 ### Accepted input (T016-D1)
 
-After trimming, the text must start with `{` or `[` and be valid JSON. Text starting with `<` (a web page) is refused with a message that says to paste only the recipe data. Accepted shapes: a `Recipe` object; an array containing exactly one `Recipe`; an object whose `@graph` array contains exactly one `Recipe` (other graph members are ignored, never read). A `Recipe` is an object whose `@type` is `"Recipe"` or an array containing `"Recipe"` (also accepted: `"https://schema.org/Recipe"` and `"http://schema.org/Recipe"`). Zero or more than one recipe is refused (no choosing, no bulk).
+After trimming, the text must start with `{` or `[` and be valid JSON. Text starting with `<` is refused with a message that says to paste only the recipe data, not a web page. Accepted shapes: a `Recipe` object; an array of exactly one element that is a `Recipe`; an object whose `@graph` array contains exactly one `Recipe` (other members are never walked). A `Recipe` is an object whose `@type` is the string `Recipe`, `https://schema.org/Recipe`, or `http://schema.org/Recipe`, or an array containing one of those. Prefixed types such as `schema:Recipe`, a `@graph` inside an array, zero recipes, or more than one recipe are refused with distinct messages (no choosing, no bulk).
+
+### Check order and limits (AC3)
+
+Applied in this order; the first failure refuses the input with its own message id, and a refusal never contains any part of the input:
+
+1. Size: at most 102,400 bytes as UTF-8 (the Zod `.max()` on the input and a byte check in the domain agree; the Next.js body limit is checked at Design).
+2. First non-space character is `{` or `[`; `<` gets the page-versus-data message.
+3. Bracket-depth pre-scan outside strings: nesting depth at most 10 (the root counts as depth 1). Deeper input is refused as "too deep" before `JSON.parse` runs.
+4. `JSON.parse` inside try/catch; any `SyntaxError` or `RangeError` is replaced by the fixed "not valid recipe data" message (V8 syntax errors echo input and must never be surfaced or logged).
+5. Walk: a single iterative walk over the selected Recipe object counts every node (each object, array, and primitive value) and every key, collects only the mapped fields, never copies any other value, and refuses beyond 5,000 nodes ("contains too much unrelated data; paste only the Recipe object"). Non-Recipe `@graph` members and non-selected top-level array elements are examined shallowly (their `@type` only) and are not walked or counted; the graph holds at most 50 members. The keys `__proto__`, `constructor`, and `prototype` anywhere in the walked Recipe refuse the input. Reads use own-property access only; no merge or dynamic assignment into plain objects.
+6. Per-field limits: any string at most 2,000 characters before field rules; title 1 to 120; ingredient `name` at most 120 and amount at most 100 (the existing caps) with refusal, never truncation; ingredients 1 to 60; steps 1 to 40; each step 1 to 1,000 characters.
+
+No regular expression with nested quantifiers or unbounded backtracking is used on input; hygiene scans use single-pass character classes. The same input always yields the same output.
 
 ### Field map and content boundary (AC2)
 
 | Source field (Schema.org) | Becomes | Rule |
 | --- | --- | --- |
-| `name` | title | string, 1 to 120 after normalization; required |
-| `recipeYield` | base servings | number, or string or array whose first element starts with a whole number 1 to 100; otherwise the preview marks servings "needs your input" and Save is disabled until the member enters a whole number 1 to 100 |
-| `prepTime`, `cookTime` | prep and cook minutes | ISO-8601 duration of hours and minutes only (`PT1H30M`); 0 to 1440; anything else (days, weeks, months, fractions, invalid) is dropped with a visible note. `totalTime` is ignored |
-| `recipeIngredient` | ingredient lines | array of strings, 1 to 60; each split by the existing `parseRecipeAmount` rules into amount and name; a line with no leading amount is a name with an empty amount; a line whose amount fails the existing parser is kept as a name with an empty amount and flagged in the preview (never dropped, never guessed); over 60 lines refuses the recipe (never truncates) |
-| `recipeInstructions` | steps | a string (split on line breaks, empty lines removed); an array of strings; an array of `HowToStep` objects (only `text`); `HowToSection` objects are flattened in order and their names are ignored; 1 to 40 steps, each 1 to 1000 characters; over the limits refuses the recipe (never truncates, because truncating directions changes them) |
-| `author` | attribution author | string, or `Person` or `Organization` object `name`; 1 to 50 characters; the only use is attribution; absent is allowed |
-| `url`, then `mainEntityOfPage` (string only) | attribution original URL | `http` or `https` with a host, no credentials, no whitespace, at most 120 characters; shown as plain text, never a link, never fetched; invalid is dropped with a visible note and the member may type one |
+| `name` | title | string, or the first string of an array; 1 to 120 after normalization; required |
+| `recipeYield` | base servings | a number, or a string or first array element starting with a whole number; accepted only when a whole number 1 to 100; otherwise (absent, 0, 4.5, over 100, text) the preview shows "needs your input" and Save stays disabled until the member enters a whole number 1 to 100 |
+| `prepTime`, `cookTime` | prep and cook minutes | ISO-8601 duration of hours and minutes only (`PT1H30M`), 0 to 1440; anything else is dropped with a visible note. `totalTime` is ignored |
+| `recipeIngredient` | ingredient lines | array of strings, 1 to 60; each line goes through `splitIngredientLine` (below); over 60 or any over-length refuses the recipe |
+| `recipeInstructions` | steps | a string (split on line breaks, empty lines removed); an array of strings; an array of `HowToStep` objects (`text` only); a `HowToSection` has its `itemListElement` array of steps or strings flattened in order (one level of nesting; section names ignored). A step object with no `text` refuses the recipe (nothing is silently dropped). A step containing the literal pattern `{i` followed by digits and `}` refuses the recipe (that syntax is the app's own ingredient reference, which would change the text) |
+| `author` | attribution author | string, first string of an array, or `Person` or `Organization` `name`; 1 to 50 characters; used only in attribution; absent or invalid is allowed (the member may type one) |
+| `url`, then `mainEntityOfPage` (string only; an object's `@id` is dropped) | attribution original URL | `http` or `https`, with a host, no credentials, no whitespace, at most 120 characters; shown as plain text, never a link, never fetched; invalid is dropped with a visible note and the member may type one |
 | everything else | not imported | see below |
 
-Dietary tags, tools note, description, and equipment are always empty on import (the member can add them after saving through the normal edit form). Ingredient lines link to canonical ingredients exactly as manual creation does.
+Dietary tags, tools note, description, and equipment are always empty on import (the member can add them after saving through the normal edit form). Ingredient lines are linked to canonical ingredients at write time exactly as manual creation does; the preview shows no link hints.
 
-"Not imported" handling: the preview shows only a count and, from a fixed allow-list of names (`image`, `video`, `description`, `aggregateRating`, `review`, `comment`, `nutrition`, `suitableForDiet`, `keywords`, `recipeCategory`, `recipeCuisine`, `publisher`, `datePublished`, `thumbnailUrl`, `totalTime`), which of those were present. Any other key is counted as "other", never named, never stored, never echoed (keys are untrusted text). Ignored values are not read beyond the bounded walk.
+**`splitIngredientLine(text)`** (domain, W1): after normalization, try the leading 1 to 4 whitespace-separated tokens as an amount candidate, longest first, and take the longest prefix that `parseRecipeAmount` accepts with kind other than `text`; the remainder is the name (a leading `of` is dropped). Unicode vulgar fractions (`½`), mixed numbers (`1 1/2`), ranges (`1-2`), and a leading parenthetical size (`(14 oz) can`: the whole `(14 oz) can` stays in the name, the amount is empty) are covered by goldens. If no prefix qualifies, or the parser reports `ambiguous_unit` (bare `oz`) or another error, the amount is empty and the whole line is the name, and the line is flagged "amount not read" in the preview. A name over 120 or amount over 100 characters refuses the recipe. A flagged line will not scale or match the pantry until the member fixes it in Edit; the preview says so.
+
+"Not imported" handling: the preview shows only a count and, from a fixed allow-list of names (`image`, `video`, `description`, `aggregateRating`, `review`, `comment`, `nutrition`, `suitableForDiet`, `keywords`, `recipeCategory`, `recipeCuisine`, `publisher`, `datePublished`, `thumbnailUrl`, `totalTime`), which of those were present. Any other key is counted as "other", never named, never stored, never echoed (keys are untrusted text). The walk counts nodes inside ignored fields but never copies their values.
 
 ### Text normalization and hygiene (AC4)
 
-Applied to every imported string, in order: Unicode NFC; decode only the entities `&amp;`, `&quot;`, `&#39;`, `&apos;`, `&nbsp;` (to a space); collapse runs of spaces and tabs; trim. Then reject the whole recipe (naming the field and position only, never the content) if a string contains a control character other than line break, tab, an invisible or bidirectional-control character (zero-width, bidi override and isolate, byte-order mark, line and paragraph separators), a markup-looking pattern (`<` followed by a letter, `/`, `!`, or `?`), or a `javascript:`, `data:`, or `vbscript:` scheme anywhere. Nothing is stripped or repaired silently; a rejection tells the member which field to fix. Stored text is plain text that every client renders as text (no HTML rendering path exists or is added).
+Applied to every string that can be stored or shown: imported strings and member-typed title, servings edits, source title, author, URL, and permission note. In order, each as a single pass:
 
-### Limits (AC3)
+1. Unicode NFC.
+2. Decode the entities `&amp;`, `&quot;`, `&#39;`, `&apos;`, `&nbsp;` in one regular-expression replacement over the original string, so `&amp;#39;` becomes `&#39;` and is never decoded twice; replace U+00A0 with a space. Other entities, including `&lt;` and `&gt;`, stay literal text.
+3. Line breaks and tabs: in single-line fields (title, ingredient lines, author, URL, source title, note) runs of whitespace including line breaks collapse to one space; steps are single lines because splitting already removed line breaks.
+4. Trim.
 
-Raw text at most 100,000 characters (and at most 100 KB as UTF-8); JSON nesting depth at most 8; at most 2,000 nodes walked in total; at most 50 `@graph` members; any single string at most 2,000 characters before field limits apply; object keys `__proto__`, `constructor`, and `prototype` anywhere refuse the input; arrays inside ignored fields are counted, not walked beyond the node limit. The parser uses `JSON.parse` on size-checked text and then a single iterative walk with explicit counters; no recursion beyond depth 8, no regular expression with nested quantifiers, no `eval`, no dynamic key assignment into plain objects (own-property reads only). The same input always yields the same preview. Exceeding any limit refuses the input with a specific, plain message.
+Then refuse the whole recipe, naming the field and position only (never the content), if a string contains: a control character or NUL; a lone surrogate; an invisible or direction-changing character (U+00AD, U+200B to U+200F, U+202A to U+202E, U+2060 to U+2064, U+2066 to U+2069, U+180E, U+FEFF, U+FE00 to U+FE0F, U+E0000 to U+E007F, U+2028, U+2029); a markup-looking pattern, `<` followed by a Unicode letter, `/`, `!`, or `?` (a prose `x<y` or `<b` is refused too, and the refusal message says so); or a scheme at a token start, matched case-insensitively as `javascript:`, `vbscript:`, or `data:` after a start of string, whitespace, or one of `( [ " ' < > =` (so "metadata:" and "update data:" are not matched by the word-internal rule, while a bare "data:" at a token start is refused as a known false positive). Nothing is stripped or repaired silently. Stored text is plain text that every client renders as text; no HTML render path exists or is added.
 
-### Attribution (AC5)
+### Attribution and the lock (AC5)
 
-Attestation is required and has exactly two values. Composition is a pure domain function with a golden test; the server composes the stored fields and ignores any client-supplied source text.
+Attestation is required and has exactly two values. Composition is a pure domain function with golden tests, and the server composes the stored fields; any client-supplied source text is ignored.
 
 | Attestation | `sourceLabel` (max 120) | `sourceAttribution` (max 300) |
 | --- | --- | --- |
-| `own` | `My recipe` | `Imported from pasted data; the member confirmed this is their own recipe.` |
-| `permission` | member-entered source title, 1 to 120 (required) | `By {author}. Original: {url}. Permission: {note}.` with absent parts omitted; limits author 50, url 120, note 10 to 90 (required); fixed text and separators cannot exceed 300 in total |
+| `own` | `My recipe` | `Imported. Confirmed by the member as their own recipe.` |
+| `permission` | member-entered source title, 1 to 120 (required) | `Imported. By {author}. Original: {url}. Permission: {note}.` with absent parts omitted; author 1 to 50, url at most 120, note 10 to 80 (required) |
 
-The member sees the exact two strings in the preview and on the saved recipe detail ("Source: ..." line already exists). Edit creates a new version and carries both fields forward; copy already carries both. The member may edit or clear them in the recipe form like any field of their own private recipe (the product does not lock a user's own recipe); clearing is a user act and is recorded as R-016-2.
+Worst case length is exactly 10 (`Imported. `) + 55 (author part) + 132 (URL part) + 93 (note part: 12 + 80 + 1) = 290 characters, 10 under the 300 limit; a unit test builds the worst case and asserts it. Anything longer is refused, never truncated.
+
+**Attribution lock (answers packet item 5, "remains attached").** The leading `Imported.` marks provenance. In `recipes.update`, when the current version's `sourceAttribution` begins with `Imported.`, the new version must also have a non-empty `sourceLabel` and a `sourceAttribution` that begins with `Imported.`; otherwise the update is refused (`ATTRIBUTION_REQUIRED`) and nothing is written. The member can still correct the wording after the marker. `copy` carries both fields unchanged (already true). The lock does not stop a member from typing similar text into a new manual recipe; that residual is R-016-2.
 
 ### Authorization, state, and write path (AC6, AC8)
 
-`importPreview` and `importConfirm` run in the existing household-scoped procedure. Preview reads nothing about the household beyond the canonical ingredient catalog it needs for link hints, writes nothing, and keeps nothing. Confirm re-parses nothing from the client's preview: it receives the already-validated recipe content fields the member confirmed (title, servings, times, lines, steps) plus the attestation fields, runs the same shared validation as `recipes.create` (`recipeContentInput` and the domain amount parser), composes attribution server-side, and calls the same creation path, so the recipe limit, row security, and ingredient linking are unchanged. Both procedures are declared as mutations so that clients never cache, retry, refetch, or dedupe them (the `catalog.lookup` precedent); preview has no write path (static test). A best-effort in-process limit of 10 previews and 5 saves per minute per household answers a distinct "too many requests" error (single instance; the hosted limit is a known weakness, R-016-3).
+Both new procedures use `householdProcedure`, are declared as mutations (the `catalog.lookup` precedent, so clients never cache or retry them), and take strict inputs (`z.strictObject`, never `recipeContentInput`, so unknown keys such as `household`, `visibility`, `description`, `dietaryTags`, `equipment`, `sourceLabel`, `sourceAttribution`, `createdBy`, `copiedFrom`, `isPrototypeContent` are rejected, not stripped). Order: authentication and household resolution, then the rate limiter, then parsing.
+
+- `importPreview({ text, attestation, sourceTitle?, author?, url?, permissionNote?, title?, servings? })`: pure; reads nothing from the database and writes nothing; returns the preview or the refusal.
+- `importConfirm`: the same input. The server parses the text again with the same deterministic parser, applies only the member's edits and attestation fields (with the same hygiene), composes the attribution, and then calls the same creation path as `recipes.create` (recipe limit, row security, ingredient linking, and `recipeContentInput` validation unchanged). It never trusts content sent from a preview, because there is none: the second request body (up to 102,400 bytes) is held in memory only. The server is stateless between the two calls.
+- Rate limit: best-effort in the API package with an injectable clock, keyed by `householdId`, 10 previews and 5 saves per minute, after authentication and before parsing; answers `TOO_MANY_REQUESTS`. In process and per instance (R-016-3).
+- The duplicate-title warning is computed in the web client from the household's own recipe list that the page already loads; the server returns no title information.
 
 ### Acceptance criteria
 
-- AC1 (pasted JSON-LD only; no fetch). Given the feature, when used, then the only input is pasted text of at most the stated size; there is no URL field, no file control, no clipboard read on load or focus (paste is the browser's ordinary paste into a text area), and the module graph of the import code (domain parser, API procedures, web surface) contains no `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `navigator.clipboard`, `FileReader`, `DOMParser`, `innerHTML`, `dangerouslySetInnerHTML`, or HTML parser import (static test). Text starting with `<` is refused with the page-versus-data message, and no part of it is parsed as HTML.
-- AC2 (content boundary). Given a fixture containing every field in the map plus image, video, description, rating, review, comment, nutrition, `suitableForDiet`, keywords, publisher, and an unknown key carrying a sentinel, when previewed, then the preview contains only title, servings, times, ingredient lines, steps, and attribution; description is empty; dietary tags are empty; the sentinel and the unknown key name appear nowhere in the response, the preview, the saved row, or any log; the "not imported" note lists only allow-listed names and a count of others.
-- AC3 (limits and determinism). Given inputs at and one past each limit (raw size, depth 8 and 9, 2,000 and 2,001 nodes, 50 and 51 graph members, 60 and 61 ingredients, 40 and 41 steps, 1,000 and 1,001 characters per step, 2,000 and 2,001 characters per string, `__proto__` key, deeply nested array, huge repeated-key object), when parsed, then exactly the limit passes and one past is refused with the specific message, never a crash, never a hang (each case completes within a fixed time budget in the test), never a partial recipe; two runs on the same input return identical output (property test over generated inputs).
-- AC4 (hygiene). Given strings containing markup, script tags, event-handler text inside tags, `javascript:` or `data:` URLs, control characters, zero-width and bidi characters, and the five allowed entities, when previewed, then the markup, scheme, control, and invisible cases refuse the recipe naming the field only, the entity cases are decoded exactly as specified, and a decoded string that becomes markup-looking is refused; no stored or returned string contains `<` followed by a letter, `/`, `!`, or `?`; the web surface renders all of it as text (a component test with an attack string asserts no element is created from it).
-- AC5 (attribution). Given `own` and `permission` attestations, when saved, then `sourceLabel` and `sourceAttribution` equal the golden strings; `permission` with a missing or too-short source title or permission note, or an attestation not chosen, is refused by the server (and the Save control is disabled with an announced reason); client-supplied source text is ignored; the detail page shows the source line; edit and copy carry both fields forward (integration tests); a test fails if any recipe-text-bearing output surface (current: none beyond the recipe detail) drops the source line, and the composer is the single place the strings are built.
-- AC6 (preview first, explicit confirm). Given a successful preview, then nothing has been written (row counts for recipes, versions, ingredients, steps, pantry, shopping, cooking, and events are unchanged) until the member activates "Save recipe"; given a failed or abandoned preview, then nothing is written or kept; Save requires the attestation, a valid servings value, and the member's activation, and a second activation while in flight does nothing (single-flight).
-- AC7 (no mutation elsewhere). Given a successful save, then exactly one recipe, one version, its lines, and its steps are created; no pantry, shopping, cooking, purchase, equipment, preference, sharing, or event row changes (row-count test); there is no link or control on the import surface to any of those flows beyond ordinary navigation.
-- AC8 (authorization). Given an anonymous caller, an expired session, or a caller without a household, then both procedures are denied before any parsing; given two households, a saved recipe belongs only to the caller's household and is invisible to the other; a caller cannot set `household`, `visibility`, `curated`, `isPrototypeContent`, `createdBy`, or `copiedFrom` (the input schema does not accept them, unknown keys are rejected); the per-household limit answers "too many requests" with a tested window.
-- AC9 (no persistence or logging of raw input). Given any run, including every rejected input, then the raw text, the parsed preview, and rejected content are never written to a database, file, log, analytics event, error message, crash report, fixture, or screenshot by product code; server logs carry only a fixed event name, a duration, and a result code; tests spy on the logger and console and search all output, thrown errors, and tRPC error shapes for a sentinel planted in every field; error objects never carry the input; Playwright traces, videos, and screenshots stay off for the import specs and use only the synthetic fixture; the web surface keeps the pasted text in component state only (no localStorage, sessionStorage, IndexedDB, URL, cookie, or form autofill; `autocomplete="off"`, `spellCheck={false}`) and clears it on Save, Cancel, and unmount.
-- AC10 (states). The surface has tested empty (nothing pasted; Preview disabled with a reason), loading (Preview and Save in flight, controls disabled, status announced), error (each refusal reason in plain words with the field, the limit, and what to do; server error; too many requests), offline (the client's existing network-error state with the pasted text kept), signed-out, expired-session (pasted text and choices kept in memory for the retry), no-household, and permission-denied states. The preview warns, without blocking, when a non-archived private recipe with the same title exists in the household.
-- AC11 (no safety claim). Given any preview or saved imported recipe, then no text claims the recipe is safe, allergen-safe, nutritionally verified, or checked; the preview carries the fixed notice "Imported as written. Not checked for allergens, nutrition, or food safety." and the user-responsibility line "Only import a recipe you created or have permission to store."; dietary tags are empty; a text test searches the surface for forbidden claim words outside those fixed lines.
-- AC12 (zero cost and no new dependency). Given the final change, then no provider, account, credential, subscription, or external terms are referenced, no package enters the lockfile, no native module is added, `pnpm audit --prod` totals do not rise from the baseline recorded at Design, and the secret scan over changed paths is clean.
-- AC13 (no schema). Given the final change, then no migration file is added and number 0012 is unreserved.
-- AC14 (shared API and rules). Given the final change, then the procedures and their Zod types live in the shared API package, the parser, normalizer, limits, and attribution composer are in `packages/domain` with no duplicate in a client, the web client consumes only the typed API, and a type test in the mobile workspace imports the procedures' input and output types.
-- AC15 (accessibility). The paste area, attestation radio group, fields, Preview, Save, and every message are keyboard operable with accessible names and visible focus; errors are associated with their field and announced; status changes are announced politely; the preview is real lists; focus moves to the preview heading after Preview and to the first error on refusal; axe passes in light and dark at desktop and phone width; a manual check that no state relies on colour alone is recorded (screen-reader session may be Not run and is then reported as Not run).
-- AC16 (existing boundaries and curated set unchanged). Given the final change, then the 12 curated recipes, the curated seed test, and every existing confirmation (purchases, substitutions, pantry deductions, invitations, sharing) are unchanged, and imported recipes are `private` with `isPrototypeContent` false.
+- AC1 (pasted JSON-LD only; no fetch). Given the feature, then the only input is pasted text of at most 102,400 bytes: no URL field, no file control, no clipboard read on load or focus. A Vitest static test reads a named file list (`recipe-import.ts`, the two procedure files, the import page and its components, and their transitive relative imports inside the repo) and asserts zero matches of `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `navigator.clipboard`, `FileReader`, `DOMParser`, `innerHTML`, `dangerouslySetInnerHTML`, and any HTML-parser import; the web tRPC client file is the one explicitly listed exemption for `fetch`. A negative-control test plants each token in a fixture and asserts the scanner fires. Text starting with `<` is refused with the page-versus-data message id and nothing is parsed as HTML.
+- AC2 (content boundary). Given a fixture containing every mapped field plus image, video, description, rating, review, comment, nutrition, `suitableForDiet`, keywords, publisher, and an unknown key whose name and value are distinct sentinels, when previewed and saved, then the serialized response and the serialized rows of the recipe, version, ingredient, and step tables contain neither sentinel; description and dietary tags are empty; the "not imported" note lists only allow-listed names and a count of others.
+- AC3 (limits, counted not timed). Given inputs at and one past each limit (bytes, depth 10 and 11, 5,000 and 5,001 nodes, 50 and 51 graph members, 60 and 61 ingredients, 40 and 41 steps, 1,000 and 1,001 characters per step, 2,000 and 2,001 characters per string, `__proto__`, `constructor`, and `prototype` keys, `[[[[` repeated past stack depth, a huge repeated-key object, long runs of spaces and entity-like text for the scanners, multibyte text at the byte limit), when parsed, then exactly the limit passes and one past is refused with its own message id; the walk's node counter (exposed to tests) never exceeds limit plus one; there is never a crash or a partial recipe. A coarse per-case guard of 2 seconds exists only as a backstop, not as the assertion. Determinism is checked with a table-driven generator with a fixed seed (no new package): two runs give identical output.
+- AC4 (hygiene). Given strings containing markup, script tags, `javascript:` and `data:` at token starts, control and NUL characters, lone surrogates, every listed invisible character, and each allowed entity, then refusals name the field only, the entities decode exactly once (`&amp;#39;` becomes `&#39;`; `&amp;lt;` becomes `&lt;`), `&lt;b&gt;` stays literal, "metadata: x" is accepted, and the same hygiene applies to the member-typed fields and in `importConfirm` (hostile strings posted directly to confirm are refused). A component test mocks a response containing an angle-bracket string, asserts `container.querySelector("script,img,svg")` is null and `textContent` contains the literal string.
+- AC5 (attribution). Given `own` and `permission`, when saved, then both fields equal the golden strings including the worst case of 290 characters; a missing or too-short source title or note, an attestation not chosen, or any over-length part is refused by the server (and Save is disabled with an announced reason); client-supplied source text is ignored; the detail page shows the source line; `copy` carries both fields; `recipes.update` on an imported recipe is refused with `ATTRIBUTION_REQUIRED` when the label is blank or the marker is removed and succeeds when only the wording after the marker changes; a recipe without the marker is unaffected (existing tests pass unchanged). A static test enumerates the web files that read `sourceAttribution` and the recipe renderers and asserts each renders the source line or is on a documented allow-list; the composer is the only place the strings are built.
+- AC6 (preview first, explicit confirm). Given a successful preview, then no row has been written until "Save recipe" is activated; a shared `snapshotCounts` helper counts the recipe, version, ingredient, step, and equipment tables and the pantry, shopping, cooking, and event tables (names listed from the schema at Design) before and after; a failed or abandoned preview writes and keeps nothing; Save requires the attestation, valid servings, and activation; two rapid activations produce exactly one mutation call, the control is `aria-disabled` while in flight, and its label changes; a Save the server refuses (for example the recipe limit) leaves the counts unchanged and keeps the member's pasted text and choices in memory.
+- AC7 (no mutation elsewhere). Given a successful save, then exactly one recipe, one version, its ingredient lines, and its steps are created and the other counted tables are unchanged (the `snapshotCounts` helper, shared with AC6); the import surface has no control leading to pantry, shopping, cooking, purchase, or sharing flows beyond ordinary navigation.
+- AC8 (authorization and abuse). A table-driven test over {anonymous, expired session, no household, a member of a different household} for each procedure asserts the error code the existing `householdProcedure` returns for each case (taken from its existing tests), that the parser was never called (spy), and that counts are unchanged; forged keys are rejected by the strict schema (not ignored); a saved recipe belongs to the caller's household and is invisible to the other; with the injected clock, the 10th preview passes, the 11th is `TOO_MANY_REQUESTS`, a call after 60 seconds passes, the 5-save limit behaves the same, and one household's usage never throttles another.
+- AC9 (no persistence or logging of raw input). A sentinel planted in every accepted and rejected field, including a malformed-JSON case, must appear in none of: calls to the injected logger, any `console.*` call, the serialized tRPC error (message, data, cause, stack), properties of thrown errors, any database row after a refused preview or refused confirm, or any server log line; server logs carry only a fixed event name, a duration, and a result code. In the web client the pasted text lives in component state only (no `localStorage`, `sessionStorage`, IndexedDB, URL, or cookie; `autocomplete="off"`, `spellCheck={false}`) and is cleared on Save, Cancel, and unmount. A unit test reads `playwright.config` and the import spec and asserts trace, video, and screenshot are off for the import spec; the signed-out Playwright check never contains pasted text. Platform request logging, browser extensions, password managers, and the operating system's clipboard history are outside the product's control and are listed under residual risk.
+- AC10 (states). Each of the following has a test asserting a message id and role (`role="alert"` for errors, `role="status"` for progress): empty (Preview disabled with the reason attached through `aria-describedby`), loading (controls disabled, status announced), each refusal reason (asserted by message id, one id per cause, with the field and limit named), server error, too many requests, offline (simulated by a rejected fetch with a `TypeError`, pasted text kept), signed-out, expired session (text and choices kept in memory for retry), no household, and permission denied (defined as the authorization failure code of an authenticated member lacking access). The duplicate-title warning is client-side, non-blocking, matches case-insensitively among the household's own non-archived recipes, ignores archived ones, and can never reflect another household's titles.
+- AC11 (no safety claim). Any preview or saved imported recipe carries no claim of safety, allergen safety, nutrition, or being checked; the preview shows the fixed notice "Imported as written. Not checked for allergens, nutrition, or food safety." and the line "Only import a recipe you created or have permission to store."; dietary tags are empty; a text test searches the surface for forbidden claim words outside those two fixed lines.
+- AC12 (zero cost and no new dependency). The diff of `pnpm-lock.yaml` is empty; no native module is added; no provider, account, credential, or external terms are referenced; the secret scan over changed paths is clean; `pnpm audit --prod` is run and recorded for information only.
+- AC13 (no schema). The file-list diff of `packages/database/migrations` against `main` is empty and number 0012 is unreserved.
+- AC14 (shared API and rules). The procedures and Zod types live in the shared API package; the web import files import the parser, splitter, and composer only from `@smartpantry/domain`; a mobile-workspace type test asserts the procedures' input and output types with `expectTypeOf` and compiles under `tsc`.
+- AC15 (accessibility). Keyboard operation, accessible names, associated and announced errors, and focus order (focus moves to the preview heading, which has `tabIndex=-1`, after Preview, asserted through `document.activeElement`, and to the first error on refusal) are component tests; axe in jsdom covers structure and names only. Contrast, visible focus, phone-width layout, and "no state relies on colour alone" are manual or Playwright checks recorded as such; any that cannot be run signed in or with a screen reader is listed as Not run and never counted as passing.
+- AC16 (existing boundaries unchanged). The curated seed test and its 12 recipes, and the existing recipe, authorization, and confirmation tests, pass unchanged; imported recipes are `private` with `isPrototypeContent` false.
+- AC17 (hosted verification). At Gate 6 the workflow (preview, confirm, edit with the lock, copy, cross-household denial) runs through the real API code against hosted development on a temporary household using only the synthetic fixture, with exact before and after row counts, and no migration. Until then it is Not run.
 
 ### Threat and privacy analysis
 
 | Threat | Control | Evidence |
 | --- | --- | --- |
-| Stored XSS or markup injection through recipe text | Markup rejection, plain-text storage, no HTML render path, React text rendering | AC4, AC1 static test |
-| Script, `javascript:` or `data:` URL in the URL field | Scheme allow-list `http` and `https`; URL shown as text, never a link | AC4, AC5 |
-| Resource exhaustion (huge, deep, wide, repeated-key JSON) | Size check before parse; depth, node, array, string limits; iterative walk; fixed time budget tests; rate limit | AC3, AC8 |
-| Prototype pollution | Own-property reads only; refuse `__proto__`, `constructor`, `prototype` keys; no object merge | AC3 |
-| Server-side fetch (SSRF) or tracking pixels via fields | No fetch code path; URL never resolved; images never read | AC1, AC2 |
-| Leaking pasted content (logs, analytics, errors, storage) | Fixed-event logging, no input in errors, memory-only client state, no autofill | AC9 |
-| Rejected input retained | Preview keeps nothing; no persistence of raw input | AC6, AC9 |
-| Cross-household write or forged ownership | Household-scoped procedure; server composes provenance; strict input schema | AC8 |
-| Unverifiable rights claim | Attestation and permission note kept visible; content boundary excludes description, images; private only; stop rule | AC5, AC2, ADR 0006, R-016-1 |
+| Stored XSS or markup injection through recipe text | Markup rejection on every stored string including confirm, plain-text storage, no HTML render path | AC4, AC1 |
+| Script, `javascript:` or `data:` URL in the URL field or text | `http` and `https` only for URLs; token-start scheme refusal; URL shown as text | AC4, AC5 |
+| Resource exhaustion (huge, deep, wide, repeated-key JSON) | Byte check first, depth pre-scan, counted walk, field limits, rate limit | AC3, AC8 |
+| Prototype pollution | Own-property reads, refused `__proto__`, `constructor`, `prototype` keys, no merge | AC3 |
+| Parser error text leaking input | Fixed messages replace `SyntaxError` and `RangeError` text | AC3, AC9 |
+| Server-side fetch (SSRF) or tracking pixels via fields | No fetch path; URL never resolved; images never read | AC1, AC2 |
+| Leaking pasted content from product code | Fixed-event logging, no input in errors, memory-only client state, no autofill | AC9 |
+| Leaking pasted content from outside the product (hosting request capture, crash reporters, browser extensions, password managers, clipboard history) | Not controlled by the product; no new logging or reporter is added; documented honestly | R-016-7 |
+| Rejected input retained | Preview and confirm keep nothing; the server is stateless between them | AC6, AC9 |
+| Cross-household write or forged ownership | Household-scoped procedures, strict input schemas, server-composed provenance | AC8 |
+| Unverifiable rights claim | Attestation and permission note kept visible and locked; content boundary excludes description and images; private only; stop rule | AC5, AC2, ADR 0006, R-016-1 |
+| Long verbatim steps carrying expressive text | Not controlled by the product beyond limits (40 steps of at most 1,000 characters); borne by the attestation | R-016-1 |
+| Stored step text later used as input to an AI feature | Imported text is untrusted data; any future AI use must treat it so | R-016-8 |
+| Retention and deletion | Imported recipes follow the existing recipe archive rules and the retention item in `security-privacy.md` | R-016-9 |
+| No record of who attested and when | The attestation lives only in the attribution text; recorded as a limit | R-016-2 |
 | Misleading safety impression | Fixed notice; no dietary tags; no claims | AC11 |
-| Double submit creating duplicates | Single-flight Save; duplicate-title warning at preview | AC6, AC10, R-016-4 |
-| Silent alteration of directions | Over-limit refuses instead of truncating; nothing repaired silently | AC3, AC4 |
+| Double submit creating duplicates | Single-flight Save; client-side duplicate warning | AC6, AC10, R-016-4 |
+| Silent alteration of directions | Over-limit refuses; nothing repaired; app step-reference syntax refused | AC3, AC4 |
 | Provider, cost, or terms creep | No dependency, no network, no account | AC12 |
 
-Data collected: the pasted text exists in the browser's memory and in one request body; the saved recipe holds only the mapped fields and the two attribution strings. The pasted text contains no household data, but a member's own recipe can be personal; it is treated as private household data under existing row security.
+Data collected: the pasted text exists in browser memory and in two request bodies; the saved recipe holds only the mapped fields and the two attribution strings. A member's own recipe can be personal and is treated as private household data under existing row security.
 
 ### Decisions
 
 | ID | Decision | Default and status |
 | --- | --- | --- |
-| T016-D1 | Input format: Schema.org `Recipe` JSON-LD only; the product JSON template is deferred | Decided by the PM recommendation under the founder's delegation (packet item 3 allows "and/or ... selected during Specification"). Reason: one grammar, real-world data uses it, "My recipe" works with it |
-| T016-D2 | Description and headnote are not imported | Decided (packet item 4; they are the creative text the Office guidance flags) |
-| T016-D3 | Attribution lives in the existing `sourceLabel` and `sourceAttribution` text fields; no migration | Decided; revisited only if the limits (120, 300) cannot carry it, which is a stop |
+| T016-D1 | Input format: Schema.org `Recipe` JSON-LD only; the product JSON template is deferred | Decided by the PM recommendation under the founder's delegation (packet item 3 allows "and/or ... selected during Specification") |
+| T016-D2 | Description and headnote are not imported | Decided (packet item 4; the creative text the Office guidance flags) |
+| T016-D3 | Attribution lives in the existing `sourceLabel` and `sourceAttribution` text fields, with an `Imported.` marker; no migration | Decided; if the limits cannot carry it, stop |
 | T016-D4 | Over-limit or unsafe input refuses the whole recipe; nothing is truncated or repaired | Decided |
-| T016-D5 | The original URL is plain text, never a link | Decided (removes a click-through and scheme risk) |
-| T016-D6 | Web only in this task; mobile deferred, the typed API is mobile-ready | Decided; recorded as a deferral, not a gap (US-2.7 mobile evidence Not run) |
-| T016-D7 | Imported recipes are private; sharing them is a future decision | Decided (ADR 0006 consequences) |
-| T016-D8 | Preview and save are separate procedures; the server composes attribution | Decided |
+| T016-D5 | The original URL is plain text, never a link | Decided |
+| T016-D6 | Web only in this task; mobile deferred, the typed API is mobile-ready | Decided; US-2.7 stays "web only, mobile open" in `status.md`; mobile evidence Not run; the web-to-mobile parity goldens get an explicit exclusion for the import page at the web slice if that test enumerates routes (Design verifies) |
+| T016-D7 | Imported recipes are private; sharing them is a future decision | Decided (ADR 0006) |
+| T016-D8 | Preview and confirm are separate procedures; confirm re-parses the text; the server composes attribution | Decided |
+| T016-D9 | Imported attribution is locked against removal in `recipes.update` (packet item 5), by the `Imported.` marker | Decided by the PM seat's review as the faithful reading of "remains attached"; no migration |
 
-No open founder decision remains; the founder is informed of T016-D1 and T016-D6 in the PR.
+ADR 0006 ratifies the founder's packet (policy). The mechanics T016-D1 to D9 are the PM recommendation under the founder's delegation and are reported to the founder in the PR; none is a founder-only trigger. No open founder decision remains.
 
-### Test plan
+### Test plan and traceability map
 
-- Unit (`packages/domain`): parser shapes (object, array of one, `@graph`, zero, two), every field-map row, ISO duration forms, yield forms, instruction forms (string, list, `HowToStep`, `HowToSection`), every limit at and past, prototype keys, entity decoding, markup, scheme, control, invisible and bidi characters, golden attribution strings for both attestations and at maximum lengths, determinism property test, sentinel property test (ignored fields never appear), time-budget cases.
-- Integration (`packages/api` with the existing local test database): preview writes nothing; confirm creates exactly one private recipe, version, lines, steps; ingredient linking matches manual create; authorization (anonymous, expired session, no household, cross-household, forged fields); rate limit window; attribution carried by edit and copy; no logging of sentinels (logger and console spies, error shapes); static test of forbidden APIs and imports.
-- Component (`apps/web`): all states of AC10, single-flight, text-only rendering of an attack string, no storage use, axe light and dark desktop and phone width, keyboard and focus order, announcements.
-- End-to-end: Playwright signed-out checks (the route requires sign-in); a signed-in journey is Not run locally if it cannot be done with the existing seeded test identity and is reported as Not run, as in Tasks 013 and 014. Hosted verification (Gate 6) runs the workflow through the real API code against hosted development on a temporary household, with cleanup counts.
-- Mobile: type-only test of the shared procedure types (AC14); no screen.
+- Unit (`packages/domain/test/`): `recipe-import.hygiene.test.ts` (AC4), `recipe-import.split.test.ts` (ingredient-line goldens), `recipe-import.parse.test.ts` (shapes and field map, AC2), `recipe-import.limits.test.ts` (AC3), `recipe-import.attribution.test.ts` (AC5 goldens and worst case).
+- Integration (`packages/api/test/`): `recipe-import.test.ts` (AC5 lock, AC6, AC7, AC8 matrix and rate limit with an injected clock), `recipe-import.privacy.test.ts` (AC9 sentinels in logger, console, and error shapes), `recipe-import.static.test.ts` (AC1 scan with negative control, AC13, AC12 lockfile check).
+- Component (`apps/web/test/`): `recipe-import-ui.test.tsx` (AC4 rendering, AC6 single-flight, AC9 client state, AC10 states, AC11, AC15 structure and focus, axe).
+- End-to-end: Playwright signed-out check of the route (requires sign-in); the signed-in journey is Not run unless it can be done with the existing seeded identity.
+- Mobile: type-only test (AC14).
+- Hosted (Gate 6): AC17.
+- Every Not-run item (signed-in end-to-end, screen-reader session, mobile, contrast and phone-width checks, hosted verification before Gate 6) is listed in the delivery record with its reason and is never counted as passing.
 
 ### Slices
 
-W1: domain parser, normalizer, attribution composer, and tests (no API, no UI). A1: API procedures, rate limit, integration tests. W2: web surface, component and axe tests, Playwright signed-out check. Each slice is one reviewable change under the 500-line stop; slices merge only on a reviewed-green exact head.
+W1: hygiene, normalizer, `splitIngredientLine`, and tests. W2: the JSON-LD parser, limits, attribution composer, and tests. A1: API procedures, rate limiter, attribution lock, integration and static tests. U1: web surface, component tests, Playwright signed-out check, parity exclusion. Each is one reviewable change under the 500-line stop (W1 and W2 are separate for that reason); slices merge only on a reviewed-green exact head.
+
+## Review record (Gate 2, 2026-11-17)
+
+Three independent fresh-session reviews of the first draft, all PASS WITH CHANGES, no stop condition. Dispositions in this corrected record:
+
+- Technical Lead (16 findings): ingredient-line splitter added (W1); confirm re-parses the text and never trusts preview content; strict inputs and a dedicated confirm schema; scheme rule changed to token start; single-pass entity decoding with a double-decode test; markup, invisible, surrogate, and member-typed-field hygiene extended; node counting redefined to the selected Recipe with shallow graph handling and a 5,000 limit; depth pre-scan and fixed parser-error messages; `HowToSection` flattening, text-less steps refused, `{iN}` refused; duplicate-title warning moved to the client; type edge cases and the bytes limit fixed; rate-limiter placement and injectable clock; AC5 static check made concrete; W1 split to respect the 500-line stop.
+- QA/testability (19 findings): AC3 changed from time budgets to counted bounds with a seeded table-driven generator; AC1 static scope named with a negative control; AC9 given exact observation points and a malformed-JSON case; AC8 made a table-driven matrix with an injected clock; AC2 serialization check; AC4 double-decode and component-injection method; AC5 arithmetic recomputed (the first draft's note limit of 90 gave 300 plus the marker and is now 80, worst case 290); AC6 and AC7 shared `snapshotCounts` and single-flight observables; AC10 roles and message ids; AC12 gated on an empty lockfile diff; AC13 and AC16 concrete checks; AC15 and AC9 manual and config items split; AC17 added; traceability map added.
+- Portfolio PM seat (11 findings): attribution lock added (T016-D9) so packet item 5 is not weakened, with a recipe-export follow-up (F-016-1); confirm hygiene fixed; legal-gate citation and wording corrected in ADR 0006 and `open-questions.md`; step-length rights exposure and U.S.-only scope added to the risks; preview-read contradiction removed; threat table extended; mobile deferral governed (T016-D6, R-016-6); sibling docs updated (`phase-2-plan.md` Q-IMPORT, `open-questions.md`); ADR 0006 scope of ratification stated; ignored-value wording clarified; Gate 6 line added.
 
 ## Delivery record
 
 ```text
-- Gate: 2 Specification (drafted, reviews pending)
-- Roles held: Delivery Lead and Product/UX Designer by this session; Technical Lead, QA/testability, and Portfolio PM-seat reviewers are separate fresh sessions
+- Gate: 2 Specification (corrected after reviews; passes on merge of this record)
+- Roles held: Delivery Lead and Product/UX Designer by this session; Technical Lead, QA/testability, and Portfolio PM-seat reviewers were separate fresh sessions
 - Locks (migration number, API contract owner): migration none (0012 free, not reserved); API contract owner Task 016, claimed at Design
 - Migration class (A or B) and delegation: no migration planned. Not delegated: any hosted migration is a stop and goes to the founder
-- Decisions: T016-D1 to T016-D8 above; founder packet items 1 to 8
+- Decisions: T016-D1 to T016-D9; founder packet items 1 to 8
 - Gate log: see status.md
-- Traceability (AC -> evidence): filled at Implementation and QA
-- Findings: review findings and dispositions below once the reviews run
-- Hosted verification, browser record, and cleanup: Gate 6 required (API touched); not yet run (Not run)
-- Portfolio PM audit: pending
+- Traceability (AC -> evidence): the test-plan map above; the final matrix is filled at Implementation and QA
+- Findings: Review record above
+- Hosted verification, browser record, and cleanup: Gate 6 required (API touched); Not run
+- Portfolio PM audit: Gate 2 review recorded above; closure audit pending
 - CI: see status.md
 - Follow-ups and residual risks:
-  R-016-1 the attestation is unverifiable; the product cannot stop a user storing content they should not; mitigations are the content boundary, private-only storage, visible attribution, and ADR 0006.
-  R-016-2 a member can edit or clear the attribution of their own imported recipe; provenance is text, not a structured field, so a future sharing task must add a structured provenance field (migration) before any sharing of imported recipes.
-  R-016-3 the rate limit is in process and per instance; weak on a multi-instance host; acceptable for the hosted development stage.
-  R-016-4 a repeated Save across tabs can create duplicate recipes (archivable); no idempotency store without a migration.
-  R-016-5 the legal posture is a product policy, not a legal opinion; legal review remains a public-launch gate (open-questions, public launch item 2).
+  F-016-1 any recipe export or account export must carry the attribution text (precondition of that future task).
+  F-016-2 mobile import (backlog, after web evidence).
+  R-016-1 the attestation is unverifiable; the product cannot stop a member storing content they should not; imported steps are verbatim (up to 40 steps of 1,000 characters), so long narrative steps are the residual rights exposure, borne by the attestation; mitigations are the content boundary, private-only storage, visible and locked attribution, and ADR 0006.
+  R-016-2 provenance is text, not a structured field, and has no actor or time record; a member can still type similar text into a new manual recipe; a future sharing task must add a structured provenance field (its own migration) before any sharing of imported recipes.
+  R-016-3 the rate limit is in process and per instance.
+  R-016-4 a repeated Save across tabs can create duplicate recipes (archivable).
+  R-016-5 the legal posture is a product policy, based on U.S. guidance only (other jurisdictions are not assessed), not a legal opinion; legal review is a public-launch gate (`open-questions.md`).
   R-016-6 mobile import is deferred (T016-D6).
+  R-016-7 content outside the product's control (platform request capture, browser extensions, password managers, clipboard history) cannot be excluded.
+  R-016-8 stored imported text is untrusted input to any future AI feature.
+  R-016-9 retention and deletion follow existing recipe rules; no dedicated deletion path for imports.
 ```
 
 ## Claude implementation prompt
