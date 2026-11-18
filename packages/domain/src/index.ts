@@ -328,3 +328,4 @@ export {
   type ImportRefusal,
   type ImportRefusalId,
 } from "./recipe-import-select";
+export { parseRecipeImport, type ImportDraft, type ImportLine } from "./recipe-import";
