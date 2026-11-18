@@ -17,6 +17,13 @@ let ids: {
   cookB: string;
 };
 
+const importRecipe = {
+  "@type": "Recipe",
+  name: "Boundary porridge",
+  recipeYield: "2",
+  recipeIngredient: ["1 cup oats"],
+  recipeInstructions: ["Stir."],
+};
 const as = (authUserId: string) =>
   createCaller({ db: t.db, session: { status: "active", authUserId } });
 const withSession = (session: SessionState) => createCaller({ db: t.db, session });
@@ -158,6 +165,11 @@ const calls: Record<string, Call> = {
     }),
   "cooking.get": (c, i) => c.cooking.get({ id: i.cookB }),
   "cooking.undo": (c, i) => c.cooking.undo({ id: i.cookB }),
+  // Task 016: valid input, so the denial is decided by access and not by validation.
+  "recipes.importPreview": (c) =>
+    c.recipes.importPreview({ text: JSON.stringify(importRecipe), attestation: "own" }),
+  "recipes.importConfirm": (c) =>
+    c.recipes.importConfirm({ text: JSON.stringify(importRecipe), attestation: "own" }),
   "equipment.types": (c) => c.equipment.types(),
   "equipment.list": (c) => c.equipment.list(),
   "equipment.set": (c) => c.equipment.set({ typeId: "oven", state: "unavailable" }),

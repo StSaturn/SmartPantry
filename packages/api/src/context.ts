@@ -16,6 +16,11 @@ export interface Context {
    * Task 011 barcode lookup wiring. Optional: when absent (or when `adapter` is null, for example no
    * key is configured) every lookup returns "unavailable". Existing callers are unaffected.
    */
+  /** Task 016 recipe import test seam: an injected clock and limits. Absent in production. */
+  recipeImport?: {
+    now?: () => Date;
+    limits?: Partial<{ previewsPerMinute: number; savesPerMinute: number }>;
+  };
   catalog?: {
     adapter: CatalogAdapter | null;
     registry?: ProviderRegistry;

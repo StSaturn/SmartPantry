@@ -23,8 +23,8 @@ export type ImportAttestation =
   | {
       kind: "permission";
       sourceTitle: string;
-      author?: string | null;
-      url?: string | null;
+      author?: string | null | undefined;
+      url?: string | null | undefined;
       permissionNote: string;
     };
 

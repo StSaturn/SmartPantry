@@ -19,6 +19,7 @@ import {
 import { assertFound } from "./authz";
 import { createPrivate, fail, prepareLines, writeVersion, type Content } from "./recipe-write";
 import { loadHouseholdEquipment, loadRequirements } from "./equipment";
+import { recipeImportProcedures } from "./recipe-import";
 import { householdProcedure, router } from "./trpc";
 import {
   byIdInput,
@@ -147,6 +148,7 @@ async function nextVersionNumber(tx: Db, recipeId: string): Promise<number> {
 }
 
 export const recipesRouter = router({
+  ...recipeImportProcedures,
   list: householdProcedure.input(listRecipesInput).query(async ({ ctx, input }) => {
     const visible =
       input.scope === "curated"
