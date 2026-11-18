@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
+import { TRPCClientError } from "@trpc/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.hoisted(() => vi.fn());
@@ -28,6 +29,10 @@ vi.mock("@/lib/trpc-client", async () => {
 
 import { RecipeImport } from "@/components/recipe-import";
 
+const apiError = (code: string, message: string) =>
+  new TRPCClientError(message, {
+    result: { error: { message, code: 0, data: { code, httpStatus: 0 } } } as never,
+  });
 const draft = {
   title: "Pancakes",
   servings: 4,
@@ -119,5 +124,136 @@ describe("RecipeImport", () => {
       "aria-disabled",
       "false",
     );
+  });
+
+  it("does not carry one recipe's title and servings into the next paste", async () => {
+    const user = userEvent.setup();
+    render(<RecipeImport />);
+    await paste(user);
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    await screen.findByRole("heading", { name: "Preview" });
+    fireEvent.change(screen.getByLabelText("Recipe data"), { target: { value: "{}" } });
+    expect(screen.getByLabelText("Title")).toHaveValue("");
+    expect(screen.getByLabelText("Servings")).toHaveValue("");
+  });
+
+  it("blocks Save when anything changed since the preview, or servings are not usable", async () => {
+    const user = userEvent.setup();
+    render(<RecipeImport />);
+    await paste(user);
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    await screen.findByRole("heading", { name: "Preview" });
+    fireEvent.change(screen.getByLabelText("Servings"), { target: { value: "2.5" } });
+    const save = screen.getByRole("button", { name: "Save recipe" });
+    expect(save).toHaveAccessibleDescription(/whole number from 1 to 100/);
+    fireEvent.change(screen.getByLabelText("Servings"), { target: { value: "4" } });
+    fireEvent.change(screen.getByLabelText("Recipe data"), { target: { value: '{"x":1}' } });
+    expect(save).toHaveAccessibleDescription(/Preview again/);
+    await user.click(save);
+    expect(api.recipes.importConfirm.mutate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a web page", apiError("BAD_REQUEST", "NOT_DATA_PAGE"), /looks like a web page/],
+    [
+      "a field problem",
+      apiError("BAD_REQUEST", "HYGIENE_MARKUP:ingredient:3"),
+      /web page code.*\(Ingredient 3\)/,
+    ],
+    ["too many tries", apiError("TOO_MANY_REQUESTS", "TOO_MANY_REQUESTS"), /Too many tries/],
+    [
+      "the source note lock",
+      apiError("BAD_REQUEST", "ATTRIBUTION_REQUIRED"),
+      /source note has to stay/,
+    ],
+    ["an expired session", apiError("UNAUTHORIZED", "SESSION_EXPIRED"), /session expired/],
+    ["being signed out", apiError("UNAUTHORIZED", "SIGNED_OUT"), /signed out/],
+    ["no household", apiError("FORBIDDEN", "NO_HOUSEHOLD"), /do not have access/],
+    ["being offline", new TypeError("fetch failed"), /Could not reach the server/],
+    [
+      "an odd server message",
+      apiError("BAD_REQUEST", '[{"code":"unrecognized_keys"}]'),
+      /Check the value/,
+    ],
+  ])("explains %s and keeps the pasted text for a retry", async (_name, failure, words) => {
+    const user = userEvent.setup();
+    api.recipes.importPreview.mutate.mockRejectedValueOnce(failure);
+    render(<RecipeImport />);
+    await paste(user);
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(words);
+    expect(screen.getByLabelText("Recipe data")).toHaveValue('{"@type":"Recipe"}');
+    api.recipes.importPreview.mutate.mockResolvedValueOnce(previewOk);
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(await screen.findByRole("heading", { name: "Preview" })).toBeInTheDocument();
+  });
+
+  it("keeps the text and the preview when Save is refused", async () => {
+    const user = userEvent.setup();
+    api.recipes.importConfirm.mutate.mockRejectedValueOnce(
+      apiError("BAD_REQUEST", "LIST_LIMIT_REACHED"),
+    );
+    render(<RecipeImport />);
+    await paste(user);
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    await user.click(await screen.findByRole("button", { name: "Save recipe" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/reached the limit/);
+    expect(screen.getByLabelText("Recipe data")).toHaveValue('{"@type":"Recipe"}');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("shows hostile text as text and creates no elements from it", async () => {
+    const user = userEvent.setup();
+    const attack = '<img src=x onerror="alert(1)"><script>alert(2)</script>';
+    api.recipes.importPreview.mutate.mockResolvedValueOnce({
+      ...previewOk,
+      draft: { ...draft, steps: [attack], lines: [{ amount: "", name: attack, amountRead: true }] },
+    });
+    const { container } = render(<RecipeImport />);
+    await paste(user);
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    await screen.findByRole("heading", { name: "Preview" });
+    expect(container.querySelector("script,img,svg")).toBeNull();
+    expect(container.textContent).toContain(attack);
+  });
+
+  it("warns, without blocking, about a recipe with the same title (case-insensitive, own list only)", async () => {
+    const user = userEvent.setup();
+    api.recipes.list.query.mockResolvedValue([{ title: "PANCAKES" }]);
+    render(<RecipeImport />);
+    await paste(user);
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(await screen.findByText(/already have a recipe with this title/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save recipe" })).toHaveAttribute(
+      "aria-disabled",
+      "false",
+    );
+  });
+
+  it("uses no browser storage and sets no cookie, and claims nothing outside the fixed lines", async () => {
+    const user = userEvent.setup();
+    const set = vi.spyOn(Storage.prototype, "setItem");
+    const cookie = vi.spyOn(document, "cookie", "set");
+    const { container } = render(<RecipeImport />);
+    await paste(user);
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    await screen.findByRole("heading", { name: "Preview" });
+    expect(set).not.toHaveBeenCalled();
+    expect(cookie).not.toHaveBeenCalled();
+    const visible = (container.textContent ?? "")
+      .replace("Imported as written. Not checked for allergens, nutrition, or food safety.", "")
+      .replace("Only import a recipe you created or have permission to store.", "")
+      .replace("Not imported: photos, reviews, 2 other fields.", "")
+      .toLowerCase();
+    for (const word of [
+      "safe",
+      "allergen-free",
+      "allergen-friendly",
+      "guarantee",
+      "verified",
+      "gluten-free",
+    ]) {
+      expect(visible).not.toContain(word);
+    }
   });
 });
