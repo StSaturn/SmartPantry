@@ -22,8 +22,8 @@ const IGNORED_LABELS: Readonly<Record<string, string>> = {
   aggregateRating: "ratings",
   review: "reviews",
   comment: "comments",
-  nutrition: "nutrition",
-  suitableForDiet: "diet claims",
+  nutrition: "nutrition facts",
+  suitableForDiet: "diet labels",
   keywords: "keywords",
   recipeCategory: "categories",
   recipeCuisine: "cuisine",
@@ -58,7 +58,6 @@ export function RecipeImport() {
       .catch(() => undefined);
     return () => {
       live = false;
-      setText("");
     };
   }, []);
 
@@ -71,7 +70,7 @@ export function RecipeImport() {
     ...(attestation === "permission"
       ? { sourceTitle, author, url: url.trim(), permissionNote: note }
       : {}),
-    ...(title.trim() ? { title } : {}),
+    ...(title.trim() ? { title: title.trim() } : {}),
     servings: servingsOk ? Number(servings) : null,
   });
 
@@ -98,14 +97,16 @@ export function RecipeImport() {
     try {
       if (kind === "preview") {
         const p = await api.recipes.importPreview.mutate(payload());
+        // Prefill author and address from the data, and key the preview on the values after prefill.
+        const nextAuthor =
+          attestation === "permission" && !author ? (p.draft.author ?? "") : author;
+        const nextUrl = attestation === "permission" && !url ? (p.draft.url ?? "") : url;
         setPreview(p);
-        setPreviewKey(key);
-        if (!title) setTitle(p.draft.title);
+        setPreviewKey(JSON.stringify([text, attestation, sourceTitle, nextAuthor, nextUrl, note]));
+        setAuthor(nextAuthor);
+        setUrl(nextUrl);
+        setTitle(title || p.draft.title);
         if (!servings && p.draft.servings !== null) setServings(String(p.draft.servings));
-        if (attestation === "permission") {
-          if (!author && p.draft.author) setAuthor(p.draft.author);
-          if (!url && p.draft.url) setUrl(p.draft.url);
-        }
         setTimeout(() => heading.current?.focus(), 0);
       } else {
         const saved = await api.recipes.importConfirm.mutate(payload());
@@ -139,7 +140,11 @@ export function RecipeImport() {
           autoComplete="off"
           spellCheck={false}
           aria-describedby={`${id}-hint`}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            setTitle("");
+            setServings("");
+          }}
         />
       </div>
 
@@ -219,7 +224,7 @@ export function RecipeImport() {
       <p role="status">
         {busy === "preview" ? "Reading the recipe…" : busy === "save" ? "Saving…" : ""}
       </p>
-      <div ref={alertBox} tabIndex={-1} aria-live="assertive">
+      <div ref={alertBox} tabIndex={-1}>
         {error ? <ErrorMessage error={error} /> : null}
       </div>
 
@@ -235,6 +240,7 @@ export function RecipeImport() {
               id={`${id}-title`}
               type="text"
               maxLength={120}
+              autoComplete="off"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
@@ -250,8 +256,10 @@ export function RecipeImport() {
               id={`${id}-servings`}
               type="text"
               inputMode="numeric"
+              autoComplete="off"
               value={servings}
-              aria-invalid={!servingsOk}
+              aria-invalid={servings !== "" && !servingsOk}
+              aria-describedby={saveReason ? `${id}-swhy` : undefined}
               onChange={(e) => setServings(e.target.value)}
             />
           </div>

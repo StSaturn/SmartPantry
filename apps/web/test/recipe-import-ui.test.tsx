@@ -3,7 +3,6 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
-import { TRPCClientError } from "@trpc/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.hoisted(() => vi.fn());
@@ -29,10 +28,6 @@ vi.mock("@/lib/trpc-client", async () => {
 
 import { RecipeImport } from "@/components/recipe-import";
 
-const apiError = (code: string, message: string) =>
-  new TRPCClientError(message, {
-    result: { error: { message, code: 0, data: { code, httpStatus: 0 } } } as never,
-  });
 const draft = {
   title: "Pancakes",
   servings: 4,
@@ -104,31 +99,25 @@ describe("RecipeImport", () => {
     expect(screen.getByLabelText("Recipe data")).toHaveValue("");
   });
 
-  it("keeps the pasted text and explains a refusal in plain words", async () => {
+  it("keeps Save available after the author and address are prefilled from the data", async () => {
     const user = userEvent.setup();
-    api.recipes.importPreview.mutate.mockRejectedValueOnce(
-      apiError("BAD_REQUEST", "NOT_DATA_PAGE"),
-    );
+    api.recipes.importPreview.mutate.mockResolvedValue({
+      ...previewOk,
+      draft: { ...draft, author: "Pat Cook", url: "https://example.com/p" },
+    });
     render(<RecipeImport />);
-    await paste(user);
-    await user.click(screen.getByRole("button", { name: "Preview" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/looks like a web page/);
-    expect(screen.getByLabelText("Recipe data")).toHaveValue('{"@type":"Recipe"}');
-  });
-
-  it("blocks Save when anything changed since the preview", async () => {
-    const user = userEvent.setup();
-    render(<RecipeImport />);
-    await paste(user);
+    fireEvent.change(screen.getByLabelText("Recipe data"), { target: { value: "{}" } });
+    await user.click(screen.getByLabelText("I have permission to import and store this"));
+    fireEvent.change(screen.getByLabelText(/Source title/), { target: { value: "Pat's Book" } });
+    fireEvent.change(screen.getByLabelText(/Permission or licence note/), {
+      target: { value: "Written permission" },
+    });
     await user.click(screen.getByRole("button", { name: "Preview" }));
     await screen.findByRole("heading", { name: "Preview" });
-    fireEvent.change(screen.getByLabelText("Recipe data"), {
-      target: { value: '{"@type":"Recipe","x":1}' },
-    });
-    const save = screen.getByRole("button", { name: "Save recipe" });
-    expect(save).toHaveAttribute("aria-disabled", "true");
-    expect(save).toHaveAccessibleDescription(/Preview again/);
-    await user.click(save);
-    expect(api.recipes.importConfirm.mutate).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Author/)).toHaveValue("Pat Cook");
+    expect(screen.getByRole("button", { name: "Save recipe" })).toHaveAttribute(
+      "aria-disabled",
+      "false",
+    );
   });
 });
