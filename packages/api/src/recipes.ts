@@ -1,9 +1,6 @@
-import { TRPCError } from "@trpc/server";
-import { and, asc, count, desc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
 import {
-  ingredients,
   preferenceProfiles,
-  recipeEquipment,
   recipeIngredients,
   recipeSteps,
   recipeVersions,
@@ -13,29 +10,23 @@ import {
 import {
   EQUIPMENT_TYPE_IDS,
   equipmentName,
-  matchIngredient,
-  normalizeRecipeAmount,
+  hasImportMarker,
   normalizeRequirements,
-  parseRecipeAmount,
   type EquipmentRequirement,
-  type IngredientRef,
   type MeasurementSystem,
   type RecipeDietaryTag,
 } from "@smartpantry/domain";
 import { assertFound } from "./authz";
+import { createPrivate, fail, prepareLines, writeVersion, type Content } from "./recipe-write";
 import { loadHouseholdEquipment, loadRequirements } from "./equipment";
 import { householdProcedure, router } from "./trpc";
 import {
-  MAX_PRIVATE_RECIPES,
   byIdInput,
   getRecipeInput,
   listRecipesInput,
   recipeContentInput,
   updateRecipeInput,
 } from "./validation";
-import type { z } from "zod";
-
-type Content = z.output<typeof recipeContentInput>;
 
 /** Normalised requirements from user input (required wins, catalog order); specific codes on refusal. */
 function requirementsFrom(input: readonly EquipmentRequirement[]): EquipmentRequirement[] {
@@ -49,10 +40,6 @@ const requirementKey = (list: readonly EquipmentRequirement[]) =>
       .map((x) => [x.typeId, x.requirement])
       .sort((a, b) => (a[0]! < b[0]! ? -1 : a[0]! > b[0]! ? 1 : 0)),
   );
-type Access = { householdId: string; profileId: string };
-
-const fail = (code: TRPCError["code"], message: string) => new TRPCError({ code, message });
-
 export interface RecipeSummary {
   id: string;
   visibility: "private" | "curated";
@@ -87,96 +74,6 @@ function canonical(c: Content, ingredientIds: readonly (string | null)[]) {
     ]),
     r: c.steps,
   });
-}
-
-async function loadIngredientCatalog(tx: Db): Promise<IngredientRef[]> {
-  const rows = await tx.select().from(ingredients).orderBy(ingredients.name);
-  return rows.map((r) => ({ id: r.id, name: r.name, category: r.category, aliases: r.aliases }));
-}
-
-/** Parses every amount (rejecting ambiguous or invalid ones) and resolves ingredient links. */
-async function prepareLines(tx: Db, content: Content) {
-  const catalog = await loadIngredientCatalog(tx);
-  return content.ingredients.map((line, index) => {
-    const parsed = parseRecipeAmount(line.amount);
-    if (!parsed.ok) throw fail("BAD_REQUEST", `AMOUNT_${parsed.error.toUpperCase()}:${index + 1}`);
-    let ingredientId: string | null = null;
-    if (line.ingredientId === undefined) {
-      ingredientId = matchIngredient(line.name, catalog).exact?.id ?? null;
-    } else if (line.ingredientId !== null) {
-      if (!catalog.some((c) => c.id === line.ingredientId))
-        throw fail("BAD_REQUEST", "UNKNOWN_INGREDIENT");
-      ingredientId = line.ingredientId;
-    }
-    const a = parsed.value;
-    const norm = normalizeRecipeAmount(a);
-    return {
-      position: index + 1,
-      amountText: line.amount,
-      amountKind: a.kind,
-      amountLow: a.low,
-      amountHigh: a.high,
-      amountUnit: a.unit,
-      unitWord: a.unitWord,
-      amountApproximate: a.approximate,
-      normalizedLow: norm.low,
-      normalizedHigh: norm.high,
-      normalizedUnit: norm.unit as "g" | "ml" | "each" | null,
-      name: line.name,
-      preparation: line.preparation && line.preparation !== "" ? line.preparation : null,
-      ingredientId,
-    };
-  });
-}
-
-/** Inserts a new immutable version and points the recipe at it. */
-async function writeVersion(
-  tx: Db,
-  access: Access,
-  recipeId: string,
-  versionNumber: number,
-  content: Content,
-  requirements: readonly EquipmentRequirement[] = [],
-): Promise<void> {
-  const lines = await prepareLines(tx, content);
-  const [version] = await tx
-    .insert(recipeVersions)
-    .values({
-      recipeId,
-      versionNumber,
-      title: content.title,
-      description: content.description || null,
-      baseServings: content.baseServings,
-      prepMinutes: content.prepMinutes ?? null,
-      cookMinutes: content.cookMinutes ?? null,
-      toolsNote: content.toolsNote || null,
-      sourceLabel: content.sourceLabel || null,
-      sourceAttribution: content.sourceAttribution || null,
-      dietaryTags: [...new Set(content.dietaryTags)],
-      isPrototypeContent: false,
-      createdBy: access.profileId,
-    })
-    .returning({ id: recipeVersions.id });
-  const versionId = assertFound(version).id;
-  await tx.insert(recipeIngredients).values(lines.map((l) => ({ ...l, versionId })));
-  await tx
-    .insert(recipeSteps)
-    .values(content.steps.map((instruction, i) => ({ versionId, position: i + 1, instruction })));
-  // Requirements belong to this version (immutable like its lines); they are user data, so a copy
-  // of a curated recipe does not carry the curated "unreviewed" provenance.
-  if (requirements.length > 0)
-    await tx.insert(recipeEquipment).values(
-      requirements.map((r) => ({
-        versionId,
-        equipmentTypeId: r.typeId,
-        requirement: r.requirement,
-        source: "user" as const,
-      })),
-    );
-  await tx
-    .update(recipes)
-    .set({ currentVersionId: versionId, updatedAt: new Date() })
-    .where(eq(recipes.id, recipeId));
 }
 
 /** Loads a recipe the caller may read: curated, or private in their own household. */
@@ -247,32 +144,6 @@ async function nextVersionNumber(tx: Db, recipeId: string): Promise<number> {
     .orderBy(desc(recipeVersions.versionNumber))
     .limit(1);
   return (latest?.n ?? 0) + 1;
-}
-
-async function createPrivate(
-  tx: Db,
-  access: Access,
-  content: Content,
-  copiedFrom: string | null,
-  requirements: readonly EquipmentRequirement[] = [],
-) {
-  const [{ n } = { n: 0 }] = await tx
-    .select({ n: count() })
-    .from(recipes)
-    .where(and(eq(recipes.householdId, access.householdId), eq(recipes.visibility, "private")));
-  if (n >= MAX_PRIVATE_RECIPES) throw fail("BAD_REQUEST", "LIST_LIMIT_REACHED");
-  const [row] = await tx
-    .insert(recipes)
-    .values({
-      visibility: "private",
-      householdId: access.householdId,
-      createdBy: access.profileId,
-      copiedFromRecipeId: copiedFrom,
-    })
-    .returning({ id: recipes.id });
-  const id = assertFound(row).id;
-  await writeVersion(tx, access, id, 1, content, requirements);
-  return { id, versionNumber: 1 };
 }
 
 export const recipesRouter = router({
@@ -415,6 +286,13 @@ export const recipesRouter = router({
     const wanted = equipment === undefined ? undefined : requirementsFrom(equipment);
     if (recipe.archivedAt !== null) throw fail("CONFLICT", "ARCHIVED");
     const current = await loadContent(ctx.tx, assertFound(recipe.currentVersionId ?? undefined));
+    // An imported recipe keeps its source note (Task 016): the label stays and the marker stays first.
+    if (
+      hasImportMarker(current.version.sourceAttribution) &&
+      ((content.sourceLabel ?? "").trim() === "" || !hasImportMarker(content.sourceAttribution))
+    ) {
+      throw fail("BAD_REQUEST", "ATTRIBUTION_REQUIRED");
+    }
     // Re-saving identical content creates nothing.
     const incoming = (await prepareLines(ctx.tx, content as Content)).map((l) => l.ingredientId);
     const stored = current.lines.map((l) => l.ingredientId);
