@@ -332,6 +332,12 @@ Slice W2c merged as PR #85 (`e7b0d327eefe690f0476dd66e57cb8ca34c98ca5`; PR check
 
 `packages/domain/src/recipe-import-wording.ts` exports `IMPORT_WORDING` (one plain sentence for each of the 39 refusal and API ids, a total `Record` so a new id without wording fails to compile), `describeImportRefusal` (adds a member label and position, and the limit for a too-long value), and the fixed notices `IMPORT_NOTICE` and `IMPORT_RESPONSIBILITY`. `packages/domain/test/recipe-import.wording.test.ts`: 5 tests (no input or safety claim, coverage, labels and limits, braces only where the sentence names the syntax, the fixed notices). The domain work for Task 016 is complete with this slice; the next slices are the API (A1a, A1b) and the web (U1a, U1b).
 
+### Slice A1a: write-helper extraction and the attribution lock (2026-11-18)
+
+Slice W2d merged as PR #86 (`5a87fcce21c355e7516116edc128e1f6a54cbfed`; PR check `verify` success at exact head `1c1d628533c752ae67e24c0cb7c0d7bc7ea75a8c`). Main run 44351191660 for the W2c merge `e7b0d32` succeeded.
+
+`packages/api/src/recipe-write.ts` now holds `prepareLines`, `writeVersion`, `createPrivate` (with the `Content` and `Access` types and `fail`), moved unchanged out of `recipes.ts` (behavior-identical; the existing recipe tests pass unchanged). `recipes.update` gained the Design guard, placed after the `ARCHIVED` check and after the current version is loaded, before any write: when the current version's attribution starts with the marker, a blank, null, or omitted label, or an attribution without the marker first, is refused with `BAD_REQUEST` / `ATTRIBUTION_REQUIRED`. `packages/api/test/recipe-import-lock.test.ts`: 14 tests (nine refusal forms each leaving the recipe at version 1, wording-only changes as version 2, the lock on later versions, an unmarked recipe unaffected, copy carries and is locked, an archived recipe reports `ARCHIVED` first). Local: `pnpm check` passes; `pnpm test` passes for domain (729), database (171), api (559 and 1 skipped), web (342).
+
 ## Review record (Gate 2, 2026-11-17)
 
 Three independent fresh-session reviews of the first draft, all PASS WITH CHANGES, no stop condition. Dispositions in this corrected record:
