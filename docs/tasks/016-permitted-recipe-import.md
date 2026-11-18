@@ -294,6 +294,14 @@ No change. The Design adds mechanics only; the policy stays as the founder's pac
 
 W1 and W2 are separate changes. The first code slice records the `pnpm audit --prod` output for information. Each slice stays under 500 added lines or stops. The `recipes.update` guard ships with A1 and the existing recipe tests must pass unchanged.
 
+## Implementation record
+
+Gate 3 Design/Architecture PASSED on merge of PR #80 (`aad428c98da2d74cd7140a8628160d002306eec2`; PR check `verify` success at exact head `b4b9f24a556b1a5c5f8581a8080b322d609b21ff`; QA testability and Technical Lead reviews applied). Main run for `aad428c` is recorded in `status.md`.
+
+### Slice W1: hygiene and normalizer (2026-11-18)
+
+`packages/domain/src/recipe-import-text.ts` exports `normalizeImportText` (NFC, single-pass entity decode of the five named entities, NBSP, whitespace collapse, trim; refusals `HYGIENE_CONTROL`, `HYGIENE_SURROGATE`, `HYGIENE_INVISIBLE`, `HYGIENE_MARKUP`, `HYGIENE_SCHEME`; refusals carry an id only, never input). `packages/domain/test/recipe-import.hygiene.test.ts`: 37 tests (normalization, no double decode, `&lt;`/`&gt;` literal, 28 refusal cases, token-start scheme rule, no input in refusals, 100,000-space and 25,000-entity runs). Local: `pnpm check` passes, domain suite 25 files and 637 tests pass. Tooling note for later slices: the characters in the invisible set are built from code points, not escape sequences, so the source holds no invisible characters.
+
 ## Review record (Gate 2, 2026-11-17)
 
 Three independent fresh-session reviews of the first draft, all PASS WITH CHANGES, no stop condition. Dispositions in this corrected record:
