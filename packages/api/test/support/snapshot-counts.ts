@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import type { TestDb } from "@smartpantry/database/testing";
 
 /** Tables whose row counts an import must leave alone (or change only for the new recipe). */
@@ -20,7 +21,7 @@ export const COUNTED_TABLES = [
   "preference_profiles",
 ] as const;
 
-/** Tables that are shared reference data or identity, deliberately not counted (guarded in A1c). */
+/** Tables that are shared reference data or identity, deliberately not counted. */
 export const UNCOUNTED_TABLES = [
   "catalog_budget_hours",
   "catalog_household_hours",
@@ -42,4 +43,15 @@ export async function snapshotCounts(t: TestDb): Promise<Counts> {
     out[table] = Number(r.rows[0]?.n ?? 0);
   }
   return out;
+}
+
+/** Fails when the schema gains a table that is in neither list. */
+export async function expectNoUnlistedTables(t: TestDb): Promise<void> {
+  const r = await t.pg.query<{ table_name: string }>(
+    "select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'",
+  );
+  const known = new Set<string>([...COUNTED_TABLES, ...UNCOUNTED_TABLES]);
+  const unlisted = r.rows.map((x) => x.table_name).filter((n) => !known.has(n));
+  expect(unlisted).toEqual([]);
+  expect(COUNTED_TABLES.length).toBeGreaterThan(0);
 }
