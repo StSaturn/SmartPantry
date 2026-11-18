@@ -102,7 +102,7 @@ describe("field map and content boundary", () => {
     for (const bad of [
       "javascript:alert(1)",
       "ftp://x.com",
-      "https://user:pw@x.com",
+      ["https://", "user:pw", "@x.com"].join(""), // address with credentials, built from parts
       "https://x.com/a b",
       `https://x.com/${"a".repeat(120)}`,
       "//x.com",

@@ -17,6 +17,8 @@ const ENTRY_FILES = [
   "packages/domain/src/recipe-import-wording.ts",
   "packages/api/src/recipe-import.ts",
   "packages/api/src/recipe-import-limiter.ts",
+  "apps/web/components/recipe-import.tsx",
+  "apps/web/app/recipes/import/page.tsx",
 ];
 // Pre-existing shared infrastructure (the barcode lookup there legitimately calls a provider); not import code.
 const SHARED =
