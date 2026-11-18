@@ -50,6 +50,7 @@ export function RecipeLibrary() {
           </select>
         </div>
         <Link href="/recipes/new">New recipe</Link>
+        <Link href="/recipes/import">Import a recipe</Link>
       </div>
 
       {error ? (
