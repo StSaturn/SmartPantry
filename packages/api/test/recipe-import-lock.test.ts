@@ -92,6 +92,21 @@ describe("attribution lock on imported recipes", () => {
     ).toMatchObject({ changed: true });
   });
 
+  it("lets an unchanged re-save and an equipment-only change through", async () => {
+    const { id } = await as(a).recipes.create(content());
+    expect(await as(a).recipes.update({ id, ...content() })).toMatchObject({
+      changed: false,
+      versionNumber: 1,
+    });
+    const withEquipment = await as(a).recipes.update({
+      id,
+      ...content({ equipment: [{ typeId: "oven", requirement: "required" }] }),
+    });
+    expect(withEquipment).toMatchObject({ changed: true, versionNumber: 2 });
+    const after = await as(a).recipes.get({ id });
+    expect(after.sourceAttribution).toBe("Imported. Confirmed by the member as their own recipe.");
+  });
+
   it("travels with a copy, and the copy is locked too", async () => {
     const { id } = await as(a).recipes.create(content());
     const copy = await as(a).recipes.copy({ id });
