@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { IMPORT_LIMITS, selectImportRecipe, type ImportOptions, type ImportRefusal } from "../src";
 
 const recipe = (over: Record<string, unknown> = {}) => ({
@@ -42,7 +42,14 @@ describe("shapes", () => {
     expect(refusal([recipe(), recipe()]).id).toBe("MANY_RECIPES");
     expect(refusal({ "@graph": [recipe(), recipe()] }).id).toBe("MANY_RECIPES");
     expect(refusal(recipe({ "@type": "schema:Recipe" })).id).toBe("UNSUPPORTED_TYPE");
-    expect(refusal([{ "@graph": [recipe()] }]).id).toBe("NO_RECIPE");
+    expect(refusal([{ "@graph": [recipe()] }]).id).toBe("GRAPH_IN_ARRAY");
+    expect(refusal([recipe(), { "@type": "Article" }]).id).toBe("ARRAY_NOT_SINGLE");
+    expect(refusal([1, 2]).id).toBe("NO_RECIPE");
+    expect(refusal([{ "@type": "Article" }, { "@type": "Article" }]).id).toBe("NO_RECIPE");
+    expect(refusal([null]).id).toBe("NO_RECIPE");
+    expect(refusal({ "@graph": [] }).id).toBe("NO_RECIPE");
+    expect(refusal([recipe({ "@type": "schema:Recipe" })]).id).toBe("UNSUPPORTED_TYPE");
+    expect(refusal({ "@type": "MyRecipe" }).id).toBe("NO_RECIPE");
     expect(refusal("42").id).toBe("NOT_DATA");
   });
   it("refuses a web page and non-data without parsing it", () => {
@@ -120,7 +127,9 @@ describe("limits (counted, not timed)", () => {
   it("graph members that are not the recipe are not walked", () => {
     const huge = { "@type": "Thing", data: Array.from({ length: 20_000 }, () => 0) };
     expect(parse({ "@graph": [recipe(), huge] }).ok).toBe(true);
-    expect(parse({ "@graph": [recipe(), { __proto__: 1 }] }).ok).toBe(true);
+    const withProto = `${JSON.stringify({ "@graph": [recipe()] }).slice(0, -2)},{"@type":"Thing","__proto__":1}]}`;
+    expect(withProto).toContain("__proto__");
+    expect(parse(withProto).ok).toBe(true);
   });
 
   it("forbidden keys anywhere in the recipe refuse it", () => {
@@ -152,5 +161,51 @@ describe("no input in refusals", () => {
     );
     for (const input of inputs)
       expect(selectImportRecipe(input)).toEqual(selectImportRecipe(input));
+  });
+});
+
+describe("extra boundary cases", () => {
+  it("never reaches JSON.parse for input that is too deep or too large", () => {
+    const spy = vi.spyOn(JSON, "parse");
+    try {
+      expect(refusal("[".repeat(50)).id).toBe("TOO_DEEP");
+      expect(refusal("x".repeat(IMPORT_LIMITS.maxBytes * 3 + 1)).id).toBe("TOO_LARGE");
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+  it("counts brackets inside strings as text, not depth", () => {
+    const text = JSON.stringify(recipe({ nutrition: "[".repeat(500) + '\\"[[[' }));
+    expect(select(text).ok).toBe(true);
+  });
+  it("handles more closing than opening brackets without a depth refusal", () => {
+    expect(refusal("{}}}}").id).toBe("NOT_JSON");
+  });
+  it("counts bytes, not characters, for 2-, 3-, and 4-byte characters and a BOM", () => {
+    const base = JSON.stringify(recipe({ nutrition: "" })).length;
+    for (const ch of [
+      String.fromCodePoint(0xe9),
+      String.fromCodePoint(0x20ac),
+      String.fromCodePoint(0x1f372),
+    ]) {
+      const bytes = new TextEncoder().encode(ch).length;
+      const fit = Math.floor((IMPORT_LIMITS.maxBytes - base) / bytes);
+      const ok = JSON.stringify(recipe({ nutrition: ch.repeat(fit) }));
+      expect(new TextEncoder().encode(ok).length).toBeLessThanOrEqual(IMPORT_LIMITS.maxBytes);
+      expect(select(ok).ok).toBe(true);
+      const over = JSON.stringify(recipe({ nutrition: ch.repeat(fit + 1) }));
+      expect(new TextEncoder().encode(over).length).toBeGreaterThan(IMPORT_LIMITS.maxBytes);
+      expect(refusal(over).id).toBe("TOO_LARGE");
+    }
+    expect(select(String.fromCodePoint(0xfeff) + JSON.stringify(recipe())).ok).toBe(true);
+  });
+  it("is walk-order deterministic when a forbidden key and bulk both appear (first found wins)", () => {
+    const bulk = Array.from({ length: 6000 }, () => 0);
+    const forbiddenFirst = `{"@type":"Recipe","a":{"__proto__":1},"b":${JSON.stringify(bulk)}}`;
+    const bulkFirst = `{"@type":"Recipe","b":${JSON.stringify(bulk)},"a":{"__proto__":1}}`;
+    expect(refusal(forbiddenFirst).id).toBe("TOO_MUCH_DATA");
+    expect(refusal(bulkFirst).id).toBe("FORBIDDEN_KEY");
+    expect(refusal(forbiddenFirst)).toEqual(refusal(forbiddenFirst));
   });
 });

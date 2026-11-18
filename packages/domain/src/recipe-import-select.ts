@@ -34,6 +34,8 @@ export type ImportRefusalId =
   | "TOO_MANY_GRAPH_MEMBERS"
   | "NO_RECIPE"
   | "MANY_RECIPES"
+  | "ARRAY_NOT_SINGLE"
+  | "GRAPH_IN_ARRAY"
   | "UNSUPPORTED_TYPE"
   | "TITLE_REQUIRED"
   | "FIELD_TOO_LONG"
@@ -102,21 +104,33 @@ function recipeKind(o: Obj): RecipeKind {
   for (const x of types) {
     if (typeof x !== "string") continue;
     if (RECIPE_TYPES.has(x)) return "yes";
-    if (x.endsWith("Recipe")) prefixed = true;
+    // A prefixed form such as "schema:Recipe"; "MyRecipe" is just another type.
+    if (/[:/#]Recipe$/.test(x)) prefixed = true;
   }
   return prefixed ? "prefixed" : "no";
 }
 
 function selectRecipe(root: Json, opts: ImportOptions): Result<Obj, ImportRefusal> {
   if (Array.isArray(root)) {
-    if (root.length > 1) return err(fail("MANY_RECIPES"));
-    const only = root[0];
-    if (isObj(only)) {
-      const kind = recipeKind(only);
-      if (kind === "yes") return ok(only);
-      if (kind === "prefixed") return err(fail("UNSUPPORTED_TYPE"));
+    // Elements are examined shallowly (their @type and a @graph key only); none is walked here.
+    let recipes = 0;
+    let prefixed = false;
+    let graphInside = false;
+    for (const el of root) {
+      if (!isObj(el)) continue;
+      const kind = recipeKind(el);
+      if (kind === "yes") recipes++;
+      else if (kind === "prefixed") prefixed = true;
+      else if (Array.isArray(own(el, "@graph"))) graphInside = true;
     }
-    return err(fail("NO_RECIPE"));
+    if (recipes > 1) return err(fail("MANY_RECIPES"));
+    if (recipes === 1) {
+      const only = root[0];
+      if (root.length === 1 && isObj(only)) return ok(only);
+      return err(fail("ARRAY_NOT_SINGLE"));
+    }
+    if (graphInside) return err(fail("GRAPH_IN_ARRAY"));
+    return err(fail(prefixed ? "UNSUPPORTED_TYPE" : "NO_RECIPE"));
   }
   if (!isObj(root)) return err(fail("NO_RECIPE"));
   const kind = recipeKind(root);
