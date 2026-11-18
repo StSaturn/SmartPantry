@@ -185,6 +185,7 @@ changes an API contract or client, so the work-in-progress limit applies.
 - Core: import adapter, validation into the recipe model, review step before
   saving, source and attribution fields already in the schema.
 - Depends on: 005; decision accepted.
+- Status: Intake and Specification drafted 2026-11-17 (`../tasks/016-permitted-recipe-import.md`; ADR 0006 Accepted as policy). Q-IMPORT answered by the founder's packet of 2026-11-17: hard $0, user-pasted Schema.org JSON-LD only, user attestation (own or permission), no fetch, content boundary, attribution kept, preview then explicit confirm, no raw-input retention. Mobile surface deferred (T016-D6).
 
 ### 019 Shopping-list add idempotency
 
@@ -314,7 +315,7 @@ are recorded in its task file with task-scoped IDs. Decision IDs are task-scoped
 | Q-OFFLINE | Offline writes in Phase 2 or later | 013 | 013 Specification | Read-only in Phase 2 |
 | Q-EXPORT | Export formats and what is included | 014 | 014 Specification | Plain text, copy and share |
 | Q-AI | Provider, cost cap, data allowed, retention (ADR 0003) | 015 | 015 Specification | No go until all four answered |
-| Q-IMPORT | Permitted sources, attribution, legal posture | 016 | 016 Specification | No import until decided |
+| Q-IMPORT | Answered 2026-11-17 (founder packet; ADR 0006): user-pasted, attested Schema.org JSON-LD only, attribution locked, $0, no fetch | 016 | 016 Specification | Decided |
 | Q-BOUGHT | Add Task 017 (backlog) to a phase | 017 | after beta evidence | Defer pending beta evidence |
 | Q-BETA | Answers to open questions 1 and 3-7 | 018 | 018 Specification | Gather from beta use |
 
