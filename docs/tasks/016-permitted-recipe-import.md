@@ -330,7 +330,7 @@ Slice W2b merged as PR #84 (`972662251b271de1937a4b1d35011fc4a35e03c7`; PR check
 
 Slice W2c merged as PR #85 (`e7b0d327eefe690f0476dd66e57cb8ca34c98ca5`; PR check `verify` success at exact head `687c5488b183fc0e2f75cf29f7a7601119fa82a9`; Technical Lead code review applied). Main run 44348648530 for the W2b merge succeeded.
 
-`packages/domain/src/recipe-import-wording.ts` exports `IMPORT_WORDING` (one plain sentence for each of the 40 refusal and API ids, a total `Record` so a new id without wording fails to compile), `describeImportRefusal` (adds a member label and position, and the limit for a too-long value), and the fixed notices `IMPORT_NOTICE` and `IMPORT_RESPONSIBILITY`. `packages/domain/test/recipe-import.wording.test.ts`: 5 tests (no input or safety claim, coverage, labels and limits, braces only where the sentence names the syntax, the fixed notices). The domain work for Task 016 is complete with this slice; the next slices are the API (A1a, A1b) and the web (U1a, U1b).
+`packages/domain/src/recipe-import-wording.ts` exports `IMPORT_WORDING` (one plain sentence for each of the 39 refusal and API ids, a total `Record` so a new id without wording fails to compile), `describeImportRefusal` (adds a member label and position, and the limit for a too-long value), and the fixed notices `IMPORT_NOTICE` and `IMPORT_RESPONSIBILITY`. `packages/domain/test/recipe-import.wording.test.ts`: 5 tests (no input or safety claim, coverage, labels and limits, braces only where the sentence names the syntax, the fixed notices). The domain work for Task 016 is complete with this slice; the next slices are the API (A1a, A1b) and the web (U1a, U1b).
 
 ## Review record (Gate 2, 2026-11-17)
 

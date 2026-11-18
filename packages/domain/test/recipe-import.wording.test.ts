@@ -36,7 +36,7 @@ describe("wording", () => {
       "IMPORT_FAILED",
     ] as const;
     for (const id of ids) expect(IMPORT_WORDING[id]).toBeTruthy();
-    expect(Object.keys(IMPORT_WORDING)).toHaveLength(40);
+    expect(Object.keys(IMPORT_WORDING)).toHaveLength(39);
   });
   it("adds the member label and position, and the limit for a too-long value", () => {
     expect(
