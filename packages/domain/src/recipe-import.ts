@@ -129,7 +129,7 @@ function readAuthor(v: Json): Result<string | null, ImportRefusal> {
 }
 
 /** An http or https address with a host, no credentials, no spaces, at most 120 characters; else null. */
-function readUrl(v: Json): string | null {
+export function readUrl(v: Json): string | null {
   if (typeof v !== "string") return null;
   // No whitespace anywhere (a padded address is refused, not trimmed) and a host right after the scheme.
   const s = v;

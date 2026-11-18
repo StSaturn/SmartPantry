@@ -329,3 +329,18 @@ export {
   type ImportRefusalId,
 } from "./recipe-import-select";
 export { parseRecipeImport, type ImportDraft, type ImportLine } from "./recipe-import";
+export {
+  IMPORT_MARKER,
+  IMPORT_NOTICE,
+  IMPORT_OWN_LABEL,
+  IMPORT_RESPONSIBILITY,
+  IMPORT_WORDING,
+  buildImportRecipe,
+  composeImportAttribution,
+  describeImportRefusal,
+  hasImportMarker,
+  type ExtraId,
+  type ImportAttestation,
+  type ImportAttribution,
+  type ImportRecipeContent,
+} from "./recipe-import-build";
