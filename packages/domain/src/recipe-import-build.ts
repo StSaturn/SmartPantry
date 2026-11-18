@@ -1,9 +1,10 @@
 // Task 016: attribution, the final recipe fields, and the member-facing wording for recipe import.
-// Pure and deterministic. The attribution strings are built here and nowhere else.
+// Pure and deterministic. The attribution strings are built here and nowhere else. Every input is treated
+// as untrusted: a value of the wrong type is a refusal, never a throw.
 import { err, ok, type Result } from "./result";
 import { normalizeImportText } from "./recipe-import-text";
 import { readUrl, type ImportDraft } from "./recipe-import";
-import { IMPORT_LIMITS, type ImportRefusal, type ImportRefusalId } from "./recipe-import-select";
+import { IMPORT_LIMITS, type ImportRefusalId } from "./recipe-import-select";
 
 /** Provenance marker at the start of every imported attribution; `recipes.update` keeps it in place. */
 export const IMPORT_MARKER = "Imported.";
@@ -12,7 +13,14 @@ export const IMPORT_NOTICE =
   "Imported as written. Not checked for allergens, nutrition, or food safety.";
 export const IMPORT_RESPONSIBILITY =
   "Only import a recipe you created or have permission to store.";
-export const IMPORT_LIMITS_ATTRIBUTION = { sourceTitle: 120, noteMin: 10, noteMax: 80 } as const;
+/** Limits of the member-typed attribution parts, for counters in clients. */
+export const IMPORT_ATTRIBUTION_LIMITS = {
+  sourceTitle: 120,
+  author: IMPORT_LIMITS.maxAuthor,
+  url: IMPORT_LIMITS.maxUrl,
+  noteMin: 10,
+  noteMax: 80,
+} as const;
 
 export type ImportAttestation =
   | { kind: "own" }
@@ -29,69 +37,101 @@ export interface ImportAttribution {
   sourceAttribution: string;
 }
 
+/** Ids added by the build step and the API layer. */
+export type ImportBuildRefusalId =
+  | "ATTESTATION_REQUIRED"
+  | "SOURCE_TITLE_REQUIRED"
+  | "NOTE_TOO_SHORT"
+  | "URL_INVALID"
+  | "SERVINGS_REQUIRED"
+  | "ATTRIBUTION_REQUIRED"
+  | "TOO_MANY_REQUESTS"
+  | "IMPORT_INVALID"
+  | "IMPORT_FAILED";
+
+/** A refusal from any import step. Never holds input text. */
+export interface BuildRefusal {
+  id: ImportRefusalId | ImportBuildRefusalId;
+  field?: string;
+  index?: number;
+}
+
 export const hasImportMarker = (attribution: string | null | undefined): boolean =>
   typeof attribution === "string" && attribution.startsWith(IMPORT_MARKER);
 
-const fail = (id: ImportRefusalId | ExtraId, field?: string): ImportRefusal =>
-  ({ id, ...(field === undefined ? {} : { field }) }) as ImportRefusal;
+const fail = (id: BuildRefusal["id"], field?: string): BuildRefusal => ({
+  id,
+  ...(field === undefined ? {} : { field }),
+});
 
-function field(
-  raw: string | null | undefined,
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+/** An own property read as text; anything else (missing, inherited, wrong type) is undefined. */
+const text = (o: Record<string, unknown>, key: string): string | undefined => {
+  const v = Object.hasOwn(o, key) ? o[key] : undefined;
+  return typeof v === "string" ? v : undefined;
+};
+
+function normalized(raw: string | undefined, name: string): Result<string, BuildRefusal> {
+  const n = normalizeImportText(raw ?? "");
+  return n.ok ? ok(n.value) : err(fail(n.error, name));
+}
+
+function bounded(
+  raw: string | undefined,
   name: string,
   min: number,
   max: number,
-  tooShort: ImportRefusalId | ExtraId,
-): Result<string, ImportRefusal> {
-  const n = normalizeImportText(raw ?? "");
-  if (!n.ok) return err(fail(n.error, name));
+  tooShort: BuildRefusal["id"],
+): Result<string, BuildRefusal> {
+  const n = normalized(raw, name);
+  if (!n.ok) return n;
   if (n.value.length < min) return err(fail(tooShort, name));
   if (n.value.length > max) return err(fail("FIELD_TOO_LONG", name));
-  return ok(n.value);
+  return n;
 }
 
 /** Builds the stored source fields. The worst case is exactly 290 of the 300 allowed characters. */
-export function composeImportAttribution(
-  a: ImportAttestation | null | undefined,
-): Result<ImportAttribution, ImportRefusal> {
-  if (!a) return err(fail("ATTESTATION_REQUIRED"));
-  if (a.kind === "own") {
+export function composeImportAttribution(a: unknown): Result<ImportAttribution, BuildRefusal> {
+  if (!isRecord(a)) return err(fail("ATTESTATION_REQUIRED"));
+  const kind = text(a, "kind");
+  if (kind === "own") {
     return ok({
       sourceLabel: IMPORT_OWN_LABEL,
       sourceAttribution: `${IMPORT_MARKER} Confirmed by the member as their own recipe.`,
     });
   }
-  const title = field(
-    a.sourceTitle,
+  if (kind !== "permission") return err(fail("ATTESTATION_REQUIRED"));
+  const limits = IMPORT_ATTRIBUTION_LIMITS;
+  const title = bounded(
+    text(a, "sourceTitle"),
     "sourceTitle",
     1,
-    IMPORT_LIMITS_ATTRIBUTION.sourceTitle,
+    limits.sourceTitle,
     "SOURCE_TITLE_REQUIRED",
   );
   if (!title.ok) return title;
-  const note = field(
-    a.permissionNote,
+  const note = bounded(
+    text(a, "permissionNote"),
     "permissionNote",
-    IMPORT_LIMITS_ATTRIBUTION.noteMin,
-    IMPORT_LIMITS_ATTRIBUTION.noteMax,
+    limits.noteMin,
+    limits.noteMax,
     "NOTE_TOO_SHORT",
   );
   if (!note.ok) return note;
-  let author = "";
-  if (a.author && a.author.trim() !== "") {
-    const r = field(a.author, "author", 1, IMPORT_LIMITS.maxAuthor, "SOURCE_TITLE_REQUIRED");
-    if (!r.ok) return r;
-    author = r.value;
-  }
-  let url = "";
-  if (a.url && a.url.trim() !== "") {
-    const checked = readUrl(a.url);
-    if (checked === null) return err(fail("URL_INVALID", "url"));
-    url = checked;
+  const author = normalized(text(a, "author"), "author");
+  if (!author.ok) return author;
+  if (author.value.length > limits.author) return err(fail("FIELD_TOO_LONG", "author"));
+  const url = normalized(text(a, "url"), "url");
+  if (!url.ok) return url;
+  if (url.value !== "" && (url.value !== text(a, "url") || readUrl(url.value) === null)) {
+    return err(fail("URL_INVALID", "url"));
   }
   const parts = [IMPORT_MARKER];
-  if (author) parts.push(`By ${author}.`);
-  if (url) parts.push(`Original: ${url}.`);
-  parts.push(`Permission: ${note.value}.`);
+  if (author.value) parts.push(`By ${author.value}.`);
+  if (url.value) parts.push(`Original: ${url.value}.`);
+  // One trailing period is dropped so the sentence does not end in two.
+  parts.push(`Permission: ${note.value.replace(/\.$/, "")}.`);
   return ok({ sourceLabel: title.value, sourceAttribution: parts.join(" ") });
 }
 
@@ -113,17 +153,24 @@ export interface ImportRecipeContent {
 /** Applies the member's title and servings edits and attaches the attribution. */
 export function buildImportRecipe(
   draft: ImportDraft,
-  edits: { title?: string | null; servings?: number | null },
-  attribution: ImportAttribution,
-): Result<ImportRecipeContent, ImportRefusal> {
+  edits: { title?: unknown; servings?: unknown },
+  attribution: ImportAttribution | null | undefined,
+): Result<ImportRecipeContent, BuildRefusal> {
+  if (!attribution) return err(fail("ATTESTATION_REQUIRED"));
   let title = draft.title;
   if (edits.title !== undefined && edits.title !== null) {
-    const t = field(edits.title, "title", 1, IMPORT_LIMITS.maxTitle, "TITLE_REQUIRED");
+    if (typeof edits.title !== "string") return err(fail("TITLE_REQUIRED", "title"));
+    const t = bounded(edits.title, "title", 1, IMPORT_LIMITS.maxTitle, "TITLE_REQUIRED");
     if (!t.ok) return t;
     title = t.value;
   }
   const servings = edits.servings ?? draft.servings;
-  if (servings === null || !Number.isInteger(servings) || servings < 1 || servings > 100) {
+  if (
+    typeof servings !== "number" ||
+    !Number.isInteger(servings) ||
+    servings < 1 ||
+    servings > 100
+  ) {
     return err(fail("SERVINGS_REQUIRED", "servings"));
   }
   return ok({
@@ -141,20 +188,8 @@ export function buildImportRecipe(
   });
 }
 
-/** Ids added by the build step and the API layer. */
-export type ExtraId =
-  | "ATTESTATION_REQUIRED"
-  | "SOURCE_TITLE_REQUIRED"
-  | "NOTE_TOO_SHORT"
-  | "URL_INVALID"
-  | "SERVINGS_REQUIRED"
-  | "ATTRIBUTION_REQUIRED"
-  | "TOO_MANY_REQUESTS"
-  | "IMPORT_INVALID"
-  | "IMPORT_FAILED";
-
 /** One plain sentence per cause. None contains input; web and mobile show these words. */
-export const IMPORT_WORDING: Readonly<Record<ImportRefusalId | ExtraId, string>> = {
+export const IMPORT_WORDING: Readonly<Record<BuildRefusal["id"], string>> = {
   HYGIENE_CONTROL: "This contains a control character. Remove it and try again.",
   HYGIENE_SURROGATE: "This contains a broken character. Retype that part and try again.",
   HYGIENE_INVISIBLE:
@@ -190,7 +225,8 @@ export const IMPORT_WORDING: Readonly<Record<ImportRefusalId | ExtraId, string>>
   ATTESTATION_REQUIRED: "Say whether this is your own recipe or you have permission to import it.",
   SOURCE_TITLE_REQUIRED: "Enter where the recipe comes from.",
   NOTE_TOO_SHORT: "Describe your permission in 10 to 80 characters.",
-  URL_INVALID: "The original address must start with http:// or https:// and have no spaces.",
+  URL_INVALID:
+    "The original address must start with http:// or https://, have no spaces, and be at most 120 characters.",
   SERVINGS_REQUIRED: "Enter the number of servings (a whole number from 1 to 100).",
   ATTRIBUTION_REQUIRED: "This recipe came from an import, so its source note has to stay.",
   TOO_MANY_REQUESTS: "Too many tries. Wait a minute and try again.",
@@ -198,17 +234,26 @@ export const IMPORT_WORDING: Readonly<Record<ImportRefusalId | ExtraId, string>>
   IMPORT_FAILED: "Something went wrong reading that. Nothing was saved.",
 };
 
-/** Wording plus where it happened, for example "An ingredient line is too long. (ingredient 3)". */
-export function describeImportRefusal(r: {
-  id: ImportRefusalId | ExtraId;
-  field?: string;
-  index?: number;
-}): string {
-  const where =
-    r.field === undefined
-      ? ""
-      : r.index === undefined
-        ? ` (${r.field})`
-        : ` (${r.field} ${r.index})`;
-  return `${IMPORT_WORDING[r.id]}${where}`;
+const FIELD_LABELS: Readonly<Record<string, { label: string; max?: number }>> = {
+  title: { label: "Title", max: IMPORT_LIMITS.maxTitle },
+  servings: { label: "Servings" },
+  ingredient: { label: "Ingredient" },
+  step: { label: "Step", max: IMPORT_LIMITS.maxStep },
+  author: { label: "Author", max: IMPORT_ATTRIBUTION_LIMITS.author },
+  url: { label: "Original address", max: IMPORT_ATTRIBUTION_LIMITS.url },
+  sourceTitle: { label: "Source title", max: IMPORT_ATTRIBUTION_LIMITS.sourceTitle },
+  permissionNote: { label: "Permission note", max: IMPORT_ATTRIBUTION_LIMITS.noteMax },
+};
+
+/** Wording plus where it happened, for example "An ingredient line is too long. (Ingredient 3)". */
+export function describeImportRefusal(r: BuildRefusal): string {
+  const known = r.field === undefined ? undefined : FIELD_LABELS[r.field];
+  const label = known?.label ?? r.field;
+  if (label === undefined) return IMPORT_WORDING[r.id];
+  const where = r.index === undefined ? label : `${label} ${r.index}`;
+  const limit =
+    r.id === "FIELD_TOO_LONG" && known?.max !== undefined
+      ? `, at most ${known.max} characters`
+      : "";
+  return `${IMPORT_WORDING[r.id]} (${where}${limit})`;
 }

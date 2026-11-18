@@ -330,6 +330,7 @@ export {
 } from "./recipe-import-select";
 export { parseRecipeImport, type ImportDraft, type ImportLine } from "./recipe-import";
 export {
+  IMPORT_ATTRIBUTION_LIMITS,
   IMPORT_MARKER,
   IMPORT_NOTICE,
   IMPORT_OWN_LABEL,
@@ -339,7 +340,8 @@ export {
   composeImportAttribution,
   describeImportRefusal,
   hasImportMarker,
-  type ExtraId,
+  type BuildRefusal,
+  type ImportBuildRefusalId,
   type ImportAttestation,
   type ImportAttribution,
   type ImportRecipeContent,
