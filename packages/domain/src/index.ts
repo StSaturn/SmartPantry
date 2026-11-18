@@ -332,13 +332,9 @@ export { parseRecipeImport, type ImportDraft, type ImportLine } from "./recipe-i
 export {
   IMPORT_ATTRIBUTION_LIMITS,
   IMPORT_MARKER,
-  IMPORT_NOTICE,
   IMPORT_OWN_LABEL,
-  IMPORT_RESPONSIBILITY,
-  IMPORT_WORDING,
   buildImportRecipe,
   composeImportAttribution,
-  describeImportRefusal,
   hasImportMarker,
   type BuildRefusal,
   type ImportBuildRefusalId,

@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   IMPORT_MARKER,
-  IMPORT_NOTICE,
-  IMPORT_RESPONSIBILITY,
-  IMPORT_WORDING,
   buildImportRecipe,
   composeImportAttribution,
-  describeImportRefusal,
   hasImportMarker,
   parseRecipeImport,
   type ImportAttestation,
@@ -161,33 +157,6 @@ describe("buildImportRecipe", () => {
   });
 });
 
-describe("wording", () => {
-  it("has plain wording for every cause, with no input and no safety claim", () => {
-    const text = Object.values(IMPORT_WORDING).join(" ");
-    for (const word of ["safe ", "allergen-free", "allergen-friendly", "guarantee", "verified"]) {
-      expect(text.toLowerCase()).not.toContain(word);
-    }
-    for (const sentence of Object.values(IMPORT_WORDING)) {
-      expect(sentence.length).toBeGreaterThan(10);
-      expect(sentence.endsWith(".")).toBe(true);
-    }
-  });
-  it("adds the field and position but nothing else", () => {
-    expect(
-      describeImportRefusal({ id: "INGREDIENT_TOO_LONG", field: "ingredient", index: 3 }),
-    ).toBe("An ingredient line is too long. (Ingredient 3)");
-    expect(describeImportRefusal({ id: "EMPTY" })).toBe("Paste the recipe data first.");
-  });
-  it("keeps the fixed notices", () => {
-    expect(IMPORT_NOTICE).toBe(
-      "Imported as written. Not checked for allergens, nutrition, or food safety.",
-    );
-    expect(IMPORT_RESPONSIBILITY).toBe(
-      "Only import a recipe you created or have permission to store.",
-    );
-  });
-});
-
 describe("untrusted input", () => {
   const bad = (v: unknown) => composeImportAttribution(v);
   it("never throws on wrong types and treats unknown kinds as no attestation", () => {
@@ -275,13 +244,5 @@ describe("untrusted input", () => {
     expect(buildImportRecipe(d.value, {}, null).ok).toBe(false);
     expect(buildImportRecipe(d.value, { title: 5 }, att).ok).toBe(false);
     expect(buildImportRecipe(d.value, { servings: "3" }, att).ok).toBe(false);
-  });
-  it("shows a label and the limit for a too-long value, and no braces except the reserved-syntax hint", () => {
-    expect(describeImportRefusal({ id: "FIELD_TOO_LONG", field: "permissionNote" })).toBe(
-      "A value is too long. (Permission note, at most 80 characters)",
-    );
-    for (const [id, sentence] of Object.entries(IMPORT_WORDING)) {
-      if (id !== "STEP_REF_SYNTAX" && id !== "NOT_DATA") expect(sentence).not.toMatch(/[{}]/);
-    }
   });
 });
