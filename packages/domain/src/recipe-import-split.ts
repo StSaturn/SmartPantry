@@ -8,8 +8,10 @@ export interface SplitIngredientLine {
   /** The ingredient name; the whole original line when no amount was read. */
   name: string;
   /**
-   * False when the line contained a number that could not be read as an amount (for example a bare
-   * "oz", or a parenthetical size). True when an amount was read or the line has no number at all.
+   * False when the line contains a number anywhere (a vulgar fraction counts) but no amount was read from
+   * its start, for example a bare "oz" ("8 oz cheese"), a leading parenthetical size ("(14 oz) can"), or a
+   * number later in the text ("Kosher salt (about 1 tsp)"). True when an amount was read, or the line
+   * has no number at all. A parenthetical after a read amount ("1 (14 oz) can") stays in the name.
    */
   amountRead: boolean;
 }
@@ -34,18 +36,33 @@ const VULGAR_AT = new RegExp(`(\\d*)([${VULGAR_CLASS}])`, "g");
 const HAS_NUMBER = new RegExp(`[0-9${VULGAR_CLASS}]`);
 const MAX_AMOUNT_TOKENS = 4;
 
-const asAscii = (line: string): string =>
-  line.replace(VULGAR_AT, (_m, digits: string, f: string) =>
-    digits === "" ? (VULGAR[f] ?? f) : `${digits} ${VULGAR[f] ?? f}`,
-  );
+/** Expands a vulgar fraction to ASCII: "1½" becomes ["1", "1/2"], "½" becomes ["1/2"]. */
+const expand = (token: string): string[] => {
+  const out: string[] = [];
+  let last = 0;
+  for (const m of token.matchAll(VULGAR_AT)) {
+    const [whole, digits = "", f = ""] = m;
+    if (m.index > last) out.push(token.slice(last, m.index));
+    if (digits !== "") out.push(digits);
+    out.push(VULGAR[f] ?? f);
+    last = m.index + whole.length;
+  }
+  if (last === 0) return [token];
+  if (last < token.length) out.push(token.slice(last));
+  return out;
+};
 
 /**
+ * Splits one ingredient line. The input must already be normalized (`normalizeImportText`: single spaces).
+ *
  * Tries the leading 4, 3, 2, then 1 whitespace-separated tokens as an amount, longest first. An amount
  * with no trailing noun is accepted; a number followed by words is not (so "3 medium ripe bananas" is
  * amount "3", name "medium ripe bananas", and "2-3 cloves garlic" is amount "2-3", name "cloves garlic").
- * A candidate that is an ambiguous
- * unit (bare "oz") stops the search: the amount stays empty and the line is flagged. An amount that would
- * leave no name is not accepted either ("1 cup" has no name).
+ * A candidate that is an ambiguous unit (bare "oz") stops the search: the amount stays empty and the line
+ * is flagged. An amount that would leave no name is not accepted either ("1 cup" has no name). Only the
+ * tokens consumed into the amount are rewritten (vulgar fractions to ASCII); the name is cut from the
+ * original text. A unit the amount grammar does not know ("1 T oil", "2 c flour") stays at the start of
+ * the name, unflagged: the preview shows it and the member can fix it in Edit.
  */
 export function splitIngredientLine(line: string): SplitIngredientLine {
   const unread: SplitIngredientLine = {
@@ -53,11 +70,20 @@ export function splitIngredientLine(line: string): SplitIngredientLine {
     name: line,
     amountRead: !HAS_NUMBER.test(line),
   };
-  const tokens = asAscii(line)
-    .split(" ")
-    .filter((t) => t !== "");
+  const original = line.split(" ").filter((t) => t !== "");
+  // Each mapped token remembers which original token it came from.
+  const tokens: string[] = [];
+  const origin: number[] = [];
+  original.forEach((t, index) => {
+    for (const piece of expand(t)) {
+      tokens.push(piece);
+      origin.push(index);
+    }
+  });
   const longest = Math.min(MAX_AMOUNT_TOKENS, tokens.length);
   for (let k = longest; k >= 1; k--) {
+    // The cut must fall between original tokens, never inside "1½".
+    if (k < tokens.length && origin[k] === origin[k - 1]) continue;
     const candidate = tokens.slice(0, k).join(" ");
     const parsed = parseRecipeAmount(candidate);
     if (!parsed.ok) {
@@ -69,7 +95,7 @@ export function splitIngredientLine(line: string): SplitIngredientLine {
     if (kind === "text" || unitWord !== null) continue;
     // The amount would consume the whole line ("1 cup"): there is no name, so read nothing.
     if (k === tokens.length) return unread;
-    let rest = tokens.slice(k);
+    let rest = original.slice(origin[k]);
     if (rest[0]?.toLowerCase() === "of" && rest.length > 1) rest = rest.slice(1);
     return { amount: candidate, name: rest.join(" "), amountRead: true };
   }

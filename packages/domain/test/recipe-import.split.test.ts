@@ -70,3 +70,42 @@ describe("splitIngredientLine goldens", () => {
     expect(split(long).amount).toBe("2 cups");
   });
 });
+
+describe("splitIngredientLine pinned behavior", () => {
+  it("leaves fractions in the name untouched; only the consumed amount is rewritten", () => {
+    expect(split(`1 onion, cut 2${c(0xbd)} cm`)).toEqual({
+      amount: "1",
+      name: `onion, cut 2${c(0xbd)} cm`,
+      amountRead: true,
+    });
+  });
+  it("keeps a parenthetical after a read amount in the name", () => {
+    expect(split("1 (14 oz) can tomatoes")).toEqual({
+      amount: "1",
+      name: "(14 oz) can tomatoes",
+      amountRead: true,
+    });
+  });
+  it("leaves a unit the amount grammar does not know at the start of the name", () => {
+    expect(split("1 T oil")).toEqual({ amount: "1", name: "T oil", amountRead: true });
+    expect(split("2 c flour")).toEqual({ amount: "2", name: "c flour", amountRead: true });
+  });
+  it("flags a number that is not at the start of the line", () => {
+    expect(split("Kosher salt (about 1 tsp)").amountRead).toBe(false);
+    expect(split("2% milk").amountRead).toBe(false);
+  });
+  it("reads only the first amount of a compound quantity", () => {
+    expect(split("2 cups plus 2 tbsp flour")).toEqual({
+      amount: "2 cups",
+      name: "plus 2 tbsp flour",
+      amountRead: true,
+    });
+  });
+  it("returns whitespace-only input unchanged and read (callers enforce non-empty)", () => {
+    expect(split("   ")).toEqual({ amount: "", name: "   ", amountRead: true });
+  });
+  it("does not let fraction expansion grow the name", () => {
+    const line = `1 ${`1${c(0xbd)} `.repeat(25_000)}x`;
+    expect(split(line).name.length).toBeLessThanOrEqual(line.length);
+  });
+});
