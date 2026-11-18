@@ -88,14 +88,17 @@ function clean(
   return ok(n.value);
 }
 
+/** A string, or the first string of an array. */
 const firstString = (v: Json): string | null => {
   if (typeof v === "string") return v;
-  if (Array.isArray(v)) return typeof v[0] === "string" ? v[0] : null;
+  if (Array.isArray(v)) return v.find((x): x is string => typeof x === "string") ?? null;
   return null;
 };
 
 function readServings(v: Json): number | null {
-  const first = Array.isArray(v) ? v[0] : v;
+  const first = Array.isArray(v)
+    ? v.find((x) => typeof x === "string" || typeof x === "number")
+    : v;
   if (typeof first === "number") {
     return Number.isInteger(first) && first >= 1 && first <= 100 ? first : null;
   }
@@ -116,7 +119,7 @@ function readDuration(v: Json): number | null | "bad" {
 }
 
 function readAuthor(v: Json): Result<string | null, ImportRefusal> {
-  const first = Array.isArray(v) ? v[0] : v;
+  const first = Array.isArray(v) ? v.find((x) => typeof x === "string" || isObj(x)) : v;
   const raw =
     typeof first === "string" ? first : isObj(first) ? firstString(own(first, "name")) : null;
   if (raw === null || raw.length > IMPORT_LIMITS.maxString) return ok(null);
@@ -128,10 +131,10 @@ function readAuthor(v: Json): Result<string | null, ImportRefusal> {
 /** An http or https address with a host, no credentials, no spaces, at most 120 characters; else null. */
 function readUrl(v: Json): string | null {
   if (typeof v !== "string") return null;
-  const s = v.trim();
-  if (s === "" || s.length > IMPORT_LIMITS.maxUrl || /\s/.test(s) || !/^https?:\/\//i.test(s)) {
+  // No whitespace anywhere (a padded address is refused, not trimmed) and a host right after the scheme.
+  const s = v;
+  if (s.length > IMPORT_LIMITS.maxUrl || /\s/.test(s) || !/^https?:\/\/[^/\s]/i.test(s))
     return null;
-  }
   try {
     const u = new URL(s);
     if (u.host === "" || u.username !== "" || u.password !== "") return null;
@@ -157,8 +160,9 @@ function readSteps(instructions: Json): Result<string[], ImportRefusal> {
     return fail("STEP_NO_TEXT", "step", raw.length + 1);
   };
   if (typeof instructions === "string") {
-    if (instructions.length > IMPORT_LIMITS.maxInstructionBlob)
-      return err(fail("TOO_MANY_STEPS", "step"));
+    if (instructions.length > IMPORT_LIMITS.maxInstructionBlob) {
+      return err(fail("FIELD_TOO_LONG", "step"));
+    }
     for (const line of instructions.split(/\r?\n/)) {
       if (line.trim() === "") continue;
       const problem = push(line);
@@ -167,6 +171,10 @@ function readSteps(instructions: Json): Result<string[], ImportRefusal> {
   } else if (Array.isArray(instructions)) {
     for (const item of instructions) {
       const section = isObj(item) ? own(item, "itemListElement") : undefined;
+      // A section is only a container; one that also carries text is ambiguous and refused.
+      if (isObj(item) && Array.isArray(section) && own(item, "text") !== undefined) {
+        return err(fail("STEP_NO_TEXT", "step", raw.length + 1));
+      }
       const parts = Array.isArray(section) ? section : [item];
       for (const part of parts) {
         const problem = fromItem(part);
@@ -232,7 +240,7 @@ export function parseRecipeImport(
   const cook = readDuration(own(recipe, "cookTime"));
   const url = readUrl(own(recipe, "url")) ?? readUrl(own(recipe, "mainEntityOfPage"));
   const urlPresent =
-    typeof own(recipe, "url") === "string" || typeof own(recipe, "mainEntityOfPage") === "string";
+    own(recipe, "url") !== undefined || own(recipe, "mainEntityOfPage") !== undefined;
 
   const keys = Object.keys(recipe);
   const ignored = IGNORED_NAMES.filter((name) => keys.includes(name));

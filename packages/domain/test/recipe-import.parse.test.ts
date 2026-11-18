@@ -213,3 +213,103 @@ describe("no input in refusals", () => {
     }
   });
 });
+
+describe("review additions", () => {
+  const steps = (i: unknown) => draft(recipe({ recipeInstructions: i })).steps;
+  const stepRefusal = (i: unknown) => refusal(recipe({ recipeInstructions: i }));
+
+  it("refuses section shapes it cannot read exactly", () => {
+    expect(stepRefusal([{ itemListElement: [{ itemListElement: [{ text: "A" }] }] }]).id).toBe(
+      "STEP_NO_TEXT",
+    );
+    expect(stepRefusal([{ "@type": "HowToSection", itemListElement: {} }]).id).toBe("STEP_NO_TEXT");
+    expect(stepRefusal([{ "@type": "HowToSection", itemListElement: [] }]).id).toBe("NO_STEPS");
+    expect(stepRefusal([{ itemListElement: [{ text: "A" }], text: "ambiguous" }]).id).toBe(
+      "STEP_NO_TEXT",
+    );
+    expect(stepRefusal({ text: "a single object" }).id).toBe("NO_STEPS");
+  });
+  it("refuses the app's step-reference syntax in every form, and only that syntax", () => {
+    expect(stepRefusal("Mix {i1}\nCook").id).toBe("STEP_REF_SYNTAX");
+    expect(stepRefusal([{ text: "Use {i12}" }]).id).toBe("STEP_REF_SYNTAX");
+    expect(steps(["Use {i} or { i1} or {I1} or {i1"])).toHaveLength(1);
+  });
+  it("sizes the single-string instruction form and its steps", () => {
+    expect(stepRefusal("x".repeat(41_001)).id).toBe("FIELD_TOO_LONG");
+    expect(stepRefusal("x".repeat(41_000)).id).toBe("STEP_TOO_LONG");
+    expect(stepRefusal("x".repeat(2_001)).id).toBe("STEP_TOO_LONG");
+    expect(stepRefusal(["x".repeat(2_001)]).id).toBe("STEP_TOO_LONG");
+  });
+  it("applies the string limit to title and the author rule", () => {
+    expect(refusal(recipe({ name: "t".repeat(2_001) })).id).toBe("FIELD_TOO_LONG");
+    expect(draft(recipe({ author: "a".repeat(50) })).author).toHaveLength(50);
+    expect(draft(recipe({ author: "a".repeat(2_001) })).author).toBeNull();
+    expect(draft(recipe({ name: [1, "Soup"] })).title).toBe("Soup");
+    expect(draft(recipe({ recipeYield: [null, "6 servings"] })).servings).toBe(6);
+  });
+  it("refuses forbidden keys inside mapped objects", () => {
+    const text = JSON.stringify(recipe({ author: { name: "Pat" } })).replace(
+      '"name":"Pat"',
+      '"constructor":1',
+    );
+    expect(refusal(text).id).toBe("FORBIDDEN_KEY");
+  });
+  it("pins the URL rules", () => {
+    const urlOf = (u: unknown, over: Record<string, unknown> = {}) =>
+      draft(recipe({ url: u, ...over }));
+    expect(urlOf(`https://x.com/${"a".repeat(120 - 14)}`).url).toHaveLength(120);
+    expect(urlOf("https://x.com/a#frag").url).toBe("https://x.com/a#frag");
+    expect(urlOf("HTTPS://Example.com/x").url).toBe("HTTPS://Example.com/x");
+    const bad = [
+      "https:///foo",
+      " https://x.com",
+      "https://x.com ",
+      ["https://a.com"],
+      { a: 1 },
+      "https://x.com/?a=1&amp;b=2",
+      `https://x.com/${String.fromCodePoint(0)}`,
+      "https://x.com/<b>",
+    ];
+    for (const value of bad) {
+      const d = urlOf(value);
+      expect(d.url).toBeNull();
+      expect(d.notes.droppedUrl).toBe(true);
+    }
+    const d = urlOf("ftp://bad", { mainEntityOfPage: "https://good.com/a" });
+    expect(d.url).toBe("https://good.com/a");
+    expect(draft(recipe({ mainEntityOfPage: { "@id": "https://x.com" } })).notes.droppedUrl).toBe(
+      true,
+    );
+  });
+  it("reads yield edge forms", () => {
+    const y = (v: unknown) => draft(recipe({ recipeYield: v })).servings;
+    expect([y("100"), y("007"), y("1000"), y("4 to 6"), y("12 portions")]).toEqual([
+      100,
+      7,
+      null,
+      4,
+      12,
+    ]);
+  });
+  it("does not count JSON-LD structural keys as other data", () => {
+    const d = draft({
+      "@context": "https://schema.org",
+      "@type": "Recipe",
+      "@id": "#r",
+      name: "A",
+      recipeIngredient: ["1 egg"],
+      recipeInstructions: ["Cook."],
+    });
+    expect(d.notes).toEqual({
+      droppedDuration: false,
+      droppedUrl: false,
+      ignored: [],
+      otherCount: 0,
+    });
+  });
+  it("never echoes author content in a refusal", () => {
+    const sentinel = "SENTINEL-5520";
+    const r = refusal(recipe({ author: `${sentinel}<b>` }));
+    expect(JSON.stringify(r)).not.toContain(sentinel);
+  });
+});
