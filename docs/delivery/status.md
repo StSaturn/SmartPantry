@@ -55,7 +55,7 @@ Gate 3 update (2026-10-16, Task 012 Design/Architecture): completed. ADR 0004 AC
 | Slot | Task | Gate | Owner |
 | --- | --- | --- | --- |
 | Schema-spanning (limit 1) | None (Task 019 Done 2026-11-02; slot released) | | |
-| Non-schema (limit 1) | Task 016 Permitted recipe import (claimed 2026-11-17; Task 015 released 2026-11-16 at its closure) | 3 Design/Architecture (drafted) | Delivery Lead |
+| Non-schema (limit 1) | Task 016 Permitted recipe import (claimed 2026-11-17; Task 015 released 2026-11-16 at its closure) | 4 Implementation (slice W1 built) | Delivery Lead |
 | Docs-only (no limit) | None (Task 014 Done) | | |
 
 ## Locks
@@ -388,6 +388,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-11-17 | 016 | n/a | Intake and Specification drafted | Delivery Lead | Technical Lead, QA, and Portfolio PM-seat reviews applied in one correction pass (all PASS WITH CHANGES) | `../tasks/016-permitted-recipe-import.md`, `../decisions/0006-permitted-recipe-import-policy.md`; precondition: PR #78 merged `5c59398`, `main` run 43998437355 success |
 | 2026-11-17 | 016 | 2 Specification drafted | 2 Specification PASSED (PR #79 merged `8bfe1ca766663a47582a299dd3bc043541aa506d`, check `verify` success at exact head `09941eab6540f7537cbb547d2321c331e039109b`; `main` run 44335357050 success) | Delivery Lead | Three independent reviews applied; standing delegation | PR #79 |
 | 2026-11-18 | 016 | 2 Specification PASSED | 3 Design/Architecture drafted (docs only; API contract owner claimed; no migration) | Delivery Lead | QA testability and Technical Lead review pending | `../tasks/016-permitted-recipe-import.md` Design section |
+| 2026-11-18 | 016 | 3 Design/Architecture drafted | 3 Design/Architecture PASSED (PR #80 merged `aad428c98da2d74cd7140a8628160d002306eec2`, check `verify` success at exact head `b4b9f24a556b1a5c5f8581a8080b322d609b21ff`); 4 Implementation slice W1 (hygiene, domain only) built | Delivery Lead | QA testability and Technical Lead reviews applied; slice review pending | `../tasks/016-permitted-recipe-import.md` |
 
 ## Latest consolidated report
 
