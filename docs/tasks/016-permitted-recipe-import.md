@@ -1,6 +1,6 @@
 # Task 016: Permitted recipe import (pasted structured data, attested, preview first)
 
-- Status: In progress (Gates 1 Intake and 2 Specification drafted 2026-11-17 and corrected after three independent reviews; merge of the corrected record passes Gate 2)
+- Status: In progress (Gates 1 Intake and 2 Specification PASSED, PR #79 merged as `8bfe1ca766663a47582a299dd3bc043541aa506d`; Gate 3 Design/Architecture drafted 2026-11-18, review pending)
 - Owner: Delivery Lead (Intake), Product/UX Designer role (Specification); reviewers are separate fresh sessions
 - Related decision/docs: `decisions/0006-permitted-recipe-import-policy.md` (Accepted, policy), `delivery/phase-2-plan.md` (Task 016, Q-IMPORT), `product/mvp.md`, `product/open-questions.md`, `architecture/integrations.md`, `architecture/security-privacy.md`, `architecture/data-model.md`, `tasks/005-recipes-and-servings.md`, `product/roadmap.md` D6
 
@@ -207,6 +207,74 @@ ADR 0006 ratifies the founder's packet (policy). The mechanics T016-D1 to D9 are
 
 W1: hygiene, normalizer, `splitIngredientLine`, and tests. W2: the JSON-LD parser, limits, attribution composer, and tests. A1: API procedures, rate limiter, attribution lock, integration and static tests. U1: web surface, component tests, Playwright signed-out check, parity exclusion. Each is one reviewable change under the 500-line stop (W1 and W2 are separate for that reason); slices merge only on a reviewed-green exact head.
 
+## Design/Architecture (Gate 3, 2026-11-18)
+
+Docs only. Binding where it differs from the Specification (it only adds mechanics; no criterion changes).
+
+### Locks and baseline
+
+- Migration: none. 0012 stays free and unreserved. API contract owner: Task 016 (the `recipes` router additions `importPreview` and `importConfirm`, the `ATTRIBUTION_REQUIRED` guard in `recipes.update`, and one optional `Context` field). Released at closure. Rollback: revert the commits; there is no stored state to undo beyond ordinary private recipes the member created.
+- Baseline: `main` `8bfe1ca766663a47582a299dd3bc043541aa506d` (PR #79 merge; its `main` run is recorded in `status.md`). `pnpm audit --prod` is run and recorded at the first code slice for information only (AC12).
+- Reuse: `parseRecipeAmount`, `recipeContentInput`, `createPrivate`/`writeVersion` (ingredient linking, recipe limit, row security), `householdProcedure`, the tRPC error formatter that already strips input echoes, the fixed-event `console.error` pattern of `catalog/lookup.ts`, and the recipe detail "Source:" line.
+
+### Domain (`packages/domain/src/recipe-import.ts`, pure, no I/O, no clock)
+
+Exports (all re-exported from `index.ts`):
+
+- `normalizeImportText(raw: string): Result<string, HygieneRefusal>`: steps 1 to 4 of the normalization and the hygiene refusals (control, surrogate, invisible, markup, scheme), single-pass, no nested-quantifier patterns. A `HygieneRefusal` is `{ id, field, index? }`; it never holds input text.
+- `splitIngredientLine(line: string): { amount: string; name: string; amountRead: boolean }`: leading 1 to 4 tokens, longest first, remainder non-empty, kind other than `text`, bare `oz` and other errors give an empty amount and `amountRead: false`.
+- `parseRecipeImport(text: string, opts?: { onNode?: (n: number) => void }): Result<ImportDraft, ImportRefusal>`: the check order of the Specification (bytes, first character, bracket-depth pre-scan, guarded `JSON.parse`, counted walk, field rules). `onNode` is the test seam for the counted-bound assertions; it is not used by product code. `ImportDraft` holds title, servings (number or `null`), minutes, lines (`amount`, `name`, `amountRead`), steps, author, url, a notes object (dropped duration, dropped URL, allow-listed ignored names, other-count). It is JSON-serializable and holds no ignored value.
+- `composeImportAttribution(a: ImportAttestation): Result<{ sourceLabel: string; sourceAttribution: string }, AttributionRefusal>`: the only place the strings are built; refuses over-length parts; exports `IMPORT_MARKER = "Imported."` and `hasImportMarker(attribution)` for the lock.
+- `buildImportRecipe(draft, edits, attribution): Result<RecipeContentFields, ImportRefusal>`: applies the member's title and servings edits (with hygiene) and returns the fields `recipeContentInput` expects (description null, dietary tags empty, no equipment, tools note null).
+
+Every refusal id is a string constant in one exported table (`IMPORT_REFUSAL_IDS`) with member-facing wording kept in the domain beside it, so web and mobile show the same words. Wording never contains input.
+
+### API (`packages/api/src/recipe-import.ts`, wired into `recipesRouter`)
+
+- Inputs: `z.strictObject({ text: z.string().max(102400), attestation: z.enum(["own","permission"]), sourceTitle, author, url, permissionNote, title, servings })` with the typed fields optional and length-bounded; the confirm input is the same object. Neither extends `recipeContentInput`.
+- Order inside each procedure: `householdProcedure` (authentication and household) then `limiter.check(householdId)` then the domain call. A refusal maps to `TRPCError("BAD_REQUEST", message = id + optional ":field:index")`, the existing convention (`AMOUNT_...:n`); rate limit maps to `TOO_MANY_REQUESTS`.
+- `importPreview` returns `{ draft, attribution, flags }` or throws the refusal; no database call. `importConfirm` re-parses, builds the recipe fields, and calls `createPrivate` with them; it returns `{ id }`.
+- Limiter: `createImportLimiter({ now, limits })` in the API package, module-level instance, sliding one-minute window per `householdId` and kind, injectable clock and limits through a new optional `Context.recipeImport?: { now?: () => Date; limits?: Partial<{ previewsPerMinute: number; savesPerMinute: number }> }` (same pattern as `Context.catalog`); expired windows are pruned on each call so memory stays bounded.
+- Logging: one fixed event helper (`recipe-import: <event>`), where event is one of `preview_ok`, `preview_refused`, `save_ok`, `save_refused`, `rate_limited`; no duration or code is added beyond that. It writes only the event name via `console.error` as the catalog helper does. No other logging exists in the module; a static test (AC1/AC9) forbids `console` use except through the helper.
+- `recipes.update` guard: after loading the current version, if `hasImportMarker(current.version.sourceAttribution)` then `content.sourceLabel` must be non-empty and `hasImportMarker(content.sourceAttribution)` must hold, else `TRPCError("BAD_REQUEST", "ATTRIBUTION_REQUIRED")` before any write. No other behavior of `update` changes.
+- Authorization model: no new table. Row security on `recipes`/`recipe_versions`/lines/steps is unchanged; the new procedures write only through the existing household-scoped transaction; anonymous and expired sessions are denied by `requireActiveSession` (`UNAUTHORIZED`), no household by `resolveHouseholdAccess` (`FORBIDDEN`/`NO_HOUSEHOLD`); there is no id input, so cross-household access by id does not exist.
+- Request size: the Zod `.max(102400)` and the domain byte check bound the processed text; the platform's own request limit (not under the product's control) bounds what is read. The tRPC route handler sets no lower limit; Design finds no Next.js body setting to change.
+
+### Web (slice U1)
+
+- Route `apps/web/app/recipes/import/page.tsx` (server page with `requireSession`, as `recipes/new`), component `apps/web/components/recipe-import.tsx` (client). A link "Import a recipe" is added next to "New recipe" on the library.
+- State is `useState` only: text, attestation, typed fields, preview, status. Textarea has `autoComplete="off"`, `spellCheck={false}`; text is cleared on Save success, Cancel, and unmount. The duplicate-title warning compares the preview title with the `recipes.list({ scope: "mine" })` data the library already loads (loaded on the import page once; archived are excluded by that query).
+- Single-flight Save uses an in-flight ref plus `aria-disabled`; the label becomes "Saving..."; success routes to the new recipe's detail page. Messages are looked up by refusal id from the domain wording table; the status region is `role="status"`, errors `role="alert"` associated with the field by `aria-describedby`; focus moves to the preview heading (`tabIndex={-1}`) after Preview and to the first error on refusal.
+- Mobile parity goldens (`mobile-parity.test.tsx`) import named components and do not enumerate routes, so no exclusion entry is needed; Design records that and U1 re-checks it.
+
+### Failure modes
+
+| Failure | Behavior |
+| --- | --- |
+| Refused input (any id) | BAD_REQUEST with a stable id; nothing written, nothing kept, input never echoed |
+| Rate limit | `TOO_MANY_REQUESTS`; the web shows wording and keeps the text in memory |
+| Recipe limit reached on Save | the existing create error; counts unchanged; text kept |
+| Network failure or offline | the client's existing network-error state; text kept |
+| Session expiry between preview and save | `UNAUTHORIZED`; text and choices kept for retry after sign-in |
+| Server restart between calls | none: the server is stateless between preview and confirm |
+| Parser crash | cannot reach the member: every domain call is inside the procedure's existing error handling, which maps an unexpected error to a generic internal error with no input |
+
+### Test seams and evidence
+
+`onNode` counter (AC3); `Context.recipeImport.now` and `limits` (AC8); logger spy on `console.error` and `console.*` (AC9); `snapshotCounts(tx, tables)` helper in `packages/api/test/support` with the table list read from the Drizzle schema exports (AC6/AC7); the existing `createCaller`, `createTestDb`, and `createAuthUser` helpers; component tests with a mocked tRPC client as in `recipes-ui.test.tsx`; static scanners with negative controls (AC1). Evidence types follow `quality-strategy.md`.
+
+### QA testability confirmation
+
+Each of AC1 to AC17 maps to a file in the Specification test plan, a seam above, or a Not-run item with its reason; QA confirms this at the Design review. The one criterion that cannot be fully local (AC17) is stated as Gate 6 evidence.
+
+### Gate 3 decision on ADR 0006
+
+No change. The Design adds mechanics only; the policy stays as the founder's packet recorded it.
+
+### Design obligations carried to Implementation
+
+W1 and W2 are separate changes. The first code slice records the `pnpm audit --prod` output for information. Each slice stays under 500 added lines or stops. The `recipes.update` guard ships with A1 and the existing recipe tests must pass unchanged.
+
 ## Review record (Gate 2, 2026-11-17)
 
 Three independent fresh-session reviews of the first draft, all PASS WITH CHANGES, no stop condition. Dispositions in this corrected record:
@@ -218,7 +286,7 @@ Three independent fresh-session reviews of the first draft, all PASS WITH CHANGE
 ## Delivery record
 
 ```text
-- Gate: 2 Specification (corrected after reviews; passes on merge of this record)
+- Gate: 3 Design/Architecture (drafted; Gates 1 and 2 PASSED with PR #79)
 - Roles held: Delivery Lead and Product/UX Designer by this session; Technical Lead, QA/testability, and Portfolio PM-seat reviewers were separate fresh sessions
 - Locks (migration number, API contract owner): migration none (0012 free, not reserved); API contract owner Task 016, claimed at Design
 - Migration class (A or B) and delegation: no migration planned. Not delegated: any hosted migration is a stop and goes to the founder
