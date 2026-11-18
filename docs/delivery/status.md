@@ -389,6 +389,7 @@ Details, dependencies, and sequencing: `phase-2-plan.md`.
 | 2026-11-17 | 016 | 2 Specification drafted | 2 Specification PASSED (PR #79 merged `8bfe1ca766663a47582a299dd3bc043541aa506d`, check `verify` success at exact head `09941eab6540f7537cbb547d2321c331e039109b`; `main` run 44335357050 success) | Delivery Lead | Three independent reviews applied; standing delegation | PR #79 |
 | 2026-11-18 | 016 | 2 Specification PASSED | 3 Design/Architecture drafted (docs only; API contract owner claimed; no migration) | Delivery Lead | QA testability and Technical Lead review pending | `../tasks/016-permitted-recipe-import.md` Design section |
 | 2026-11-18 | 016 | 3 Design/Architecture drafted | 3 Design/Architecture PASSED (PR #80 merged `aad428c98da2d74cd7140a8628160d002306eec2`, check `verify` success at exact head `b4b9f24a556b1a5c5f8581a8080b322d609b21ff`); 4 Implementation slice W1 (hygiene, domain only) built | Delivery Lead | QA testability and Technical Lead reviews applied; slice review pending | `../tasks/016-permitted-recipe-import.md` |
+| 2026-11-18 | 016 | 4 Implementation slice W1 built | Slice W1 MERGED (PR #81 `ea1108077186a8ed7f49180125385cc381395e77`, check `verify` success at exact head `8c93d50e3068b9e7ddf9a298e9f22f467911888f`); Gate 3 main run 44338517528 success; slice W1b (splitter) built | Delivery Lead | Technical Lead code review of W1 applied; W1b review pending | `../tasks/016-permitted-recipe-import.md` |
 
 ## Latest consolidated report
 
