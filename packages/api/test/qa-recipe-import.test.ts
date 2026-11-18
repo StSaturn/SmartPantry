@@ -155,7 +155,7 @@ describe("QA attribution lock: bypass attempts through update, copy, and create"
   // Remove .skip when the guard also rejects blank-looking labels.
   it.skip("QA-016-F1: refuses a label that is only invisible characters", async () => {
     const id = await imported();
-    for (const label of ["\u200b", "ㅤ", "⠀", "­"]) {
+    for (const label of ["\u200b", "ㅤ", "⠀", "\u00ad"]) {
       await expect(
         updateWith(id, { sourceLabel: label, sourceAttribution: "Imported. ok" }),
       ).rejects.toMatchObject({ message: "ATTRIBUTION_REQUIRED" });
@@ -492,7 +492,7 @@ describe("QA privacy: a sentinel in every field", () => {
     ["note", permission({ permissionNote: `${S} javascript:go` })],
     ["short note", permission({ permissionNote: S.slice(0, 5) })],
     ["address", permission({ url: `ftp://${S}` })],
-    ["author edit", permission({ author: `${S}‮` })],
+    ["author edit", permission({ author: `${S}\u202e` })],
     ["title edit", own({ title: `${S}<b` })],
     ["servings", own({ servings: 1000 })],
   ];

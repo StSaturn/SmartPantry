@@ -71,7 +71,7 @@ describe("QA input smuggling through every typed attribution field", () => {
     ["lone high surrogate", "a\ud800b", "HYGIENE_SURROGATE"],
     ["lone low surrogate", "a\udc00b", "HYGIENE_SURROGATE"],
     ["zero width space", "a\u200bb", "HYGIENE_INVISIBLE"],
-    ["right-to-left override", "a‮b", "HYGIENE_INVISIBLE"],
+    ["right-to-left override", "a\u202eb", "HYGIENE_INVISIBLE"],
     ["bom", "a\ufeffb", "HYGIENE_INVISIBLE"],
     ["tag character", "a\u{e0041}b", "HYGIENE_INVISIBLE"],
     ["variation selector", "a️b", "HYGIENE_INVISIBLE"],
