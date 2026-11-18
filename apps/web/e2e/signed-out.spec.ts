@@ -40,10 +40,20 @@ test.describe("signed-out behavior", () => {
     for (const path of [
       "/recipes",
       "/recipes/new",
+      "/recipes/import",
       "/recipes/00000000-0000-4000-8000-000000000000",
     ]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/sign-in\?reason=signed-out/);
+    }
+  });
+
+  test("recipe import rejects anonymous callers before reading anything", async ({ request }) => {
+    for (const name of ["importPreview", "importConfirm"]) {
+      const r = await request.post(`/api/trpc/recipes.${name}`, {
+        data: { text: "{}", attestation: "own" },
+      });
+      expect(r.status()).toBe(401);
     }
   });
 
