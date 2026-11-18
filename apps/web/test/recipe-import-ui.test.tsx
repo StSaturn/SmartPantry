@@ -89,7 +89,8 @@ describe("RecipeImport", () => {
     render(<RecipeImport />);
     await paste(user);
     await user.click(screen.getByRole("button", { name: "Preview" }));
-    expect(await screen.findByRole("heading", { name: "Preview" })).toHaveFocus();
+    const heading = await screen.findByRole("heading", { name: "Preview" });
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.getByText(/Imported as written\. Not checked for allergens/)).toBeInTheDocument();
     expect(screen.getByText(/amount not read; fix after saving in Edit/)).toBeInTheDocument();
     expect(screen.getByText(/Source: My recipe — Imported\./)).toBeInTheDocument();
@@ -170,6 +171,7 @@ describe("RecipeImport", () => {
     ["being signed out", apiError("UNAUTHORIZED", "SIGNED_OUT"), /signed out/],
     ["no household", apiError("FORBIDDEN", "NO_HOUSEHOLD"), /do not have access/],
     ["being offline", new TypeError("fetch failed"), /Could not reach the server/],
+    ["a server error", apiError("INTERNAL_SERVER_ERROR", "IMPORT_FAILED"), /Nothing was saved/],
     [
       "an odd server message",
       apiError("BAD_REQUEST", '[{"code":"unrecognized_keys"}]'),
@@ -181,8 +183,11 @@ describe("RecipeImport", () => {
     render(<RecipeImport />);
     await paste(user);
     await user.click(screen.getByRole("button", { name: "Preview" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(words);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(words);
+    await waitFor(() => expect(alert.parentElement).toHaveFocus());
     expect(screen.getByLabelText("Recipe data")).toHaveValue('{"@type":"Recipe"}');
+    expect(screen.getByLabelText("This is my own recipe")).toBeChecked();
     api.recipes.importPreview.mutate.mockResolvedValueOnce(previewOk);
     await user.click(screen.getByRole("button", { name: "Preview" }));
     expect(await screen.findByRole("heading", { name: "Preview" })).toBeInTheDocument();
@@ -213,21 +218,47 @@ describe("RecipeImport", () => {
     await paste(user);
     await user.click(screen.getByRole("button", { name: "Preview" }));
     await screen.findByRole("heading", { name: "Preview" });
-    expect(container.querySelector("script,img,svg")).toBeNull();
+    expect(
+      container.querySelector('script,img,svg,iframe,style,[onerror],a[href^="javascript"]'),
+    ).toBeNull();
     expect(container.textContent).toContain(attack);
   });
 
-  it("warns, without blocking, about a recipe with the same title (case-insensitive, own list only)", async () => {
+  it("warns, without blocking, about a same-titled recipe in the member's own list, and only then", async () => {
     const user = userEvent.setup();
     api.recipes.list.query.mockResolvedValue([{ title: "PANCAKES" }]);
-    render(<RecipeImport />);
+    const { unmount } = render(<RecipeImport />);
     await paste(user);
     await user.click(screen.getByRole("button", { name: "Preview" }));
     expect(await screen.findByText(/already have a recipe with this title/)).toBeInTheDocument();
+    expect(api.recipes.list.query).toHaveBeenCalledWith({ scope: "mine" });
     expect(screen.getByRole("button", { name: "Save recipe" })).toHaveAttribute(
       "aria-disabled",
       "false",
     );
+    unmount();
+    api.recipes.list.query.mockResolvedValue([{ title: "Waffles" }]);
+    render(<RecipeImport />);
+    await paste(user);
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    await screen.findByRole("heading", { name: "Preview" });
+    expect(screen.queryByText(/already have a recipe with this title/)).toBeNull();
+  });
+
+  it("shows progress while reading, ignores a second press, and works from the keyboard", async () => {
+    const user = userEvent.setup();
+    let release: (v: unknown) => void = () => undefined;
+    api.recipes.importPreview.mutate.mockReturnValueOnce(new Promise((r) => (release = r)));
+    render(<RecipeImport />);
+    expect(screen.getByLabelText("Recipe data")).toHaveAttribute("spellcheck", "false");
+    await paste(user);
+    screen.getByRole("button", { name: "Preview" }).focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("Reading the recipe…")).toHaveAttribute("role", "status");
+    await user.keyboard("{Enter}");
+    expect(api.recipes.importPreview.mutate).toHaveBeenCalledTimes(1);
+    release(previewOk);
+    expect(await screen.findByRole("heading", { name: "Preview" })).toBeInTheDocument();
   });
 
   it("uses no browser storage and sets no cookie, and claims nothing outside the fixed lines", async () => {
