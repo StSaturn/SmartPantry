@@ -1,6 +1,7 @@
 "use client";
 import { createTRPCClient, httpBatchLink, TRPCClientError } from "@trpc/client";
 import type { AppRouter } from "@smartpantry/api";
+import { IMPORT_WORDING } from "@smartpantry/domain";
 
 export const api = createTRPCClient<AppRouter>({
   links: [httpBatchLink({ url: "/api/trpc" })],
@@ -12,6 +13,7 @@ export type ScreenError =
   | { kind: "denied" }
   | { kind: "not-found" }
   | { kind: "validation"; message: string }
+  | { kind: "import"; id: string; field?: string; index?: number }
   | { kind: "limit" }
   | { kind: "archived" }
   | { kind: "curated" }
@@ -82,6 +84,16 @@ export function toScreenError(error: unknown, area?: "shopping"): ScreenError {
     const friendly = PACKAGE_MESSAGES[error.message];
     if (friendly !== undefined) return { kind: "validation", message: friendly };
     if (error.message === "NOT_ADJUSTABLE") return { kind: "not-adjustable" };
+    // Task 016 import refusals are "ID", "ID:field", or "ID:field:index"; anything else is a generic problem.
+    const refusal = /^([A-Z_]+)(?::([A-Za-z]+))?(?::(\d+))?$/.exec(error.message);
+    if (refusal?.[1] && Object.hasOwn(IMPORT_WORDING, refusal[1])) {
+      return {
+        kind: "import",
+        id: refusal[1],
+        ...(refusal[2] ? { field: refusal[2] } : {}),
+        ...(refusal[3] ? { index: Number(refusal[3]) } : {}),
+      };
+    }
     if (code === "BAD_REQUEST") {
       return error.message === "LIST_LIMIT_REACHED"
         ? { kind: "limit" }

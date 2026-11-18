@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IMPORT_WORDING, describeImportRefusal } from "@smartpantry/domain";
 import type { ScreenError } from "@/lib/trpc-client";
 
 export function ErrorMessage({ error }: { error: ScreenError }) {
@@ -33,6 +34,12 @@ export function ErrorMessage({ error }: { error: ScreenError }) {
       return (
         <p role="alert" className="error">
           {error.message}
+        </p>
+      );
+    case "import":
+      return (
+        <p role="alert" className="error">
+          {describeImportRefusal({ ...error, id: error.id as keyof typeof IMPORT_WORDING })}
         </p>
       );
     case "limit":
