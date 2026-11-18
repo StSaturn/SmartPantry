@@ -1,7 +1,6 @@
 import { expect } from "vitest";
 import type { TestDb } from "@smartpantry/database/testing";
 
-/** Tables whose row counts an import must leave alone (or change only for the new recipe). */
 export const COUNTED_TABLES = [
   "recipes",
   "recipe_versions",

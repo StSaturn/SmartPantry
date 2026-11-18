@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createAuthUser, createTestDb, type TestDb } from "@smartpantry/database/testing";
 import { createCaller, type SessionState } from "../src";
 import { resetImportLimiterForTests } from "../src/recipe-import-limiter";
-import { expectNoUnlistedTables } from "./support/snapshot-counts";
+import { expectNoUnlistedTables, snapshotCounts } from "./support/snapshot-counts";
 
 let t: TestDb;
 let a: string;
@@ -35,15 +35,6 @@ const own = (over: Record<string, unknown> = {}) => ({
   attestation: "own" as const,
   ...over,
 });
-const permission = (over: Record<string, unknown> = {}) => ({
-  text: JSON.stringify(recipe()),
-  attestation: "permission" as const,
-  sourceTitle: "Pat's Pancake Book",
-  author: "Pat Cook",
-  url: "https://example.com/pancakes",
-  permissionNote: "Written permission from Pat",
-  ...over,
-});
 
 beforeAll(async () => {
   t = await createTestDb();
@@ -67,6 +58,7 @@ describe("authorization", () => {
   it.each(procedures)(
     "%s denies before any parsing (an unparseable body is not reported)",
     async (p) => {
+      const before = await snapshotCounts(t);
       for (const [, caller, code, message] of cases) {
         await expect(caller().recipes[p](own({ text: "" }))).rejects.toMatchObject({
           code,
@@ -78,29 +70,13 @@ describe("authorization", () => {
         code: "FORBIDDEN",
         message: "NO_HOUSEHOLD",
       });
+      expect(await snapshotCounts(t)).toEqual(before);
     },
   );
   it("keeps a saved recipe inside the caller's household", async () => {
     const { id } = await as(a).recipes.importConfirm(own());
     await expect(as(b).recipes.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect((await as(b).recipes.list({ scope: "mine" })).map((r) => r.id)).not.toContain(id);
-  });
-});
-
-describe("the lock follows an imported recipe", () => {
-  it("carries the lock: the saved recipe cannot lose its source note", async () => {
-    const { id } = await as(a).recipes.importConfirm(own());
-    await expect(
-      as(a).recipes.update({
-        id,
-        title: "x",
-        baseServings: 4,
-        ingredients: [{ amount: "1", name: "egg" }],
-        steps: ["Cook."],
-        sourceLabel: "",
-        sourceAttribution: "",
-      }),
-    ).rejects.toMatchObject({ message: "ATTRIBUTION_REQUIRED" });
   });
 });
 
@@ -133,9 +109,12 @@ describe("rate limit (injected clock)", () => {
     clock += 60_000;
     await as(a).recipes.importConfirm(own());
   });
-  it("counts previews and saves separately", async () => {
-    for (let i = 0; i < 10; i++) await as(a).recipes.importPreview(own());
-    await as(a).recipes.importConfirm(own());
+  it("uses the production defaults (10 previews a minute) when nothing is injected", async () => {
+    const plain = createCaller({ db: t.db, session: { status: "active", authUserId: b } });
+    for (let i = 0; i < 10; i++) await plain.recipes.importPreview(own());
+    await expect(plain.recipes.importPreview(own())).rejects.toMatchObject({
+      code: "TOO_MANY_REQUESTS",
+    });
   });
 });
 

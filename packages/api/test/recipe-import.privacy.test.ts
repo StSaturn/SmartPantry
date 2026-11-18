@@ -62,7 +62,10 @@ const serialized = (e: unknown) => {
 };
 const recipeRowsText = async () => {
   const out: string[] = [];
-  for (const table of ["recipes", "recipe_versions", "recipe_ingredients", "recipe_steps"]) {
+  const tables = await t.pg.query<{ table_name: string }>(
+    "select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'",
+  );
+  for (const { table_name: table } of tables.rows) {
     const r = await t.pg.query<{ j: string }>(
       `select row_to_json(x)::text as j from public.${table} x`,
     );
@@ -89,56 +92,75 @@ afterEach(() => {
 });
 
 describe("no input in logs, errors, or rows", () => {
-  const refusedInputs: Array<[string, unknown]> = [
-    ["malformed JSON", `{"name": "${SENTINEL}" oops`],
-    ["a web page", `<html><body>${SENTINEL}</body></html>`],
-    ["markup in the title", JSON.stringify(recipe({ name: `${SENTINEL}<b>` }))],
+  const refusedInputs: Array<[string, unknown, string]> = [
+    ["malformed JSON", `{"name": "${SENTINEL}" oops`, "NOT_JSON"],
+    ["a web page", `<html><body>${SENTINEL}</body></html>`, "NOT_DATA_PAGE"],
+    [
+      "markup in the title",
+      JSON.stringify(recipe({ name: `${SENTINEL}<b>` })),
+      "HYGIENE_MARKUP:title",
+    ],
     [
       "a forbidden key",
       JSON.stringify(recipe({ [SENTINEL]: { __proto__x: 1 } })).replace("__proto__x", "__proto__"),
+      "FORBIDDEN_KEY",
     ],
     [
       "a reserved step syntax",
       JSON.stringify(recipe({ recipeInstructions: [`${SENTINEL} {i3}`] })),
+      "STEP_REF_SYNTAX:step:1",
     ],
     [
       "a hostile ingredient",
       JSON.stringify(recipe({ recipeIngredient: [`${SENTINEL} javascript:x`] })),
+      "HYGIENE_SCHEME:ingredient:1",
     ],
-    ["too deep", `{"a":`.repeat(30) + SENTINEL + "}".repeat(30)],
+    ["too deep", `{"a":`.repeat(30) + SENTINEL + "}".repeat(30), "TOO_DEEP"],
   ];
-  it.each(refusedInputs)("%s: preview and confirm leak nothing", async (_name, text) => {
-    for (const call of [
-      () => as(a).recipes.importPreview({ text: text as string, attestation: "own" }),
-      () => as(a).recipes.importConfirm({ text: text as string, attestation: "own" }),
-    ]) {
-      const e = await call().then(
-        () => null,
-        (x: unknown) => x,
-      );
-      expect(e).not.toBeNull();
-      expect(serialized(e)).not.toContain(SENTINEL);
-    }
-    expect(consoleText()).not.toContain(SENTINEL);
-    expect(await recipeRowsText()).not.toContain(SENTINEL);
-  });
+  it.each(refusedInputs)(
+    "%s: preview and confirm leak nothing",
+    async (_name, text, expectedId) => {
+      for (const call of [
+        () => as(a).recipes.importPreview({ text: text as string, attestation: "own" }),
+        () => as(a).recipes.importConfirm({ text: text as string, attestation: "own" }),
+      ]) {
+        const e = await call().then(
+          () => null,
+          (x: unknown) => x,
+        );
+        expect((e as Error).message).toBe(expectedId);
+        expect(serialized(e)).not.toContain(SENTINEL);
+      }
+      expect(consoleText()).not.toContain(SENTINEL);
+      expect(await recipeRowsText()).not.toContain(SENTINEL);
+    },
+  );
 
-  it("typed parts never reach logs or errors, even when refused", async () => {
+  it.each([
+    ["source title", { sourceTitle: `${SENTINEL}<b>` }, "HYGIENE_MARKUP:sourceTitle"],
+    ["author", { author: `${SENTINEL}<b` }, "HYGIENE_MARKUP:author"],
+    ["note", { permissionNote: `${SENTINEL} data:x` }, "HYGIENE_SCHEME:permissionNote"],
+    ["address", { url: `https://x.com/${SENTINEL} b` }, "URL_INVALID:url"],
+  ])("a refused %s reaches no log, error, or row", async (_name, part, expectedId) => {
+    const input = {
+      text: JSON.stringify(recipe()),
+      attestation: "permission" as const,
+      sourceTitle: "Book",
+      permissionNote: "Written permission",
+      ...part,
+    };
     const bad = await as(a)
-      .recipes.importConfirm({
-        text: JSON.stringify(recipe()),
-        attestation: "permission",
-        sourceTitle: `${SENTINEL}<b>`,
-        author: SENTINEL,
-        permissionNote: SENTINEL,
-        url: `https://x.com/${SENTINEL}`,
-      })
+      .recipes.importConfirm(input)
       .then(
         () => null,
         (x: unknown) => x,
       );
-    expect(bad).not.toBeNull();
+    expect((bad as Error).message).toBe(expectedId);
     expect(serialized(bad)).not.toContain(SENTINEL);
+    // Preview reports the same refusal as data, still without the value.
+    const p = await as(a).recipes.importPreview(input);
+    expect(p.attribution).toBeNull();
+    expect(JSON.stringify(p.attributionRefusal)).not.toContain(SENTINEL);
     expect(consoleText()).not.toContain(SENTINEL);
     expect(await recipeRowsText()).not.toContain(SENTINEL);
   });
