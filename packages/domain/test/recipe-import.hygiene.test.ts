@@ -92,12 +92,74 @@ describe("normalizeImportText: refusals", () => {
     expect(JSON.stringify(r)).not.toContain("SENTINEL");
   });
 
-  it("is deterministic and bounded on long runs of spaces and entity-like text", () => {
+  it("is deterministic on long runs of spaces and entity-like text", () => {
     const spaces = `a${" ".repeat(100_000)}b`;
     const entities = "&amp".repeat(25_000);
     for (const input of [spaces, entities]) {
       expect(norm(input)).toBe(norm(input));
     }
     expect(norm(spaces)).toBe("a b");
+  });
+});
+
+describe("normalizeImportText: range edges and pinned decisions", () => {
+  // The spec ranges, hard-coded here on purpose (not read from the implementation).
+  const spec: Array<[number, number]> = [
+    [0x00ad, 0x00ad],
+    [0x061c, 0x061c],
+    [0x180e, 0x180e],
+    [0x200b, 0x200f],
+    [0x2028, 0x202e],
+    [0x2060, 0x2064],
+    [0x2066, 0x2069],
+    [0xfe00, 0xfe0f],
+    [0xfeff, 0xfeff],
+    [0xe0000, 0xe007f],
+  ];
+  it("refuses every code point of every listed range", () => {
+    for (const [lo, hi] of spec) {
+      for (let code = lo; code <= hi; code++) {
+        expect(norm(inside(code))).toBe("HYGIENE_INVISIBLE");
+      }
+    }
+  });
+  it("accepts the code points just outside the ranges (pinned by design)", () => {
+    for (const code of [
+      0xac, 0xae, 0x61b, 0x61d, 0x200a, 0x2010, 0x202f, 0x2065, 0x206a, 0xfdff, 0xfe10, 0xe0080,
+    ]) {
+      expect(norm(inside(code))).toBe(inside(code));
+    }
+  });
+  it("collapses only space, tab, CR and LF; other spaces pass through", () => {
+    expect(norm(`a${c(0x2003)}${c(0x2003)}b`)).toBe(`a${c(0x2003)}${c(0x2003)}b`);
+  });
+  it("returns an empty string for whitespace-only input (callers enforce non-empty)", () => {
+    expect(norm("  \t\r\n ")).toBe("");
+    expect(norm("&nbsp;")).toBe("");
+  });
+  it("matches schemes case-insensitively after every token-start character", () => {
+    for (const lead of ["", " ", "(", "[", '"', "'", ">", "="]) {
+      expect(norm(`${lead}JAVASCRIPT:x`)).toBe("HYGIENE_SCHEME");
+    }
+    expect(norm("a javascript :x")).toBe("HYGIENE_SCHEME");
+    expect(norm(`a${c(0xa0)}javascript:x`)).toBe("HYGIENE_SCHEME");
+    expect(norm("&quot;javascript:x")).toBe("HYGIENE_SCHEME");
+  });
+  it("accepts scheme text not at a token start, by design", () => {
+    for (const text of [
+      "|javascript:x",
+      "{javascript:x",
+      "a,javascript:x",
+      "-data:x",
+      "java\tscript:x",
+    ]) {
+      expect(norm(text)).not.toBe("HYGIENE_SCHEME");
+    }
+  });
+  it("treats '<' as markup only before a letter, slash, bang or question mark", () => {
+    expect(norm("a <")).toBe("a <");
+    expect(norm("<5")).toBe("<5");
+    expect(norm("< script")).toBe("< script");
+    expect(norm("<script")).toBe("HYGIENE_MARKUP");
   });
 });

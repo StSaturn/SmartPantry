@@ -23,11 +23,12 @@ const ENTITY = /&(?:amp|quot|#39|apos|nbsp);/g;
 const char = (code: number) => String.fromCodePoint(code);
 const CONTROL = /\p{Cc}/u;
 const LONE_SURROGATE = /\p{Cs}/u;
-// Invisible or direction-changing code points, as inclusive ranges: soft hyphen; zero-width and direction
-// marks; line and paragraph separators; bidi embeddings; word joiner and invisible operators; bidi
+// Invisible or direction-changing code points, as inclusive ranges: soft hyphen; Arabic letter mark;
+// zero-width and direction marks; line and paragraph separators; bidi embeddings; word joiner and invisible operators; bidi
 // isolates; Mongolian vowel separator; byte-order mark; variation selectors; tag characters.
 const INVISIBLE_RANGES: ReadonlyArray<readonly [number, number]> = [
   [0x00ad, 0x00ad],
+  [0x061c, 0x061c],
   [0x180e, 0x180e],
   [0x200b, 0x200f],
   [0x2028, 0x2029],
@@ -50,6 +51,9 @@ const MARKUP = /<[\p{L}/!?]/u;
 const SCHEME = /(?:^|[\s(["'<>=])(?:javascript|vbscript|data)\s*:/i;
 
 /**
+ * Only space, tab, CR and LF collapse; other Unicode spaces pass through. A whitespace-only input
+ * returns ok(""), so callers enforce non-empty fields themselves.
+ *
  * Normalizes one string for storage, in this order: NFC; decode the five named entities once; turn
  * U+00A0 into a space; collapse runs of spaces, tabs and line breaks into one space; trim. Then refuses
  * (never repairs) control characters, lone surrogates, invisible or direction-changing characters,
