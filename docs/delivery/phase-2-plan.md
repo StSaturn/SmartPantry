@@ -210,6 +210,7 @@ changes an API contract or client, so the work-in-progress limit applies.
   (questions 1 and 3-7), Phase 2 acceptance journey passed end to end, roadmap
   and stories updated, residual risks listed.
 - Docs and verification only. Does not mark the curated recipe review complete.
+- Status: Intake drafted 2026-11-20 (`../tasks/018-phase-2-closure-and-beta-readiness.md`). Journey step 10 first half has no feature (Task 015 closed); steps 6 and 9 are not satisfied end to end; no journey automation spec exists yet (Specification decides). Q-BETA is put to the founder once, at Specification.
 
 ## Required hardening before production (not a Phase 2 task)
 
