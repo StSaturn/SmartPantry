@@ -1,6 +1,6 @@
 # Task 016: Permitted recipe import (pasted structured data, attested, preview first)
 
-- Status: **Closure drafted 2026-11-20; Done on merge of the Closure PR** (Gates 1 to 6 PASSED; see `016-closure-package.md`)
+- Status: **Done 2026-11-20** (Closure PR #97 merged as `5dca2c82abf5a28fc1c059f1f4f1f128b3995af2` at reviewed head `faadc0e31dcf39de04d1fda2476e1dcc6ea67076`, PR check `verify` success; merge-commit `main` run 44757447240 success; Gates 1 to 7 PASSED; see `016-closure-package.md`)
 - Owner: Delivery Lead (Intake), Product/UX Designer role (Specification); reviewers are separate fresh sessions
 - Related decision/docs: `decisions/0006-permitted-recipe-import-policy.md` (Accepted, policy), `delivery/phase-2-plan.md` (Task 016, Q-IMPORT), `product/mvp.md`, `product/open-questions.md`, `architecture/integrations.md`, `architecture/security-privacy.md`, `architecture/data-model.md`, `tasks/005-recipes-and-servings.md`, `product/roadmap.md` D6
 
@@ -385,7 +385,7 @@ Three independent fresh-session reviews of the first draft, all PASS WITH CHANGE
 ## Delivery record
 
 ```text
-- Gate: 7 Closure (approved 2026-11-20; Gates 1 to 6 PASSED; Done on the green `main` run of the Closure merge commit)
+- Gate: 7 Closure PASSED 2026-11-20; Task 016 Done
 - Roles held: Delivery Lead and Product/UX Designer by this session; Technical Lead, QA/testability, and Portfolio PM-seat reviewers were separate fresh sessions
 - Locks (migration number, API contract owner): migration none (0012 free, not reserved); API contract owner Task 016, claimed at Design
 - Migration class (A or B) and delegation: no migration planned. Not delegated: any hosted migration is a stop and goes to the founder

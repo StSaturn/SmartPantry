@@ -1,6 +1,6 @@
 # Task 016 Closure package (Gate 7)
 
-- Status: **Closure drafted 2026-11-20; Task 016 is Done on merge of the Closure PR and the green `main` run of its merge commit (recorded in the Closure record change)**. Hosted verification for the web surface passed; the items under section 9 stay Not run.
+- Status: **Closure PASSED 2026-11-20; Task 016 is Done** (Closure PR #97 merged as `5dca2c82abf5a28fc1c059f1f4f1f128b3995af2` at reviewed head `faadc0e31dcf39de04d1fda2476e1dcc6ea67076`, PR check `verify` success; merge-commit `main` run 44757447240 success). Hosted verification for the web surface passed; the items under section 9 stay Not run.
 - Authoritative task file: `016-permitted-recipe-import.md`. Evidence: `016-independent-qa-record.md`, `016-hosted-verification-record.md`, `016-hosted-verification-script.md`. Decision record: `../decisions/0006-permitted-recipe-import-policy.md` (Accepted, policy).
 
 ## 1. Gate reached
@@ -58,7 +58,8 @@ Hosted development project only (`smartpantry-dev`, founder-verified endpoint; S
 | PR #93 Record Gate 5 merge and Gate 6 hold | head `95234095bd`; merged `94fba363a51b029b266d76fe2a4a2ff57e0f2979` | `main` 44374834085 success |
 | PR #94 Record Gate 6 blocked (2026-11-19) | head `b0a8e03d95`; merged `a71734c16974f6835373093bfac3c576a0827751` | `main` 44540293230 success |
 | PR #95 Fix F-016-4 focus after Preview and errors | head `8a901150ed`; merged `421e3e3679442f477751b9486a5798b1d1556e13` | `main` 44752448953 success |
-| PR #96 Gate 6 hosted verification record | head `1b6bb366f3`; merged `982754c3e24a834ca1cb952d22e4e6545988a2ac` | `main` 44755435946 (final run recorded in the Closure record change) |
+| PR #96 Gate 6 hosted verification record | head `1b6bb366f3`; merged `982754c3e24a834ca1cb952d22e4e6545988a2ac` | `main` 44755435946 success |
+| PR #97 Gate 7 Closure | head `faadc0e31d`; merged `5dca2c82abf5a28fc1c059f1f4f1f128b3995af2` | `main` 44757447240 success |
 
 ## 9. Residual risks, follow-ups, and Not run
 
