@@ -6,7 +6,7 @@ Written by the Independent QA Engineer (Gate 5 owner) for the Release Manager. I
 
 Nothing in this document contains a credential, token, link, or session value, and none may be added. Do not print, log, screenshot, or persist any value read from the environment secret store.
 
-Status: **Hosted, Not run yet.** AC17 stays Not run until sections 1 to 10 pass in full.
+Status: **Hosted, run 2026-11-20 at commit `421e3e3679442f477751b9486a5798b1d1556e13`: passed.** Record: `016-hosted-verification-record.md`. The run used the founder-verified Session pooler endpoint and a harness in the scratchpad; where the harness differed from this text (NOT NULL constraints compared through column nullability; the version table denies UPDATE outright) the record says so.
 
 ## 0. Rules for every step
 
