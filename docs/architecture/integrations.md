@@ -56,6 +56,10 @@ the text only. Where the text goes next is outside the product. No retailer, sto
 checkout capability is implied; those stay Phase 4 integrations behind the capability matrix above. Contract
 and limits: `../tasks/014-generic-shopping-list-export.md`.
 
+## Recipe import is not a provider integration
+
+Task 016 (permitted recipe import) adds no provider, adapter, account, key, or server fetch. The member pastes Schema.org Recipe JSON-LD, attests that the recipe is their own or that they have permission to store it, previews the parsed result, and saves a private recipe; the product never fetches a URL, image, or page, never parses HTML, and never decides that web content is reusable. Only the fields the recipe model needs are imported; descriptions, photos, ratings, nutrition, and diet claims never are. Attribution (source title, author, original address as plain text, permission note) is stored in the recipe version's existing source fields behind an `Imported.` marker that editing cannot remove. This is a conservative product policy, not a legal determination; a retailer, recipe-site, or nutrition provider would still need the capability matrix above. Contract and limits: `../tasks/016-permitted-recipe-import.md` and `../decisions/0006-permitted-recipe-import-policy.md`.
+
 ## Coupons and optimization
 
 Treat savings as an optimization problem with constraints: required quantity,

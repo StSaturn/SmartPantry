@@ -1,6 +1,6 @@
 # Task 016: Permitted recipe import (pasted structured data, attested, preview first)
 
-- Status: In progress (Gates 1 Intake and 2 Specification PASSED, PR #79 merged as `8bfe1ca766663a47582a299dd3bc043541aa506d`; Gate 3 Design/Architecture drafted 2026-11-18 and corrected after QA and Technical Lead reviews)
+- Status: **Closure drafted 2026-11-20; Done on merge of the Closure PR** (Gates 1 to 6 PASSED; see `016-closure-package.md`)
 - Owner: Delivery Lead (Intake), Product/UX Designer role (Specification); reviewers are separate fresh sessions
 - Related decision/docs: `decisions/0006-permitted-recipe-import-policy.md` (Accepted, policy), `delivery/phase-2-plan.md` (Task 016, Q-IMPORT), `product/mvp.md`, `product/open-questions.md`, `architecture/integrations.md`, `architecture/security-privacy.md`, `architecture/data-model.md`, `tasks/005-recipes-and-servings.md`, `product/roadmap.md` D6
 
@@ -385,7 +385,7 @@ Three independent fresh-session reviews of the first draft, all PASS WITH CHANGE
 ## Delivery record
 
 ```text
-- Gate: 3 Design/Architecture (drafted; Gates 1 and 2 PASSED with PR #79)
+- Gate: 7 Closure (approved 2026-11-20; Gates 1 to 6 PASSED; Done on the green `main` run of the Closure merge commit)
 - Roles held: Delivery Lead and Product/UX Designer by this session; Technical Lead, QA/testability, and Portfolio PM-seat reviewers were separate fresh sessions
 - Locks (migration number, API contract owner): migration none (0012 free, not reserved); API contract owner Task 016, claimed at Design
 - Migration class (A or B) and delegation: no migration planned. Not delegated: any hosted migration is a stop and goes to the founder
@@ -394,7 +394,7 @@ Three independent fresh-session reviews of the first draft, all PASS WITH CHANGE
 - Traceability (AC -> evidence): the test-plan map above; the final matrix is filled at Implementation and QA
 - Findings: Review record above
 - Hosted verification, browser record, and cleanup: Gate 6 passed 2026-11-20 at `421e3e3` (`016-hosted-verification-record.md`)
-- Portfolio PM audit: Gate 2 review recorded above; closure audit pending
+- Portfolio PM audit: Gate 2 review recorded above; Gate 7 closure audit 2026-11-20 by a separate session: APPROVE WITH CHANGES, applied (text in `status.md`)
 - CI: see status.md
 - Follow-ups and residual risks:
   F-016-1 any recipe export or account export must carry the attribution text (precondition of that future task).
