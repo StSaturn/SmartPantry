@@ -185,7 +185,7 @@ changes an API contract or client, so the work-in-progress limit applies.
 - Core: import adapter, validation into the recipe model, review step before
   saving, source and attribution fields already in the schema.
 - Depends on: 005; decision accepted.
-- Status: Intake and Specification drafted 2026-11-17 (`../tasks/016-permitted-recipe-import.md`; ADR 0006 Accepted as policy). Q-IMPORT answered by the founder's packet of 2026-11-17: hard $0, user-pasted Schema.org JSON-LD only, user attestation (own or permission), no fetch, content boundary, attribution kept, preview then explicit confirm, no raw-input retention. Mobile surface deferred (T016-D6).
+- Status: Intake and Specification drafted 2026-11-17 (`../tasks/016-permitted-recipe-import.md`; ADR 0006 Accepted as policy). Q-IMPORT answered by the founder's packet of 2026-11-17: hard $0, user-pasted Schema.org JSON-LD only, user attestation (own or permission), no fetch, content boundary, attribution kept, preview then explicit confirm, no raw-input retention. Mobile surface deferred (T016-D6). Gates 1 to 6 passed 2026-11-20 (hosted verification and signed-in Chrome run on hosted development, no migration); Closure package `../tasks/016-closure-package.md`. US-2.7 is delivered on web only; mobile import and the structured provenance field are follow-ups.
 
 ### 019 Shopping-list add idempotency
 

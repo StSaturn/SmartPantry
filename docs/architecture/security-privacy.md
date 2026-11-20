@@ -32,6 +32,13 @@ be sensitive. Collect only what serves an explained feature.
 - Those functions have an empty EXECUTE grant list; API roles cannot call them. The shared catalog holds product data only (no household or user link, no lookup log); signed-in users can read it, nobody but the server can write it.
 - The provider key is server-only. Only the barcode number leaves the server. The server code path is `packages/database/src/catalog-store.ts` and the narrowed `unscopedProcedure` context (no raw database handle); a test fails if anything else mentions the functions. Details: `../tasks/011-barcode-assisted-entry.md` (Design note) and `../decisions/0002-barcode-product-provider.md`.
 
+## Recipe import (Task 016, ADR 0006)
+
+- Only pasted JSON-LD text is accepted, at most 102,400 bytes, 10 levels deep, 5,000 nodes; markup, scripts, scheme-like text, control and invisible characters are refused whole (never repaired) with a reason that names the field and never repeats the input. Nothing is fetched and no HTML is parsed or rendered.
+- The server parses the text itself on both preview and save; nothing from a preview is trusted back. Both procedures are household-scoped, strict about unknown input keys, and rate limited in process per household (10 previews and 5 saves a minute; per instance only).
+- Pasted and rejected text is never logged, stored, or sent anywhere: the server logs one fixed event name, errors carry fixed ids, and the web client keeps the text in component state only (no storage, URL, cookie, or autofill).
+- The member's attestation is not verified; the attribution is kept and locked against removal on edit. Imported recipes are private to the household; sharing them needs a new decision and a structured provenance field.
+
 ## High-risk confirmations
 
 Explicit confirmation is required before:
