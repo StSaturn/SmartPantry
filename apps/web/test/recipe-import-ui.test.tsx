@@ -287,4 +287,50 @@ describe("RecipeImport", () => {
       expect(visible).not.toContain(word);
     }
   });
+
+  describe("focus does not depend on timer order (found by the hosted Chrome run)", () => {
+    const realSetTimeout = globalThis.setTimeout;
+    beforeEach(() => {
+      // A zero-delay timer runs at once: the timer-before-render case that broke the first implementation.
+      vi.spyOn(globalThis, "setTimeout").mockImplementation(((
+        fn: TimerHandler,
+        ms?: number,
+        ...a: unknown[]
+      ) => {
+        if (ms === 0 && typeof fn === "function") {
+          fn(...a);
+          return 0 as unknown as ReturnType<typeof setTimeout>;
+        }
+        return realSetTimeout(fn as () => void, ms, ...a);
+      }) as typeof setTimeout);
+    });
+    afterEach(() => vi.restoreAllMocks());
+    const settle = () => new Promise((r) => realSetTimeout(r, 20));
+
+    it("moves focus to the Preview heading after the preview renders", async () => {
+      const user = userEvent.setup({ delay: null });
+      let release: (v: unknown) => void = () => undefined;
+      api.recipes.importPreview.mutate.mockReturnValueOnce(new Promise((r) => (release = r)));
+      render(<RecipeImport />);
+      await paste(user);
+      await user.click(screen.getByRole("button", { name: "Preview" }));
+      release(previewOk);
+      const heading = await screen.findByRole("heading", { name: "Preview" });
+      await settle();
+      expect(heading).toHaveFocus();
+    });
+
+    it("moves focus to the error container after an error renders", async () => {
+      const user = userEvent.setup({ delay: null });
+      api.recipes.importPreview.mutate.mockRejectedValueOnce(
+        apiError("BAD_REQUEST", "NOT_DATA_PAGE"),
+      );
+      render(<RecipeImport />);
+      await paste(user);
+      await user.click(screen.getByRole("button", { name: "Preview" }));
+      const alert = await screen.findByRole("alert");
+      await settle();
+      expect(alert.parentElement).toHaveFocus();
+    });
+  });
 });

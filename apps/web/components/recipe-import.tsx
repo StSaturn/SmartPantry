@@ -113,13 +113,13 @@ export function RecipeImport() {
         const nextAuthor =
           attestation === "permission" && !author ? (p.draft.author ?? "") : author;
         const nextUrl = attestation === "permission" && !url ? (p.draft.url ?? "") : url;
+        focusPreview.current = true;
         setPreview(p);
         setPreviewKey(JSON.stringify([text, attestation, sourceTitle, nextAuthor, nextUrl, note]));
         setAuthor(nextAuthor);
         setUrl(nextUrl);
         setTitle(title || p.draft.title);
         if (!servings && p.draft.servings !== null) setServings(String(p.draft.servings));
-        focusPreview.current = true;
       } else {
         const saved = await api.recipes.importConfirm.mutate(payload());
         setText("");
