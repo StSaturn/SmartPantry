@@ -48,6 +48,7 @@ export function RecipeImport() {
   const inFlight = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const alertBox = useRef<HTMLDivElement>(null);
+  const focusPreview = useRef(false);
 
   // Own titles for a non-blocking duplicate warning; a failure just means no warning.
   useEffect(() => {
@@ -60,6 +61,17 @@ export function RecipeImport() {
       live = false;
     };
   }, []);
+
+  // Focus moves after React has rendered the preview or the error (a timer can fire before the render).
+  useEffect(() => {
+    if (preview && focusPreview.current) {
+      focusPreview.current = false;
+      heading.current?.focus();
+    }
+  }, [preview]);
+  useEffect(() => {
+    if (error) alertBox.current?.focus();
+  }, [error]);
 
   const key = JSON.stringify([text, attestation, sourceTitle, author, url, note]);
   const fresh = preview !== null && key === previewKey;
@@ -101,13 +113,13 @@ export function RecipeImport() {
         const nextAuthor =
           attestation === "permission" && !author ? (p.draft.author ?? "") : author;
         const nextUrl = attestation === "permission" && !url ? (p.draft.url ?? "") : url;
+        focusPreview.current = true;
         setPreview(p);
         setPreviewKey(JSON.stringify([text, attestation, sourceTitle, nextAuthor, nextUrl, note]));
         setAuthor(nextAuthor);
         setUrl(nextUrl);
         setTitle(title || p.draft.title);
         if (!servings && p.draft.servings !== null) setServings(String(p.draft.servings));
-        setTimeout(() => heading.current?.focus(), 0);
       } else {
         const saved = await api.recipes.importConfirm.mutate(payload());
         setText("");
@@ -116,7 +128,6 @@ export function RecipeImport() {
       }
     } catch (e) {
       setError(toScreenError(e));
-      setTimeout(() => alertBox.current?.focus(), 0);
     }
     inFlight.current = false;
     setBusy(null);
